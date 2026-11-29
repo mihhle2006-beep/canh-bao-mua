@@ -12,6 +12,8 @@
 # so cách cầm live "1/N + lọc xu hướng + MA200"; luật đặt trước). Không ghi danh sách chiến lược lên trang. Chỉ bấm tay.
 # che_do = gia: CHỈ TẢI GIÁ ngày mọi mã từ 1/1 năm (tu − 2) vào bộ đệm (tai_gia_dai.py – nối phần trước 2013 từ VCI, đối
 # chiếu SSI; các lượt sau chỉ nối phiên mới). Chạy trước các backtest cần lịch sử dài (tu < 2013). Chỉ bấm tay.
+# che_do = chon_ma13: LỌC MÃ VÒNG 13 (bt_chon_ma_v13.py – ngoài mẫu 2009–2012 · chia 3 phần lệch tháng · học máy đi tới ·
+# xoay ngành; luật đặt trước trong docstring). Cần lượt gia trước (tu 2009). Không ghi gì lên trang. Chỉ bấm tay.
 name: Sieu co phieu
 
 on:
@@ -28,7 +30,7 @@ on:
       che_do:
         description: "sieu = đặc điểm siêu cổ phiếu · loc_ma = backtest chiến lược lọc mã (bt_loc_ma.py) · phan_bo = backtest phương pháp phân bổ (bt_phan_bo.py) · gia = chỉ tải giá dài vào bộ đệm (tai_gia_dai.py)"
         type: choice
-        options: [sieu, loc_ma, phan_bo, loc_ma_pb, gia]
+        options: [sieu, loc_ma, phan_bo, loc_ma_pb, gia, chon_ma13]
         default: sieu
       xem:
         description: "loc_ma: mã cần soi, cách nhau dấu phẩy – bộ lọc nào chọn được mã trước khi tăng (trống = không)"
@@ -97,6 +99,7 @@ jobs:
           elif [ "$CHE_DO" = phan_bo ]; then python bt_phan_bo.py --ma "$MA" --tu "$TU"
           elif [ "$CHE_DO" = loc_ma_pb ]; then python bt_loc_ma.py --ma "$MA" --tu "$TU" --xem "$XEM" --phan_bo
           elif [ "$CHE_DO" = gia ]; then python tai_gia_dai.py --ma "$MA" --tu "$TU"
+          elif [ "$CHE_DO" = chon_ma13 ]; then python bt_chon_ma_v13.py --ma "$MA" --tu "$TU"
           else python phan_tich_sieu_cp.py --ma "$MA" --tu "$TU"; fi
       - uses: actions/checkout@v5                 # loc_ma: danh sách chiến lược kỳ gần nhất → trang (chỉ code danh-muc main)
         if: (inputs.che_do || 'loc_ma') == 'loc_ma' && !inputs.nhanh_danh_muc && hashFiles('danh-muc/chien_luoc_ky.json') != ''
