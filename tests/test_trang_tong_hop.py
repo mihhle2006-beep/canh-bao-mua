@@ -97,3 +97,24 @@ def test_theo_doi_tach_dong_va_the_dien_thoai(tmp_path, monkeypatch):
     assert 'id="tom-tat"' in s and "Mua phiên 30/11" in s and "<b>HDG</b> BÁN đầu phiên tới" in s
     assert "an-dt" in s or "Bo_Loc" in s
     assert TH._khoi_tom_tat({}, {}) == ""
+
+
+def test_khop_bo_canh_bao_va_bo_loc_hien_tai():
+    cl = {"khuyen_nghi": [{"ma": "AAA", "nhom": "VAO_NHU_MOI"}, {"ma": "BBB", "nhom": "MUA_MOI"}, {"ma": "CCC", "nhom": "CHO"}],
+          "ds_mua": {"hieu_luc": "2026-11-30", "ma": [{"ma": "BBB", "nhom": "MUA_MOI"}, {"ma": "AAA", "nhom": "VAO_NHU_MOI"}]},
+          "bat_day": {"mua": ["DDD"], "giu": {"EEE": {}}, "ban": {}}}
+    mua, sao = TH._mua_theo_sao(cl)
+    assert [k["ma"] for k in mua] == ["BBB", "AAA"] and sao == {"BBB": 1, "AAA": 2}          # thứ tự ★ của tin tổng kết
+    h = TH._khoi_tin_hieu(cl, {})
+    assert "★1" in h and h.index("BBB") < h.index("AAA") and "Hệ bắt đáy: mua DDD · đang giữ EEE" in h
+    assert "chưa có tín hiệu" in TH._khoi_tin_hieu({**cl, "bat_day": {"mua": [], "giu": {}, "ban": {}}}, {})
+    assert TH._ten_loc("quy_b") == "Quỹ Bứt Phá" and TH._ten_loc("xu_huong ½") == "Xu hướng ½"
+    t = pd.Timestamp("2026-11-28")                                                           # thứ Bảy
+    assert TH._con_phien(t, pd.Timestamp("2026-12-01")) == 2 and TH._con_phien(t, pd.Timestamp("2026-11-27")) == -1
+    bl = {"ma": {"FRT": {"ngay_them": "2026-11-11", "het_han": "2026-12-03", "chien_luoc": ["quy_b", "xu_huong"],
+                         "dat_mua": "2026-11-11", "loc_gan_nhat": "2026-11-27"}}}
+    q = {"phien": "2026-11-27", "chien_luoc": ["quy_b", "xu_huong"], "ma": {"FRT": ["quy_b"], "HUT": ["xu_huong ½"]}}
+    h = TH._khoi_bo_loc(bl, t, q)
+    assert "Quét 27/11" in h and "2 mã MUA" in h and "Xu hướng ½" in h and "còn 4 phiên" in h and "Quỹ Bứt Phá, Xu hướng" in h
+    assert "Bo_Loc" not in h and "15:02" in h
+    assert "quét định kỳ chạy 15:02" in TH._khoi_bo_loc({}, t, None)

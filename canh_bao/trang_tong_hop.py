@@ -206,19 +206,42 @@ TEN_NHOM = {"MUA_MOI": "🟢 Mua mới", "VAO_NHU_MOI": "✅ Vào như lệnh m�
             "NGOAI_TOP": "⛔ bị lọc (top GTGD / RS nóng / biến động)"}
 
 
+def _mua_theo_sao(cl, kn=None):
+    """Nhóm mua theo thứ tự ★ (thứ tự danh sách mua ds_mua của tin tổng kết) → (khuyến nghị [dict], {mã: hạng ★})."""
+    kn = cl.get("khuyen_nghi") if kn is None else kn
+    kn = kn if kn is not None else (cl.get("ds_mua") or {}).get("ma") or []
+    mua = [k for k in kn if k.get("nhom") in NHOM_MUA]
+    thu_tu = [k.get("ma") for k in (cl.get("ds_mua") or {}).get("ma") or [] if k.get("nhom") in NHOM_MUA]
+    sao = {m: i for i, m in enumerate(thu_tu, 1)}
+    mua.sort(key=lambda k: sao.get(k.get("ma"), 99))
+    return mua, sao
+
+
+def _sao(k, sao):
+    return f"★{sao[k['ma']]} " if k.get("ma") in sao else ""
+
+
 def _khoi_tin_hieu(cl, cb):
     kn = cl.get("khuyen_nghi")
     if kn is None:                                                   # file cũ: chỉ có danh sách mua
         kn = (cl.get("ds_mua") or {}).get("ma") or []
     hl = (cl.get("ds_mua") or {}).get("hieu_luc")
-    mua = [k for k in kn if k.get("nhom") in NHOM_MUA]
+    mua, sao = _mua_theo_sao(cl, kn)
     khac = [k for k in kn if k.get("nhom") not in NHOM_MUA]
-    out = [f"<h3>Danh sách mua phiên {pd.Timestamp(hl):%d/%m}</h3>" if hl else "<h3>Danh sách mua phiên tới</h3>",
+    out = [(f"<h3>Danh sách mua phiên {pd.Timestamp(hl):%d/%m}" if hl else "<h3>Danh sách mua phiên tới")
+           + ' <span class="mo">· ★ = thứ tự nên mua</span></h3>',
            _bang(["Mã", "Nhóm", "Giá", "Vùng mua", "Cắt lỗ", "MT 1R → 3R", "Lý do"],
-                 [[f"<b>{_e(k['ma'])}</b>", TEN_NHOM.get(k.get("nhom"), _e(k.get("nhom"))), _f(k.get("gia")),
+                 [[f"<b>{_e(k['ma'])}</b>" + (f' <span class="sao">★{sao[k["ma"]]}</span>' if k["ma"] in sao else ""),
+                   TEN_NHOM.get(k.get("nhom"), _e(k.get("nhom"))), _f(k.get("gia")),
                    f"{_f(k.get('tu'))}–{_f(k.get('den'))}", _f(k.get("cl")),
                    f"{_f(k.get('mt1'))} → {_f(k.get('mt3'))}", f'<span class="mo">{_e(k.get("ly_do"))}</span>']
                   for k in mua], the=True)]
+    bd = cl.get("bat_day")
+    if isinstance(bd, dict):
+        phan = [f"{t} {', '.join(_e(m) for m in ds)}" for t, ds in (("mua", bd.get("mua") or []),
+                                                                  ("đang giữ", list(bd.get("giu") or {})),
+                                                                  ("bán", list(bd.get("ban") or {}))) if ds]
+        out.append(f'<p class="mo">🎣 Hệ bắt đáy: {" · ".join(phan) if phan else "chưa có tín hiệu"}</p>')
     if khac:
         out.append('<p class="mo">' + " · ".join(f"{TEN_NHOM.get(k.get('nhom'), _e(k.get('nhom')))} "
                                                  f"<b>{_e(k['ma'])}</b>" for k in khac) + "</p>")
@@ -318,9 +341,8 @@ def _khoi_theo_doi(tt):
 
 def _khoi_tom_tat(cl, tdk):
     """Đầu trang – việc của phiên tới: mã mua (②) + lệnh giả định cần làm (④: bán / dời cắt lỗ / sát cắt lỗ)."""
-    kn = cl.get("khuyen_nghi") or []
     hl = (cl.get("ds_mua") or {}).get("hieu_luc")
-    mua = [k for k in kn if k.get("nhom") in NHOM_MUA]
+    mua, sao = _mua_theo_sao(cl)
     b = (tdk or {}).get("bang") or {}
     a, _, _ = tach_theo_doi(b.get("dang_mo") or [], [])
     lam = [x for x in a if x["loai"] != "giu"]
@@ -329,8 +351,8 @@ def _khoi_tom_tat(cl, tdk):
     o = []
     if mua:
         o.append(f'<div class="viec"><span class="nhan-viec tang">Mua{f" phiên {pd.Timestamp(hl):%d/%m}" if hl else ""}</span>'
-                 + "".join(f'<span class="ma-chip"><b>{_e(k["ma"])}</b> {_f(k.get("tu"))}–{_f(k.get("den"))}</span>'
-                           for k in mua) + "</div>")
+                 + "".join(f'<span class="ma-chip">{_sao(k, sao)}'
+                           f'<b>{_e(k["ma"])}</b> {_f(k.get("tu"))}–{_f(k.get("den"))}</span>' for k in mua) + "</div>")
     if lam:
         o.append('<div class="viec"><span class="nhan-viec giam">Cần làm</span>'
                  + "".join(f'<span class="ma-chip"><b>{_e(x["ma"])}</b> {_e(x["lam"].split(" – ")[0])}</span>'
@@ -338,24 +360,60 @@ def _khoi_tom_tat(cl, tdk):
     return '<section id="tom-tat" class="tom-tat"><h2>Phiên tới</h2>' + "".join(o) + "</section>"
 
 
-def _khoi_bo_loc(bl, hom_nay=None):
+TEN_CL_LOC = {"quy_b": "Quỹ Bứt Phá", "xu_huong": "Xu hướng", "tuy_chinh": "Tùy chỉnh"}   # = bo_loc/gui_html.TEN_CL
+
+
+def _ten_loc(x):
+    """'quy_b' → 'Quỹ Bứt Phá'; 'xu_huong ½' → 'Xu hướng ½' (½ = nhóm mua thăm dò)."""
+    x = str(x).strip()
+    goc, _, du = x.partition(" ")
+    return (TEN_CL_LOC.get(goc, goc) + (f" {du}" if du else "")).strip()
+
+
+def _con_phien(hom_nay, het):
+    """Số phiên giao dịch còn theo dõi (sau hôm nay tới hết hạn, gồm ngày hết hạn) – lịch lễ như canh_bao.ma_bo_loc."""
+    if het < hom_nay:
+        return -1
+    try:
+        from .ma_bo_loc import _lich_phien
+        return len(pd.date_range(hom_nay + pd.Timedelta(days=1), het, freq=_lich_phien(hom_nay)))
+    except Exception:                                                   # noqa: BLE001 – thiếu lịch lễ → ngày thường T2–T6
+        return len(pd.bdate_range(hom_nay + pd.Timedelta(days=1), het))
+
+
+def _khoi_bo_loc(bl, hom_nay=None, quet=None):
+    """③ Bộ lọc quét định kỳ (bo_loc – quét toàn sàn HOSE + HNX mỗi phiên 15:02): kết quả lần quét gần nhất (ma_mua_bo_loc.json)
+    + mã đang theo dõi (ma_bo_loc.json, hạn C.BO_LOC_SO_PHIEN phiên)."""
     ma = (bl or {}).get("ma") or {}
-    if not ma:
-        return '<p class="mo">Chưa có mã nào – Bo_Loc quét cuối phiên thứ 2 & thứ 5.</p>'
     hom_nay = pd.Timestamp(hom_nay).normalize() if hom_nay is not None else pd.Timestamp.today().normalize()
+    dau = ""
+    if quet and (quet.get("phien") or quet.get("ngay_quet")):
+        moi = quet.get("ma") or {}
+        dau = (f'<div class="viec"><span class="nhan-viec">Quét {pd.Timestamp(quet.get("phien") or quet["ngay_quet"]):%d/%m}</span>'
+               f'<span class="mo">{_e(", ".join(_ten_loc(c) for c in quet.get("chien_luoc") or []))} · '
+               f'{len(moi)} mã MUA</span>'
+               + "".join(f'<span class="ma-chip"><b>{_e(m)}</b> {_e(", ".join(_ten_loc(c) for c in (v if isinstance(v, list) else [v])))}'
+                         f'</span>' for m, v in sorted(moi.items())) + "</div>")
+    if not ma:
+        return dau + '<p class="mo">Chưa có mã nào đang theo dõi – quét định kỳ chạy 15:02 mỗi phiên.</p>'
     dong = []
-    for m, v in sorted(ma.items(), key=lambda x: x[1].get("het_han") or ""):
+    for m, v in sorted(ma.items(), key=lambda x: (x[1].get("het_han") or "", x[0])):
         het = pd.Timestamp(v["het_han"]) if v.get("het_han") else None
-        con = (het - hom_nay).days if het is not None else None
-        dong.append([f"<b>{_e(m)}</b>", _e(", ".join(v.get("chien_luoc") or [])),
+        con = _con_phien(hom_nay, het) if het is not None else None
+        han = ("–" if het is None else f"{het:%d/%m}" + (
+            ' <span class="canh-bao">(phiên cuối)</span>' if con == 0 else
+            f' <span class="{"canh-bao" if con == 1 else "mo"}">(còn {con} phiên)</span>' if con and con > 0
+            else ' <span class="canh-bao">(quá hạn)</span>'))
+        dong.append([f"<b>{_e(m)}</b>", _e(", ".join(_ten_loc(c) for c in v.get("chien_luoc") or [])),
                      f"{pd.Timestamp(v['ngay_them']):%d/%m}" if v.get("ngay_them") else "–",
-                     (f"{het:%d/%m}" + (f' <span class="mo">(còn {con} ngày)</span>' if con is not None and con >= 0
-                                        else ' <span class="canh-bao">(quá hạn)</span>')) if het is not None else "–",
+                     f"{pd.Timestamp(v['loc_gan_nhat']):%d/%m}" if v.get("loc_gan_nhat") else "–", han,
                      f'<span class="nhan-tt tang">✔ {pd.Timestamp(v["dat_mua"]):%d/%m}</span>' if v.get("dat_mua")
                      else '<span class="mo">chưa</span>'])
-    return (_bang(["Mã", "Chiến lược", "Ngày thêm", "Hạn", "Đạt điểm mua"], dong, an=("Chiến lược", "Ngày thêm"))
-            + f'<p class="mo">Hạn {C.BO_LOC_SO_PHIEN} phiên từ ngày thêm; lọc lại / đạt điểm mua thì tính lại {C.BO_LOC_SO_PHIEN} phiên; '
-              f'hết hạn thì tự xoá. <b>½</b> = mã lấy từ nhóm mua thăm dò (½ vị thế) của Bo_Loc.</p>')
+    return (dau + _bang(["Mã", "Chiến lược", "Thêm", "Lọc gần nhất", "Hạn", "Đạt điểm mua"], dong,
+                        an=("Chiến lược", "Thêm", "Lọc gần nhất"))
+            + f'<p class="mo nho">Quét định kỳ toàn sàn HOSE + HNX mỗi phiên 15:02; mã MUA được theo dõi {C.BO_LOC_SO_PHIEN} phiên kế '
+              f'tiếp – lọc lại hoặc vào nhóm mua thì tính lại {C.BO_LOC_SO_PHIEN} phiên; hết hạn tự xoá. <b>½</b> = nhóm mua thăm dò '
+              f'(½ vị thế).</p>')
 
 
 def _khoi_rieng(giu):
@@ -445,7 +503,8 @@ color:#fff;background:var(--tang)}.nhan-viec.giam{background:var(--giam)}
 font-variant-numeric:tabular-nums}.ma-chip b{color:var(--nhan-dam);margin-right:2px}
 .chip{display:inline-block;font-size:12.5px;font-weight:550;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .chip.tang{background:var(--nen-nhan);color:var(--tang)}.chip.giam{background:#fdecea;color:var(--giam)}
-.chip.vang{background:#fff4d6;color:var(--vang)}
+.chip.vang{background:#fff4d6;color:var(--vang)}.sao{font-size:12px;font-weight:650;color:var(--vang);margin-left:4px}
+.nhan-viec:not(.tang):not(.giam){background:var(--nhan-dam)}
 .tom{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:0 0 10px;font-size:14px}
 .tom b{font-size:17px;font-variant-numeric:tabular-nums}.nho{font-size:12.5px;margin:10px 0 0}
 td.rong{white-space:normal;min-width:220px}
@@ -470,7 +529,8 @@ def tao(path=None, giu=None, bay_gio=None, kq_bt=None):
     luc = pd.Timestamp(bay_gio) if bay_gio is not None else None
     muc = [("thi-truong", "① Sức khoẻ thị trường", _khoi_thi_truong(cl.get("thi_truong"))),
            ("tin-hieu", "② Tín hiệu hôm nay", _khoi_tin_hieu(cl, cb)),
-           ("bo-loc", "③ Mã từ bộ lọc Bo_Loc", _khoi_bo_loc(_doc_json(getattr(C, "FILE_MA_BO_LOC", "")), luc)),
+           ("bo-loc", "③ Bộ lọc quét định kỳ", _khoi_bo_loc(_doc_json(getattr(C, "FILE_MA_BO_LOC", "")), luc,
+                                                            _doc_json("ma_mua_bo_loc.json"))),
            ("theo-doi", "④ Theo dõi khuyến nghị đã gửi", _khoi_theo_doi(_doc_json("theo_doi_kn.json")))]
     if giu:                                                # độ chính xác ĐÚNG/SAI: chỉ bản riêng (06/11/2026 – không lên web)
         muc.append(("chinh-xac", "⑤ Độ chính xác của bot", _khoi_chinh_xac(_doc_csv("lich_su_danh_gia.csv"))))
