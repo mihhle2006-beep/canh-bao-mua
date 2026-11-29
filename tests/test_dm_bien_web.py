@@ -85,3 +85,24 @@ console.log(JSON.stringify({dv: duoi.map(p => p.v), dr: duoi.map(p => p.r), b0: 
     assert dv[0] == pytest.approx(kq["b0"][0], rel=5e-3) and dr[0] == pytest.approx(kq["b0"][1], abs=2e-3)
     assert dr[-1] == pytest.approx(min(kq["mu"]), abs=1e-4)
     assert kq["vet"] == 20 and kq["vuot"] == 0 and all(t == pytest.approx(1) for t in kq["tong"])
+
+
+def test_ma_dinh_mua_so_luong_0():
+    """KL 0 = mã định mua: thêm được, cộng dồn không lỗi giá vốn; biểu đồ khi CHƯA mua mã nào không có điểm danh mục hiện
+    tại, không NaN; mã nặng nhất mở sẵn ở SCL → mã đầu."""
+    h = open(TRANG, encoding="utf-8").read()
+    them = re.search(r"^function dm_them\(.*?^}", h, re.M | re.S).group(0)
+    ma_ok = re.search(r"^const MA_OK = .*$", h, re.M).group(0)
+    kq = _chay(ma_ok + "\nlet DM = [];\n" + them + r"""
+const a = [dm_them("fpt", 0, ""), dm_them("FPT", 0, "95,5"), dm_them("VCB", 100, "60"), dm_them("VCB", 0, ""), dm_them("HPG", -1, ""), dm_them("X Y", 0, "")];
+const ten = ["AAA", "BBB", "CCC", "DDD"], tuan = Array.from({length: T + 1}, (_, i) => "d" + i);
+let x = 1000; const vni = new Map(tuan.map((d, i) => [d, i ? (x *= 1 + mkt[i - 1]) : x]));
+const W = {n: [0.25, 0.25, 0.25, 0.25], rp: dm_rp(S), hrp: dm_hrp(S), gmv: dm_gmv(S, 0.3)};
+const h0 = dm_the_bien(ten.map(m => ({ma: m})), R, S, [0, 0, 0, 0], W, 0.3, tuan, vni);
+console.log(JSON.stringify({a, DM, h0}));""")
+    assert kq["a"] == [True, True, True, True, False, False]
+    assert kq["DM"] == [{"ma": "FPT", "kl": 0, "gv": 95.5}, {"ma": "VCB", "kl": 100, "gv": 60}]
+    h0 = kq["h0"]
+    assert 'class="dm-p-ht"' not in h0 and "Danh mục hiện tại" not in h0 and "chưa có danh mục hiện tại" in h0
+    assert "NaN" not in h0 and "Infinity" not in h0 and 'class="dm-p-gmv"' in h0 and 'data-dmchup="1"' in h0
+    assert h0.count('style="display:none"') == 3 and 'data-dmscl="AAA" aria-pressed="true"' in h0
