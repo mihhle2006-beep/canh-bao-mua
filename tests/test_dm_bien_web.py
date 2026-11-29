@@ -106,3 +106,21 @@ console.log(JSON.stringify({a, DM, h0}));""")
     assert 'class="dm-p-ht"' not in h0 and "Danh mục hiện tại" not in h0 and "chưa có danh mục hiện tại" in h0
     assert "NaN" not in h0 and "Infinity" not in h0 and 'class="dm-p-gmv"' in h0 and 'data-dmchup="1"' in h0
     assert h0.count('style="display:none"') == 3 and 'data-dmscl="AAA" aria-pressed="true"' in h0
+
+
+def test_sigma_chi_hoc_bien_dong():
+    """Cách web từ 29/11/2026: biến động riêng từng mã + 1 tương quan TB chung (= bt_phan_bo.sig_tq_hang)."""
+    kq = _chay(r"""
+const [Sm] = dm_cov(R), St = dm_tq_hang(R), N = St.length, sd = St.map((r, i) => Math.sqrt(r[i]));
+const tq = []; for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) tq.push([St[i][j] / (sd[i] * sd[j]), Sm[i][j] / Math.sqrt(Sm[i][i] * Sm[j][j])]);
+const R2 = R.map(r => r.slice(0, 2)), [S2] = dm_cov(R2), T2 = dm_tq_hang(R2);
+console.log(JSON.stringify({cheo: St.map((r, i) => [r[i], Sm[i][i]]), tq, s2: [S2, T2], w: dm_gmv(St, 0.4)}));""")
+    assert all(abs(a - b) < 1e-15 for a, b in kq["cheo"])                     # biến động từng mã giữ nguyên
+    tq = kq["tq"]
+    assert max(a for a, _ in tq) - min(a for a, _ in tq) < 1e-12              # mọi cặp cùng 1 tương quan
+    assert abs(tq[0][0] - sum(b for _, b in tq) / len(tq)) < 1e-12            # = TB tương quan mẫu
+    S2, T2 = kq["s2"]
+    assert all(abs(S2[i][j] - T2[i][j]) < 1e-15 for i in range(2) for j in range(2))   # 2 mã: trùng ma trận mẫu
+    assert abs(sum(kq["w"]) - 1) < 1e-9 and max(kq["w"]) <= 0.4 + 1e-9
+    h = open(TRANG, encoding="utf-8").read()
+    assert "S = dm_tq_hang(R), S_cc = dm_lw_cc(R)" in h and "gmv: dm_gmv(S, tran)" in h and "rp: dm_rp(S_cc)" in h

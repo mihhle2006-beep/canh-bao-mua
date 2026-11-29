@@ -5083,12 +5083,14 @@ const dm_luu = () => { try { localStorage.setItem(KHOA_DM, JSON.stringify(DM)); 
 const DM_ST = {pp: "gmv", luot: 0, them: (() => { try { return +localStorage.getItem("dm_von_them") || 0; } catch (e) { return 0; } })()};
 const DM_PP = [["n", "1/N chia đều"], ["rp", "Risk Parity"], ["hrp", "HRP"], ["gmv", "GMV"]];
 // TỶ TRỌNG THEO SỐ MÃ (danh-muc bt_phan_bo vòng 8, 27/11/2026, luật đặt trước): 300 danh mục ngẫu nhiên / cỡ (top 150 GTGD),
-// 01/2016 → 11/2026, cân đầu tháng, phí + thuế, đúng công thức trang này. GMV Σ tương quan hằng tốt nhất mọi cỡ; trần = trần CHẶT
-// NHẤT vẫn tương đương GMV không trần (3 mã trần 40 % kém rõ: 0,31 vs 0,36). Cỡ: [trần GMV, Sharpe trung vị {pp}]
+// 01/2016 → 11/2026, cân đầu tháng, phí + thuế, đúng công thức trang này. GMV tốt nhất mọi cỡ; trần = trần CHẶT NHẤT vẫn tương
+// đương GMV không trần (3 mã trần 40 % kém rõ: 0,31 vs 0,36). 29/11/2026 (vòng 16–18): GMV đổi sang "chỉ học biến động" (mọi cặp
+// mã dùng chung 1 tương quan TB – Elton & Gruber 1973) – CẢI THIỆN 6/8 cỡ so Σ co Ledoit–Wolf, KÉM rõ 0/8, lợi thế bền 2 giai
+// đoạn; Sharpe gmv dưới đây là của cách mới (rp / hrp vẫn Σ co Ledoit–Wolf như vòng 8). Cỡ: [trần GMV, Sharpe trung vị {pp}]
 const DM_CO = {2: [1, {n: "0,23", rp: "0,26", hrp: "0,26", gmv: "0,29"}], 3: [0.5, {n: "0,28", rp: "0,33", hrp: "0,34", gmv: "0,34"}],
-  4: [0.4, {n: "0,30", rp: "0,34", hrp: "0,38", gmv: "0,37"}], 5: [0.3, {n: "0,31", rp: "0,35", hrp: "0,38", gmv: "0,38"}],
-  6: [0.3, {n: "0,31", rp: "0,34", hrp: "0,38", gmv: "0,39"}], 8: [0.3, {n: "0,31", rp: "0,36", hrp: "0,41", gmv: "0,43"}],
-  10: [0.3, {n: "0,33", rp: "0,38", hrp: "0,42", gmv: "0,46"}], 15: [0.3, {n: "0,33", rp: "0,38", hrp: "0,45", gmv: "0,52"}]};
+  4: [0.4, {n: "0,30", rp: "0,34", hrp: "0,38", gmv: "0,36"}], 5: [0.3, {n: "0,31", rp: "0,35", hrp: "0,38", gmv: "0,39"}],
+  6: [0.3, {n: "0,31", rp: "0,34", hrp: "0,38", gmv: "0,39"}], 8: [0.3, {n: "0,31", rp: "0,36", hrp: "0,41", gmv: "0,45"}],
+  10: [0.3, {n: "0,33", rp: "0,38", hrp: "0,42", gmv: "0,49"}], 15: [0.3, {n: "0,33", rp: "0,38", hrp: "0,45", gmv: "0,55"}]};
 const dm_co = n => Object.keys(DM_CO).map(Number).filter(k => k <= n).pop() || 2;     // cỡ đã kiểm gần nhất phía dưới
 function dm_them(ma, kl, gv) {                          // trùng mã → cộng KL, giá vốn bình quân; KL 0 = mã định mua (chưa có CP)
   ma = String(ma || "").trim().toUpperCase(); kl = Math.round(+kl); gv = +String(gv ?? "").replace(",", ".");
@@ -5112,6 +5114,14 @@ function dm_cov(R) {                                    // R: T × N → [Σ m�
   const X = R.map(r => r.map((v, j) => v - mu[j])), S = [];
   for (let i = 0; i < N; i++) { S.push([]); for (let j = 0; j < N; j++) { let a = 0; for (const x of X) a += x[i] * x[j]; S[i].push(a / T); } }
   return [S, X];
+}
+function dm_tq_hang(R) {                                // Σ "chỉ học biến động" (Elton & Gruber 1973; bt_phan_bo vòng 16–18, như sig_tq_hang):
+  const [S] = dm_cov(R), N = S.length;                  // biến động riêng từng mã + 1 tương quan TB chung cho mọi cặp – tương quan
+  if (N < 2) return S;                                  // riêng từng cặp chỉ bền ~40 % sang năm sau nên bỏ
+  const sd = S.map((r, i) => Math.sqrt(r[i]) || 1e-9); let rb = 0;
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) rb += S[i][j] / (sd[i] * sd[j]);
+  rb = 2 * rb / (N * (N - 1));                          // TB tương quan ≥ −1/(N−1) luôn đúng → ma trận nửa xác định dương
+  return S.map((r, i) => r.map((v, j) => i === j ? v : rb * sd[i] * sd[j]));
 }
 function dm_lw_cc(R) {                                  // Σ co Ledoit–Wolf (2003) về tương quan hằng – như bt_phan_bo.ledoit_wolf_cc
   const [S, X] = dm_cov(R), T = R.length, N = S.length;
@@ -5226,7 +5236,7 @@ function dm_michaud(R, u, B = 20, buoc = 16) {          // Michaud (1998): lấy
   const tb = Array.from({length: buoc + 1}, () => Array(N).fill(0)), vet = [];
   for (let b = 0; b < B; b++) {
     const Rb = Array.from({length: T}, () => R[Math.floor(ng() * T)]), mb = Array(N).fill(0).map((_, j) => Rb.reduce((s, r) => s + r[j], 0) / T * 52);
-    const Sb = dm_lw_cc(Rb).map(r => r.map(v => v * 52)), ra = dm_quet(mb, Sb, u, buoc);
+    const Sb = dm_tq_hang(Rb).map(r => r.map(v => v * 52)), ra = dm_quet(mb, Sb, u, buoc);
     ra.forEach((p, k) => p.w.forEach((x, i) => { tb[k][i] += x / B; })); vet.push(dm_loc(ra));
   }
   return {tb, vet};
@@ -5331,7 +5341,7 @@ function dm_the_bien(co, R, S, wn, Wpp, tran, tuan, vni) {   // thẻ "Đường
   const chon = ma[i_chon];
   const ghi3 = `<p class="m nho dm-ghi"><b>Đường đặc trưng (SCL – mô hình chỉ số đơn, Sharpe 1963)</b>: mỗi chấm là 1 tuần; đường hồi quy có <b>độ dốc = beta</b> và <b>điểm cắt = alpha</b>. R² là phần biến động đi theo thị trường; phần còn lại là rủi ro riêng – đa dạng hoá nhiều mã ít tương quan sẽ triệt tiêu phần này, còn beta thì không.</p>`;
   const tab = [["bien", "Biên hiệu quả · CML"], ["sml", "SML · CAPM"], ["scl", "Đường đặc trưng (SCL)"]];
-  return the("Đường biên hiệu quả · CML · SML · SCL", `${N} mã · ${T} tuần lợi suất (~${so(T / 52, 1)} năm) · Σ co về tương quan hằng như tỷ trọng gợi ý · lãi phi rủi ro ${pt(DM_RF, 0, false)}/năm`,
+  return the("Đường biên hiệu quả · CML · SML · SCL", `${N} mã · ${T} tuần lợi suất (~${so(T / 52, 1)} năm) · Σ "chỉ học biến động" như tỷ trọng gợi ý · lãi phi rủi ro ${pt(DM_RF, 0, false)}/năm`,
     `<div class="dm-bdk" data-xem="bien"><div class="dm-pp dm-hang-tab"><span class="nut">${nut(tab, "bien", "dmbd")}</span>
       <button type="button" class="nut-tai dm-chup" data-dmchup="1" title="Lưu hình đang xem thành ảnh PNG (kèm chú thích)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Lưu ảnh</button></div>
       <div class="dm-xem dm-xem-bien">${h1}${cg1}${ghi1}</div>
@@ -5466,9 +5476,9 @@ async function hien_dm() {
     const co = cw;                                       // (trong khối này "co" = mọi mã có giá, kể cả chưa mua)
     const tuan = []; for (let i = chung_w.length - 1; i >= 0 && tuan.length <= 156; i -= 5) tuan.unshift(chung_w[i]);
     if (tuan.length >= 27) {
-      const R = tuan.slice(1).map((d, i) => co.map(z => z.m.get(d) / z.m.get(tuan[i]) - 1)), S = dm_lw_cc(R);
+      const R = tuan.slice(1).map((d, i) => co.map(z => z.m.get(d) / z.m.get(tuan[i]) - 1)), S = dm_tq_hang(R), S_cc = dm_lw_cc(R);
       const cz = dm_co(co.length), [tran, srz] = DM_CO[cz];
-      const W = {n: co.map(() => 1 / co.length), rp: dm_rp(S), hrp: dm_hrp(S), gmv: dm_gmv(S, tran)};
+      const W = {n: co.map(() => 1 / co.length), rp: dm_rp(S_cc), hrp: dm_hrp(S_cc), gmv: dm_gmv(S, tran)};   // RP / HRP cần tương quan từng cặp
       const ten_pp = k_ => k_ === "gmv" ? (tran < 1 ? `GMV · trần ${Math.round(tran * 100)}%` : "GMV") : DM_PP.find(p => p[0] === k_)[1];
       const bd_pp = w => Math.sqrt(dm_mv(S, w).reduce((s, v, i) => s + v * w[i], 0) * 52);
       const tg = co.reduce((s, z) => s + z.gt, 0), K = tg + DM_ST.them * 1e6, wn = co.map(z => tg ? z.gt / tg : 0), wc = W[DM_ST.pp] || W.gmv;
@@ -5481,7 +5491,7 @@ async function hien_dm() {
         <div class="bang-boc"><table><thead><tr><th>Mã</th><th>Hiện tại</th>${DM_PP.map(([k_]) => `<th${k_ === DM_ST.pp ? ' class="dm-chon"' : ' class="dm-khac"'}>${esc(ten_pp(k_))}</th>`).join("")}<th class="trai" title="Cân lại theo ${esc(ten_pp(DM_ST.pp))}">Cân lại</th></tr></thead>
         <tbody>${lenh}<tr class="c1"><td class="trai dm-nhan">Biến động năm dự kiến</td><td>${pt(bd_pp(wn), 1, false)}</td>${DM_PP.map(([k_]) => `<td${k_ === DM_ST.pp ? ' class="dm-chon"' : ' class="dm-khac"'}>${pt(bd_pp(W[k_]), 1, false)}</td>`).join("")}<td></td></tr>
         <tr><td class="trai dm-nhan">Sharpe backtest (${cz} mã)</td><td>–</td>${DM_PP.map(([k_]) => `<td${k_ === DM_ST.pp ? ' class="dm-chon"' : ' class="dm-khac"'}>${srz[k_]}</td>`).join("")}<td></td></tr></tbody></table></div>
-        <p class="m nho dm-ghi">Sharpe trung vị: backtest 300 danh mục ngẫu nhiên ${cz} mã (top 150 thanh khoản, 01/2016 → 11/2026, cân đầu tháng, trừ phí + thuế) – thử ở 2 · 3 · 4 · 5 · 6 · 8 · 10 · 15 mã, GMV (rủi ro thấp nhất, Σ co về tương quan hằng) tốt nhất mọi cỡ; 1/N kém nhất. Trần mỗi mã theo số mã (≤ 2 mã không trần · 3 → 50% · 4 → 40% · từ 5 → 30%) là trần chặt nhất vẫn hiệu quả ngang GMV không trần – bớt dồn tiền vào 1 mã. Chỉ cân lại mã lệch quá ±5 điểm % (giảm ~¼ giao dịch, Sharpe không kém). Markowitz Sharpe tối đa gốc chỉ 0,17–0,24 nên không dùng. Không phải khuyến nghị đầu tư; lô 100 CP.</p>`);
+        <p class="m nho dm-ghi">Sharpe trung vị: backtest 300 danh mục ngẫu nhiên ${cz} mã (top 150 thanh khoản, 01/2016 → 11/2026, cân đầu tháng, trừ phí + thuế) – thử ở 2 · 3 · 4 · 5 · 6 · 8 · 10 · 15 mã, GMV (rủi ro thấp nhất) tốt nhất mọi cỡ; 1/N kém nhất. GMV "chỉ học biến động": biến động riêng từng mã + 1 tương quan trung bình chung cho mọi cặp – tương quan riêng từng cặp chỉ giữ được ~40 % sang năm sau nên bỏ (kiểm 18 vòng, hơn cách co Ledoit–Wolf ở 6/8 cỡ). Trần mỗi mã theo số mã (≤ 2 mã không trần · 3 → 50% · 4 → 40% · từ 5 → 30%) là trần chặt nhất vẫn hiệu quả ngang GMV không trần – bớt dồn tiền vào 1 mã. Chỉ cân lại mã lệch quá ±5 điểm % (giảm ~¼ giao dịch, Sharpe không kém). Markowitz Sharpe tối đa gốc chỉ 0,17–0,24 nên không dùng. Không phải khuyến nghị đầu tư; lô 100 CP.</p>`);
       try { h += dm_the_bien(co, R, S, wn, W, tran, tuan, vni); } catch (e) { console.warn("dm_the_bien", e); }   // biên hiệu quả · CML · SML
     }
   }
