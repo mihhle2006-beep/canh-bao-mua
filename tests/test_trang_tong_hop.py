@@ -72,3 +72,28 @@ def test_cong_khai_khong_lo_tham_so_luat(tmp_path):
     assert t["ten_cl"] == "QUỸ BỨT PHÁ" and "dieu_kien_doi" not in t
     html = TH._khoi_thi_truong({**t, "ten_cl": "QUỸ BỨT PHÁ – tối đa 8 mã", "dieu_kien_doi": "≥ 5"})   # JSON cũ
     assert "QUỸ BỨT PHÁ" in html and "tối đa" not in html and "≥ 5" not in html
+
+
+def test_theo_doi_tach_dong_va_the_dien_thoai(tmp_path, monkeypatch):
+    mo = ["🔴 HDG 15.75 | BÁN đầu phiên tới – chạm cắt lỗ 15.57 · Đã vào lệnh: 26/11 giá vốn 16.50 · hiện lỗ -4.5% (-0.8R)",
+          "🟢 VPL 94.50 | GIỮ · Cắt lỗ 84.82 · Đã vào lệnh: 21/10 giá vốn 80.40 · hiện lãi +17.5% (+3.2R)",
+          "🟢 VJC 135.80 | GIỮ · Cắt lỗ 132.79 · Đã vào lệnh: 27/10 giá vốn 132.00 · hiện lãi +2.9% (+0.7R) · báo MUA lại 09/11",
+          "⬆ FPT 120.00 | DỜI cắt lỗ lên 110 · Cắt lỗ 105.00 · Đã vào lệnh: 01/11 giá vốn 100.00 · hiện lãi +20.0% (+4.0R)",
+          "dòng lạ không đúng định dạng"]
+    dong = ["❌ VJC – mua 28/10 giá 132.90, đã bán 133.20 ngày 27/11 (-0.4%)"]
+    a, b, le = TH.tach_theo_doi(mo, dong)
+    assert [x["ma"] for x in a] == ["HDG", "FPT", "VPL", "VJC"]                       # bán → chú ý → giữ (lãi cao trước)
+    assert a[0]["loai"] == "ban" and a[0]["cl"] is None and a[1]["loai"] == "chu-y" and a[3]["them"] == "báo MUA lại 09/11"
+    assert b[0]["ma"] == "VJC" and b[0]["pct_f"] == -0.4 and b[0]["ngay_ban"] == "27/11" and le == ["dòng lạ không đúng định dạng"]
+    h = TH._khoi_theo_doi({"bang": {"luc": "2026-11-28 01:16", "dang_mo": mo, "da_dong": dong}})
+    assert "the-dt" in h and 'data-label="Lãi/lỗ"' in h and "chip giam" in h and "dòng lạ" in h and "Vừa đóng" in h
+    monkeypatch.chdir(tmp_path)
+    with open(C.FILE_TRANG_THAI_CL, "w", encoding="utf-8") as f:
+        json.dump({"khuyen_nghi": [{"ma": "FPT", "nhom": "MUA_MOI", "gia": 120, "tu": 118, "den": 121}],
+                   "ds_mua": {"hieu_luc": "2026-11-30"}}, f)
+    with open("theo_doi_kn.json", "w", encoding="utf-8") as f:
+        json.dump({"bang": {"luc": "x", "dang_mo": mo[:2], "da_dong": []}}, f)
+    s = open(TH.tao(bay_gio="2026-11-28 01:16"), encoding="utf-8").read()
+    assert 'id="tom-tat"' in s and "Mua phiên 30/11" in s and "<b>HDG</b> BÁN đầu phiên tới" in s
+    assert "an-dt" in s or "Bo_Loc" in s
+    assert TH._khoi_tom_tat({}, {}) == ""
