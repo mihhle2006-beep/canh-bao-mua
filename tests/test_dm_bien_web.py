@@ -61,9 +61,11 @@ const W = {n: [0.25, 0.25, 0.25, 0.25], rp: dm_rp(S), hrp: dm_hrp(S), gmv: dm_gm
 console.log(JSON.stringify({h: dm_the_bien(co, R, S, wn, W, 0.3, tuan, vni)}));""")
     h = kq["h"]
     for c in ('class="dm-bien"', 'class="dm-bien-t"', 'class="dm-cml"', 'class="dm-sml"', 'class="dm-p-gmv"', 'class="dm-p-tiep"',
-              'class="dm-duoi"', 'class="dm-mi"', 'class="dm-bs"', 'class="dm-cal"', 'class="dm-scl"', 'class="dm-p-rp"', 'class="dm-p-hrp"',
+              'class="dm-duoi"', 'class="dm-mi"', 'class="dm-scl"', 'class="dm-p-deu"', 'class="dm-p-ht"',
               'data-dmbd="sml"', 'data-dmscl="AAA"', 'data-dmg="mi"', "Beta so VN-Index", "Danh mục hiện tại", "Theo CAPM", "Treynor", "R²"):
         assert c in h, c
+    for c in ('class="dm-bs"', 'class="dm-cal"', 'class="dm-p-rp"', 'class="dm-p-hrp"', 'class="dm-p-rf"'):   # đã bỏ cho gọn
+        assert c not in h.split("dm-xem dm-xem-sml")[0], c
     assert "B<i>" not in h and "B&lt;i&gt;" in h and "D&amp;E" in h
     assert h.count('class="dm-scl-ma"') == 4 and h.count('style="display:none"') == 3          # SCL: hiện mã nặng nhất (AAA)
     assert "NaN" not in h and "Infinity" not in h and not re.search("[\U0001F300-\U0001FAFF★⭐]", h)
