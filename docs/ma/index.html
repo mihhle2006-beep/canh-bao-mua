@@ -577,6 +577,21 @@ svg.spark{width:64px;height:20px;display:block;margin-left:auto}
 td.dm-nhan{white-space:normal;min-width:7em}
 @media (max-width:600px){.dm-khac{display:none}td.dm-lenh{white-space:normal;min-width:6.5em}}  /* điện thoại: chỉ cột cách đang chọn – cột "Cân lại" không bị đẩy khỏi màn hình */
 @media (max-width:700px){.dm-hai{grid-template-columns:minmax(0,1fr)}.dm-form input,.dm-form input[name=ma]{width:calc(50% - 4px)}}
+.dm-bien-hai{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;padding:4px 14px 6px;align-items:start}
+.dm-bien-hai h4{margin:6px 0 4px;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mo)}
+.dm-bd .dm-truc{font-size:11px;fill:var(--chu2)}.dm-bd .dm-nhan-ma{font-size:10.5px;fill:var(--chu)}
+.dm-bd .dm-mc{fill:#aebdb3;opacity:.5}.dm-bd line.dm-cml,.dm-bd line.dm-sml{stroke:var(--tran);stroke-width:1.8}.dm-bd line.dm-cml{stroke-dasharray:6 4}
+.dm-bd polyline.dm-bien{stroke:var(--nhan-dam);stroke-width:2.4}.dm-bd polyline.dm-bien-t{stroke:#2f6fd6;stroke-width:2;stroke-dasharray:5 3}
+.dm-bd line.dm-alpha{stroke:var(--mo);stroke-width:1;stroke-dasharray:2 3}
+.dm-bd .dm-p-ma{fill:var(--chu2)}.dm-bd .dm-p-rf,.dm-bd .dm-p-vni{fill:#8a94a3}.dm-bd .dm-p-a1{fill:var(--tang)}.dm-bd .dm-p-a0{fill:var(--giam)}
+.dm-bd .dm-p-ht,.dm-bd .dm-p-deu,.dm-bd .dm-p-gmv,.dm-bd .dm-p-tiep{stroke:#fff;stroke-width:1.5}
+.dm-p-ht{fill:var(--dung)}.dm-p-deu{fill:var(--san)}.dm-p-gmv{fill:var(--tang)}.dm-p-tiep{fill:var(--tran)}
+.dm-cg i.dm-cham{width:9px;height:9px;border-radius:50%}.dm-cg i.dm-p-ht{background:var(--dung)}.dm-cg i.dm-p-deu{background:var(--san)}
+.dm-cg i.dm-p-gmv,.dm-cg i.dm-p-a1{background:var(--tang)}.dm-cg i.dm-p-tiep{background:var(--tran)}.dm-cg i.dm-p-a0{background:var(--giam)}.dm-cg i.dm-p-vni{background:#8a94a3}
+.dm-cg i.dm-l-mc{background:#aebdb3}.dm-cg i.dm-l-ma{background:var(--chu2)}.dm-cg i.dm-l-bien{background:var(--nhan-dam)}
+.dm-cg i.dm-l-bien-t{background:repeating-linear-gradient(90deg,#2f6fd6 0 4px,transparent 4px 7px)}
+.dm-cg i.dm-l-cml{background:repeating-linear-gradient(90deg,var(--tran) 0 5px,transparent 5px 8px)}.dm-cg i.dm-l-sml{background:var(--tran)}
+@media (max-width:700px){.dm-bien-hai{grid-template-columns:minmax(0,1fr)}}
 /* ===== GIAO DIỆN 26/11/2026: thẻ nổi nhẹ · thanh đầu tràn hết bề ngang · nút dạng viên =====
    chỉ đổi hình thức – không đổi dữ liệu / logic; cùng bộ token với Bảng thị trường (trang_bang) */
 :root{--vien:#dfeae2;--luoi:#edf3ef;--bong:0 1px 2px rgba(16,42,24,.05),0 2px 10px -3px rgba(16,42,24,.08);
@@ -5169,6 +5184,94 @@ function dm_duong(nav, vni, ngay) {                     // SVG: danh mục vs VN
     <polyline points="${ve(c)}" class="dm-vni"/><polyline points="${ve(a)}" class="dm-nav"/></svg>
     <div class="dm-cg"><span><i class="dm-nav"></i>Danh mục (giữ đúng số CP hiện tại)</span><span><i class="dm-vni"></i>VN-Index</span></div>`;
 }
+// ----- Markowitz trên hình: biên hiệu quả · CML · SML (lợi suất kỳ vọng = trung bình lịch sử → chỉ để minh hoạ, xem dm-ghi)
+const DM_RF = 0.04;                                     // lãi phi rủi ro %/năm (như backtest bt_phan_bo)
+const dm_hq = (w, mu, S) => [Math.sqrt(Math.max(0, dm_mv(S, w).reduce((s, v, i) => s + v * w[i], 0))), w.reduce((s, x, i) => s + x * mu[i], 0)];
+function dm_lmax(S) { let v = S.map(() => 1), L = 1; for (let t = 0; t < 80; t++) { const z = dm_mv(S, v); L = Math.hypot(...z) || 1e-12; v = z.map(q => q / L); } return L; }
+function dm_toi(mu, S, lam, u, w, Lm) {                 // max μw − λ/2·wΣw, 0 ≤ w ≤ u, Σw = 1 – chiếu gradient (bài toán lồi)
+  const st = 1 / (lam * Lm + 1e-12);
+  for (let t = 0; t < 3000; t++) {
+    const g = dm_mv(S, w), w2 = dm_chieu(w.map((x, i) => x - st * (lam * g[i] - mu[i])), u);
+    const d = Math.max(...w2.map((x, i) => Math.abs(x - w[i]))); w = w2; if (d < 1e-9) break;
+  }
+  return w;
+}
+function dm_bien(mu, S, u = 1) {                        // biên hiệu quả chỉ mua (trần u): quét λ từ GMV tới mã lời nhất → [{w, v, r}]
+  const N = mu.length, Lm = dm_lmax(S), ra = []; let w = Array(N).fill(1 / N);
+  for (let k = 0; k <= 40; k++) { w = dm_toi(mu, S, 10 ** (4 - 6 * k / 40), u, w, Lm); const [v, r] = dm_hq(w, mu, S); ra.push({w: w.slice(), v, r}); }
+  ra.sort((a, b) => a.v - b.v); const out = [];
+  for (const p of ra) if (!out.length || p.r > out.at(-1).r + 1e-7) out.push(p);   // chỉ nhánh hiệu quả: rủi ro tăng → lợi suất tăng
+  return out;
+}
+const dm_buoc = (a, b, n = 4) => { const raw = (b - a) / n || 1, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p, st = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p, ra = [];
+  for (let v = Math.ceil(a / st) * st; v <= b + 1e-12; v += st) ra.push(+v.toFixed(10)); return ra; };
+function dm_truc(W, H, l, r, t, b, x0, x1, y0, y1, X, Y, fx, fy, tx, ty) {   // lưới + nhãn 2 trục
+  const gx = dm_buoc(x0, x1).map(v => `<line x1="${X(v).toFixed(1)}" x2="${X(v).toFixed(1)}" y1="${t}" y2="${H - b}" class="dm-luoi"/><text x="${X(v).toFixed(1)}" y="${H - b + 14}" text-anchor="middle">${fx(v)}</text>`).join("");
+  const gy = dm_buoc(y0, y1).map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="dm-luoi"/><text x="${l - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${fy(v)}</text>`).join("");
+  return gx + gy + `<text x="${((l + W - r) / 2).toFixed(1)}" y="${H - 3}" text-anchor="middle" class="dm-truc">${tx}</text>`
+    + `<text transform="translate(11 ${((t + H - b) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" class="dm-truc">${ty}</text>`;
+}
+const dm_xy = (X, Y, v, r) => `cx="${X(v).toFixed(1)}" cy="${Y(r).toFixed(1)}"`;
+const dm_nhan = (X, Y, v, r, chu, W) => { const x = X(v), phai = W && x > W * 0.86;   // sát mép phải → nhãn bên trái điểm
+  return `<text x="${(phai ? x - 6 : x + 6).toFixed(1)}" y="${(Y(r) - 5).toFixed(1)}"${phai ? ' text-anchor="end"' : ""} class="dm-nhan-ma">${chu}</text>`; };
+function dm_the_bien(co, R, S, wn, w_gmv, tran, tuan, vni) {   // thẻ "Đường biên hiệu quả · CML · SML" (R, S: lợi suất / Σ TUẦN như tỷ trọng gợi ý)
+  const N = co.length, ma = co.map(z => z.ma), T = R.length, nam = T / 52;
+  const mu = ma.map((_, j) => R.reduce((s, r) => s + r[j], 0) / T * 52), Sa = S.map(r => r.map(v => v * 52)), sd = Sa.map((r, i) => Math.sqrt(r[i]));
+  const u = N <= 2 ? 1 : Math.max(tran, 1 / N + 1e-9), bien = dm_bien(mu, Sa, 1), bien_t = u < 1 ? dm_bien(mu, Sa, u) : null;
+  const sr = p => (p.r - DM_RF) / p.v, tiep = bien.filter(p => p.v > 0).reduce((a, p) => (!a || sr(p) > sr(a) ? p : a), null), co_cml = tiep && sr(tiep) > 0;
+  let hg = 7; const ng = () => (hg = hg * 16807 % 2147483647) / 2147483647;             // hạt giống cố định → hình không đổi
+  const rnd = Array.from({length: 900}, () => { const e = mu.map(() => -Math.log(ng() || 1e-9)), s = e.reduce((a, b) => a + b, 0); return dm_hq(e.map(x => x / s), mu, Sa); });
+  const diem = [["Chia đều", mu.map(() => 1 / N), "dm-p-deu"], [`GMV gợi ý${u < 1 ? ` (trần ${Math.round(tran * 100)}%)` : ""}`, w_gmv, "dm-p-gmv"]]
+    .map(([t, w, c]) => { const [v, r] = dm_hq(w, mu, Sa); return {t, v, r, c}; });
+  if (co_cml) diem.push({t: "Sharpe tối đa (lý thuyết)", v: tiep.v, r: tiep.r, c: "dm-p-tiep"});
+  const [v_ht, r_ht] = dm_hq(wn, mu, Sa); diem.push({t: "Hiện tại", v: v_ht, r: r_ht, c: "dm-p-ht"});   // vẽ sau cùng: nằm trên
+  const tip = (t, v, r) => `<title>${esc(t)} · biến động ${pt(v, 1, false)} · lợi suất ${pt(r, 1)} · Sharpe ${so((r - DM_RF) / v, 2)}</title>`;
+  // --- hình 1: biên hiệu quả + CML
+  const W = innerWidth < 700 ? 360 : 480, H = Math.round(W * 0.74), l = 50, rr = 10, t = 10, b = 34;
+  const xs = [...sd, ...rnd.map(p => p[0])], ys = [...mu, DM_RF, ...rnd.map(p => p[1])];
+  const x1 = Math.max(...xs) * 1.06, ylo = Math.min(...ys), yhi = Math.max(...ys), dy = (yhi - ylo) * 0.08 || 0.02, y0 = ylo - dy, y1 = yhi + dy;
+  const X = v => l + v / x1 * (W - l - rr), Y = v => t + (y1 - v) / (y1 - y0) * (H - t - b), ve = a => a.map(p => `${X(p.v).toFixed(1)},${Y(p.r).toFixed(1)}`).join(" ");
+  let cml = "";
+  if (co_cml) { const k = sr(tiep); let xe = x1, ye = DM_RF + k * x1; if (ye > y1) { ye = y1; xe = (y1 - DM_RF) / k; }
+    cml = `<line x1="${X(0).toFixed(1)}" y1="${Y(DM_RF).toFixed(1)}" x2="${X(xe).toFixed(1)}" y2="${Y(ye).toFixed(1)}" class="dm-cml"/>`; }
+  const h1 = `<svg class="dm-bd" viewBox="0 0 ${W} ${H}" role="img" aria-label="Đường biên hiệu quả và đường thị trường vốn">`
+    + dm_truc(W, H, l, rr, t, b, 0, x1, y0, y1, X, Y, v => pt(v, 0, false), v => pt(v, 0, false), "Biến động năm (rủi ro)", "Lợi suất năm (TB lịch sử)")
+    + rnd.map(([v, r]) => `<circle ${dm_xy(X, Y, v, r)} r="1.5" class="dm-mc"/>`).join("") + cml
+    + `<polyline points="${ve(bien)}" class="dm-bien"/>` + (bien_t ? `<polyline points="${ve(bien_t)}" class="dm-bien-t"/>` : "")   // nét đứt vẽ sau: thấy cả chỗ trùng
+    + `<circle ${dm_xy(X, Y, 0, DM_RF)} r="3.5" class="dm-p-rf"><title>Lãi phi rủi ro ${pt(DM_RF, 0, false)}/năm</title></circle>`
+    + ma.map((m_, i) => `<circle ${dm_xy(X, Y, sd[i], mu[i])} r="3.2" class="dm-p-ma">${tip(m_, sd[i], mu[i])}</circle>${dm_nhan(X, Y, sd[i], mu[i], esc(m_), W)}`).join("")
+    + diem.map(d => `<circle ${dm_xy(X, Y, d.v, d.r)} r="5.5" class="${d.c}">${tip(d.t, d.v, d.r)}</circle>`).join("") + `</svg>`;
+  const cg1 = `<div class="dm-cg"><span><i class="dm-l-bien"></i>Biên hiệu quả</span>${bien_t ? `<span><i class="dm-l-bien-t"></i>Biên có trần ${Math.round(tran * 100)}%</span>` : ""}`
+    + `${co_cml ? `<span><i class="dm-l-cml"></i>CML</span>` : ""}<span><i class="dm-cham dm-l-mc"></i>900 cách chia ngẫu nhiên</span><span><i class="dm-cham dm-l-ma"></i>Từng mã</span>`
+    + diem.map(d => `<span><i class="dm-cham ${d.c}"></i>${esc(d.t)}</span>`).join("") + `</div>`;
+  // --- hình 2: SML (CAPM) – beta so VN-Index cùng các tuần
+  const rm = tuan.slice(1).map((d, i) => vni.get(d) / vni.get(tuan[i]) - 1), mm = rm.reduce((a, v) => a + v, 0) / T, vm = rm.reduce((a, v) => a + (v - mm) ** 2, 0) / T;
+  const beta = ma.map((_, j) => { const mj = R.reduce((s, r) => s + r[j], 0) / T; return vm > 0 ? R.reduce((s, r, k) => s + (r[j] - mj) * (rm[k] - mm), 0) / T / vm : 0; });
+  const mu_m = mm * 52, capm = x => DM_RF + x * (mu_m - DM_RF), bp = wn.reduce((s, x, i) => s + x * beta[i], 0), mp = wn.reduce((s, x, i) => s + x * mu[i], 0);
+  const bx0 = Math.min(0, ...beta) - 0.1, bx1 = Math.max(1.2, bp, ...beta) + 0.1, ys2 = [...mu, mu_m, mp, DM_RF, capm(bx0), capm(bx1)];
+  const v0 = Math.min(...ys2), v1 = Math.max(...ys2), d2 = (v1 - v0) * 0.08 || 0.02, Y0 = v0 - d2, Y1 = v1 + d2;
+  const X2 = x => l + (x - bx0) / (bx1 - bx0) * (W - l - rr), Y2 = v => t + (Y1 - v) / (Y1 - Y0) * (H - t - b);
+  const al = ma.map((_, i) => mu[i] - capm(beta[i]));
+  const tip2 = (t2, x, r) => `<title>${esc(t2)} · beta ${so(x, 2)} · lợi suất ${pt(r, 1)} · theo CAPM ${pt(capm(x), 1)} · alpha ${pt(r - capm(x), 1)}</title>`;
+  const h2 = `<svg class="dm-bd" viewBox="0 0 ${W} ${H}" role="img" aria-label="Đường thị trường chứng khoán (SML)">`
+    + dm_truc(W, H, l, rr, t, b, bx0, bx1, Y0, Y1, X2, Y2, x => so(x, 1), v => pt(v, 0, false), "Beta so VN-Index", "Lợi suất năm (TB lịch sử)")
+    + `<line x1="${X2(bx0).toFixed(1)}" y1="${Y2(capm(bx0)).toFixed(1)}" x2="${X2(bx1).toFixed(1)}" y2="${Y2(capm(bx1)).toFixed(1)}" class="dm-sml"/>`
+    + ma.map((m_, i) => `<line x1="${X2(beta[i]).toFixed(1)}" x2="${X2(beta[i]).toFixed(1)}" y1="${Y2(mu[i]).toFixed(1)}" y2="${Y2(capm(beta[i])).toFixed(1)}" class="dm-alpha"/>`).join("")
+    + `<circle ${dm_xy(X2, Y2, 0, DM_RF)} r="3.5" class="dm-p-rf"><title>Lãi phi rủi ro ${pt(DM_RF, 0, false)}/năm (beta 0)</title></circle>`
+    + `<circle ${dm_xy(X2, Y2, 1, mu_m)} r="5" class="dm-p-vni">${tip2("VN-Index", 1, mu_m)}</circle>${dm_nhan(X2, Y2, 1, mu_m, "VN-Index", W)}`
+    + ma.map((m_, i) => `<circle ${dm_xy(X2, Y2, beta[i], mu[i])} r="3.6" class="${al[i] >= 0 ? "dm-p-a1" : "dm-p-a0"}">${tip2(m_, beta[i], mu[i])}</circle>${dm_nhan(X2, Y2, beta[i], mu[i], esc(m_), W)}`).join("")
+    + `<circle ${dm_xy(X2, Y2, bp, mp)} r="5.5" class="dm-p-ht">${tip2("Danh mục hiện tại", bp, mp)}</circle></svg>`;
+  const cg2 = `<div class="dm-cg"><span><i class="dm-l-sml"></i>SML: r<sub>f</sub> + beta × (VN-Index − r<sub>f</sub>)</span><span><i class="dm-cham dm-p-a1"></i>Trên SML (alpha dương)</span>`
+    + `<span><i class="dm-cham dm-p-a0"></i>Dưới SML</span><span><i class="dm-cham dm-p-vni"></i>VN-Index</span><span><i class="dm-cham dm-p-ht"></i>Danh mục hiện tại</span></div>`;
+  const hang = ma.map((m_, i) => [m_, beta[i], mu[i], capm(beta[i]), al[i]]).sort((a, b) => b[4] - a[4]);
+  hang.push(["Danh mục hiện tại", bp, mp, capm(bp), mp - capm(bp)], ["VN-Index", 1, mu_m, mu_m, 0]);
+  const bang = `<div class="bang-boc"><table><thead><tr><th class="trai">Mã</th><th>Beta</th><th>Lợi suất năm</th><th>Theo CAPM</th><th>Alpha</th><th>Biến động năm</th></tr></thead><tbody>`
+    + hang.map(([m_, x, r, c, a], k) => `<tr${k >= N ? ' class="c1"' : ""}><td class="trai"><b>${esc(m_)}</b></td><td>${so(x, 2)}</td><td class="${mau(r)}">${pt(r, 1)}</td><td>${pt(c, 1)}</td>`
+      + `<td class="${k === N + 1 ? "" : mau(a)}">${k === N + 1 ? "–" : pt(a, 1)}</td><td>${k < N ? pt(sd[ma.indexOf(m_)], 1, false) : k === N ? pt(dm_hq(wn, mu, Sa)[0], 1, false) : "–"}</td></tr>`).join("") + `</tbody></table></div>`;
+  return the("Đường biên hiệu quả · CML · SML", `${N} mã · ${T} tuần lợi suất (~${so(nam, 1)} năm) · Σ co về tương quan hằng như tỷ trọng gợi ý · lãi phi rủi ro ${pt(DM_RF, 0, false)}/năm`,
+    `<div class="dm-bien-hai"><div><h4>Markowitz: biên hiệu quả · CML</h4>${h1}${cg1}</div><div><h4>CAPM: đường thị trường chứng khoán (SML)</h4>${h2}${cg2}</div></div>${bang}
+    <p class="m nho dm-ghi"><b>Cách đọc.</b> Biên hiệu quả: với mỗi mức rủi ro, cách chia chỉ mua có lợi suất cao nhất giữa các mã đang giữ (nét liền: không trần; nét đứt: trần như tỷ trọng gợi ý); mây xám là 900 cách chia ngẫu nhiên – mọi cách chia đều nằm dưới biên. CML (đường thị trường vốn) nối lãi phi rủi ro với điểm Sharpe tối đa: mỗi điểm trên CML là trộn điểm đó với tiền gửi. SML (CAPM): lợi suất "đáng có" theo beta so VN-Index – mã nằm trên SML có alpha dương (lời hơn mức rủi ro thị trường của nó) trong ${T} tuần qua. <b>Lưu ý:</b> lợi suất ở đây là trung bình lịch sử ${T} tuần – rất nhiễu, thêm vài tuần là điểm Sharpe tối đa nhảy chỗ; backtest 2.400 danh mục cho thấy chia theo điểm đó (Markowitz gốc) kém cả chia đều, nên tỷ trọng gợi ý dùng GMV (chỉ cần rủi ro và tương quan, không cần đoán lợi suất). Không phải khuyến nghị đầu tư.</p>`);
+}
 async function hien_dm() {
   document.title = "Danh mục của tôi – Tra cứu mã";
   const luot = ++DM_ST.luot, nd = $("#noi-dung");
@@ -5251,6 +5354,7 @@ async function hien_dm() {
         <tbody>${lenh}<tr class="c1"><td class="trai dm-nhan">Biến động năm dự kiến</td><td>${pt(bd_pp(wn), 1, false)}</td>${DM_PP.map(([k_]) => `<td${k_ === DM_ST.pp ? ' class="dm-chon"' : ' class="dm-khac"'}>${pt(bd_pp(W[k_]), 1, false)}</td>`).join("")}<td></td></tr>
         <tr><td class="trai dm-nhan">Sharpe backtest (${cz} mã)</td><td>–</td>${DM_PP.map(([k_]) => `<td${k_ === DM_ST.pp ? ' class="dm-chon"' : ' class="dm-khac"'}>${srz[k_]}</td>`).join("")}<td></td></tr></tbody></table></div>
         <p class="m nho dm-ghi">Sharpe trung vị: backtest 300 danh mục ngẫu nhiên ${cz} mã (top 150 thanh khoản, 01/2016 → 11/2026, cân đầu tháng, trừ phí + thuế) – thử ở 2 · 3 · 4 · 5 · 6 · 8 · 10 · 15 mã, GMV (rủi ro thấp nhất, Σ co về tương quan hằng) tốt nhất mọi cỡ; 1/N kém nhất. Trần mỗi mã theo số mã (≤ 2 mã không trần · 3 → 50% · 4 → 40% · từ 5 → 30%) là trần chặt nhất vẫn hiệu quả ngang GMV không trần – bớt dồn tiền vào 1 mã. Chỉ cân lại mã lệch quá ±5 điểm % (giảm ~¼ giao dịch, Sharpe không kém). Markowitz Sharpe tối đa gốc chỉ 0,17–0,24 nên không dùng. Không phải khuyến nghị đầu tư; lô 100 CP.</p>`);
+      try { h += dm_the_bien(co, R, S, wn, W.gmv, tran, tuan, vni); } catch (e) { console.warn("dm_the_bien", e); }   // biên hiệu quả · CML · SML
     }
   }
   nd.innerHTML = h;
