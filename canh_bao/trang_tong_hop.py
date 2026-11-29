@@ -14,6 +14,7 @@ Bản công khai: docs/index.html → bật GitHub Pages (Settings → Pages →
 import html
 import json
 import os
+import re
 
 import numpy as np
 import pandas as pd
@@ -127,12 +128,24 @@ def do_chinh_xac(nk):
 
 
 # ------------------------------------------------------------------ các khối HTML
-def _bang(cot, dong, lop=""):
+COT_RONG = ("Lý do", "Hành động", "Ghi chú", "Chiến lược")           # điện thoại: cột chữ dài chiếm cả hàng thẻ
+
+
+def _bang(cot, dong, lop="", the=False, an=()):
+    """Bảng. Điện thoại (≤ 560 px): the=True → mỗi dòng 1 thẻ (ô có nhãn cột data-label, cột đầu = tiêu đề thẻ);
+    còn lại giữ bảng, ẩn các cột trong `an` cho vừa màn hình."""
     if not dong:
         return '<p class="mo">Không có.</p>'
-    th = "".join(f"<th>{_e(c)}</th>" for c in cot)
-    tr = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in d) + "</tr>" for d in dong)
-    return f'<div class="cuon"><table class="{lop}"><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div>'
+
+    def lop_o(i):
+        c = cot[i] if i < len(cot) else ""
+        k = (["rong"] if c in COT_RONG else []) + (["an-dt"] if c in an else [])
+        return f' class="{" ".join(k)}"' if k else ""
+    th = "".join(f"<th{lop_o(i)}>{_e(c)}</th>" for i, c in enumerate(cot))
+    tr = "".join("<tr>" + "".join(f'<td data-label="{_e(cot[i]) if i < len(cot) else ""}"{lop_o(i)}>{c}</td>'
+                                  for i, c in enumerate(d)) + "</tr>" for d in dong)
+    kieu = "the-dt" if the else "gon-dt"
+    return f'<div class="cuon"><table class="{kieu} {lop}"><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div>'
 
 
 def _the(nhan, gia, phu="", lop=""):
@@ -205,7 +218,7 @@ def _khoi_tin_hieu(cl, cb):
                  [[f"<b>{_e(k['ma'])}</b>", TEN_NHOM.get(k.get("nhom"), _e(k.get("nhom"))), _f(k.get("gia")),
                    f"{_f(k.get('tu'))}–{_f(k.get('den'))}", _f(k.get("cl")),
                    f"{_f(k.get('mt1'))} → {_f(k.get('mt3'))}", f'<span class="mo">{_e(k.get("ly_do"))}</span>']
-                  for k in mua])]
+                  for k in mua], the=True)]
     if khac:
         out.append('<p class="mo">' + " · ".join(f"{TEN_NHOM.get(k.get('nhom'), _e(k.get('nhom')))} "
                                                  f"<b>{_e(k['ma'])}</b>" for k in khac) + "</p>")
@@ -216,7 +229,8 @@ def _khoi_tin_hieu(cl, cb):
                       [[f"<b>{_e(r.get('Mã'))}</b>", _e(r.get("Nhóm")), _e(r.get("Vùng")), _f(r.get("Giá")),
                         f'<span class="nhan-tt {"tang" if r.get("Trạng thái") == "MUA" else ""}">'
                         f'{_e(r.get("Trạng thái"))}</span>', _e(r.get("Giờ")), _f(r.get("Giá mua")),
-                        f'<span class="mo">{_e(r.get("Lý do"))}</span>'] for r in p["ds"]])]
+                        f'<span class="mo">{_e(r.get("Lý do"))}</span>'] for r in p["ds"]],
+                      an=("Nhóm", "Vùng", "Giá", "Giờ"))]
     return "".join(out)
 
 
@@ -234,17 +248,94 @@ def _khoi_chinh_xac(nk):
     return _bang(["Loại", "Nhóm", "Tổng", "Đúng", "Sai", "Đang chờ", "Đúng %", "TB lãi/lỗ"], dong)
 
 
+_RE_MO = re.compile(r"^(?P<bieu>\S+)\s+(?P<ma>[A-Z0-9]{3,5})\s+(?P<gia>[\d.,]+)\s*\|\s*(?P<lam>.+?)"
+                    r"(?:\s*·\s*Cắt lỗ\s*(?P<cl>[\d.,]+))?\s*·\s*Đã vào lệnh:\s*(?P<ngay>\d{1,2}/\d{1,2})\s*giá vốn\s*"
+                    r"(?P<von>[\d.,]+)\s*·\s*hiện (?:lãi|lỗ)\s*(?P<pct>[+-]?[\d.,]+)%\s*\((?P<r>[+-]?[\d.,]+)R\)(?P<them>.*)$",
+                    re.DOTALL)
+_RE_DONG = re.compile(r"^(?P<bieu>\S+)\s+(?P<ma>[A-Z0-9]{3,5})\s+–\s+mua\s+(?P<ngay_mua>\d{1,2}/\d{1,2})\s+giá\s+"
+                      r"(?P<mua>[\d.,]+),\s*đã bán\s+(?P<ban>[\d.,–-]+)(?:\s+ngày\s+(?P<ngay_ban>\d{1,2}/\d{1,2}))?\s*"
+                      r"\((?P<pct>[+-]?[\d.,]+)%\)")
+
+
+def _so(x):
+    try:
+        return float(str(x).replace(",", ""))
+    except ValueError:
+        return float("nan")
+
+
+def tach_theo_doi(mo, dong):
+    """Dòng chữ theo_doi_kn (tin Telegram) → (lệnh mở [dict], lệnh vừa đóng [dict], dòng không tách được) – chỉ để trình
+    bày; định dạng dòng đổi thì dòng đó hiện nguyên chữ."""
+    a, b, le = [], [], []
+    for d in mo:
+        m = _RE_MO.match(str(d).strip())
+        if m:
+            x = m.groupdict()
+            lam = x["lam"].strip()
+            loai = "ban" if x["bieu"].startswith("🔴") or lam.startswith("BÁN") else \
+                "giu" if lam.startswith("GIỮ") else "chu-y"
+            a.append({**x, "lam": lam, "loai": loai, "pct_f": _so(x["pct"]), "them": x["them"].strip(" ·")})
+        else:
+            le.append(d)
+    for d in dong:
+        m = _RE_DONG.match(str(d).strip())
+        (b.append({**m.groupdict(), "pct_f": _so(m["pct"])}) if m else le.append(d))
+    thu_tu = {"ban": 0, "chu-y": 1, "giu": 2}
+    a.sort(key=lambda x: (thu_tu[x["loai"]], -x["pct_f"] if x["pct_f"] == x["pct_f"] else 0))
+    return a, b, le
+
+
 def _khoi_theo_doi(tt):
     """Đủ danh sách "nếu đã mua theo khuyến nghị" (theo_doi_kn.tom_tat ghi tt["bang"])."""
     b = (tt or {}).get("bang") or {}
     mo, dong = b.get("dang_mo") or [], b.get("da_dong") or []
     if not mo and not dong:
         return '<p class="mo">Chưa có lệnh giả định nào đang mở.</p>'
-    ds = "".join(f"<li>{_e(d).replace(chr(10), '<br>')}</li>" for d in mo)      # dòng tin nhiều dòng
-    xong = "".join(f"<li>{_e(d)}</li>" for d in dong)
-    return (f'<p class="mo">{len(mo)} lệnh đang mở (cập nhật {_e(b.get("luc", ""))}) – giá vào = mở cửa phiên sau khuyến '
-            f'nghị nếu trong vùng mua; thoát theo hệ thoát như danh mục thật.</p><ul class="chi-bao">{ds}</ul>'
-            + (f'<p><b>Vừa đóng</b></p><ul class="chi-bao">{xong}</ul>' if xong else ""))
+    a, xong, le = tach_theo_doi(mo, dong)
+    lai = [x["pct_f"] for x in a if x["pct_f"] == x["pct_f"]]
+    tom = (f'<div class="tom"><span><b>{len(mo)}</b> lệnh đang mở</span>'
+           + (f'<span class="tang"><b>{sum(v > 0 for v in lai)}</b> đang lãi</span>'
+              f'<span class="giam"><b>{sum(v < 0 for v in lai)}</b> đang lỗ</span>'
+              f'<span>TB <b class="{_mau(np.mean(lai))}">{_f(np.mean(lai), 1, True)}%</b></span>' if lai else "")
+           + f'<span class="mo">cập nhật {_e(b.get("luc", ""))}</span></div>')
+    nhan = {"ban": "chip giam", "chu-y": "chip vang", "giu": "chip tang"}
+    bang = _bang(["Mã", "Hành động", "Giá", "Lãi/lỗ", "Cắt lỗ", "Vào lệnh", "Giá vốn", "Ghi chú"],
+                 [[f"<b>{_e(x['ma'])}</b>", f'<span class="{nhan[x["loai"]]}">{_e(x["lam"])}</span>', _e(x["gia"]),
+                   f'<b class="{_mau(x["pct_f"])}">{_e(x["pct"])}%</b> <span class="mo">({_e(x["r"])}R)</span>',
+                   _e(x["cl"] or "–"), _e(x["ngay"]), _e(x["von"]), f'<span class="mo">{_e(x["them"])}</span>' if x["them"] else ""]
+                  for x in a], the=True) if a else ""
+    bang_dong = _bang(["Mã", "Mua", "Bán", "Kết quả"],
+                      [[f"<b>{_e(x['ma'])}</b>", f"{_e(x['ngay_mua'])} · {_e(x['mua'])}",
+                        f"{_e(x['ngay_ban'] or '–')} · {_e(x['ban'])}",
+                        f'<b class="{_mau(x["pct_f"])}">{_e(x["pct"])}%</b>'] for x in xong]) if xong else ""
+    con = "".join(f"<li>{_e(d).replace(chr(10), '<br>')}</li>" for d in le)
+    return (tom + bang + (f"<h3>Vừa đóng</h3>{bang_dong}" if bang_dong else "")
+            + (f'<ul class="chi-bao">{con}</ul>' if con else "")
+            + '<p class="mo nho">Lệnh giả định: giá vào = mở cửa phiên sau khuyến nghị nếu trong vùng mua; thoát theo hệ thoát '
+              'như danh mục thật.</p>')
+
+
+def _khoi_tom_tat(cl, tdk):
+    """Đầu trang – việc của phiên tới: mã mua (②) + lệnh giả định cần làm (④: bán / dời cắt lỗ / sát cắt lỗ)."""
+    kn = cl.get("khuyen_nghi") or []
+    hl = (cl.get("ds_mua") or {}).get("hieu_luc")
+    mua = [k for k in kn if k.get("nhom") in NHOM_MUA]
+    b = (tdk or {}).get("bang") or {}
+    a, _, _ = tach_theo_doi(b.get("dang_mo") or [], [])
+    lam = [x for x in a if x["loai"] != "giu"]
+    if not mua and not lam:
+        return ""
+    o = []
+    if mua:
+        o.append(f'<div class="viec"><span class="nhan-viec tang">Mua{f" phiên {pd.Timestamp(hl):%d/%m}" if hl else ""}</span>'
+                 + "".join(f'<span class="ma-chip"><b>{_e(k["ma"])}</b> {_f(k.get("tu"))}–{_f(k.get("den"))}</span>'
+                           for k in mua) + "</div>")
+    if lam:
+        o.append('<div class="viec"><span class="nhan-viec giam">Cần làm</span>'
+                 + "".join(f'<span class="ma-chip"><b>{_e(x["ma"])}</b> {_e(x["lam"].split(" – ")[0])}</span>'
+                           for x in lam) + "</div>")
+    return '<section id="tom-tat" class="tom-tat"><h2>Phiên tới</h2>' + "".join(o) + "</section>"
 
 
 def _khoi_bo_loc(bl, hom_nay=None):
@@ -262,7 +353,7 @@ def _khoi_bo_loc(bl, hom_nay=None):
                                         else ' <span class="canh-bao">(quá hạn)</span>')) if het is not None else "–",
                      f'<span class="nhan-tt tang">✔ {pd.Timestamp(v["dat_mua"]):%d/%m}</span>' if v.get("dat_mua")
                      else '<span class="mo">chưa</span>'])
-    return (_bang(["Mã", "Chiến lược", "Ngày thêm", "Hạn", "Đạt điểm mua"], dong)
+    return (_bang(["Mã", "Chiến lược", "Ngày thêm", "Hạn", "Đạt điểm mua"], dong, an=("Chiến lược", "Ngày thêm"))
             + f'<p class="mo">Hạn {C.BO_LOC_SO_PHIEN} phiên từ ngày thêm; lọc lại / đạt điểm mua thì tính lại {C.BO_LOC_SO_PHIEN} phiên; '
               f'hết hạn thì tự xoá. <b>½</b> = mã lấy từ nhóm mua thăm dò (½ vị thế) của Bo_Loc.</p>')
 
@@ -276,7 +367,7 @@ def _khoi_rieng(giu):
                      f'<span class="{_mau(kb.get("lai_lo_pct"))}">{_f(kb.get("lai_lo_pct"), 1, True)}%</span>',
                      _f(kb.get("cat_lo")), _e(NHAN.get(kb.get("muc"), kb.get("muc")))
                      + (" · ➕ đủ điều kiện mua thêm" if (mt or {}).get("du") else "")])
-    return _bang(["Mã", "Số CP", "Giá vốn", "Giá", "Lãi/lỗ", "Cắt lỗ", "Hành động"], dong)
+    return _bang(["Mã", "Số CP", "Giá vốn", "Giá", "Lãi/lỗ", "Cắt lỗ", "Hành động"], dong, the=True)
 
 
 CSS = """
@@ -345,6 +436,30 @@ border:0;background:none}
 .chuyen a:hover{background:rgba(255,255,255,.14);color:#fff}
 .chuyen a[aria-current=page]{background:#fff;color:#1B5E20;font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 @media (max-width:560px){.chuyen a[aria-current]{display:none}.chuyen a{padding:3px 10px;font-size:12px}}
+/* thiết kế lại 29/11/2026: tóm tắt phiên tới · chip trạng thái · bảng thành thẻ trên điện thoại */
+.tom-tat{background:linear-gradient(180deg,#f3faf4,#fff);border-color:#cfe5d3}
+.viec{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.nhan-viec{font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.04em;padding:3px 10px;border-radius:999px;
+color:#fff;background:var(--tang)}.nhan-viec.giam{background:var(--giam)}
+.ma-chip{font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--vien);background:#fff;
+font-variant-numeric:tabular-nums}.ma-chip b{color:var(--nhan-dam);margin-right:2px}
+.chip{display:inline-block;font-size:12.5px;font-weight:550;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.chip.tang{background:var(--nen-nhan);color:var(--tang)}.chip.giam{background:#fdecea;color:var(--giam)}
+.chip.vang{background:#fff4d6;color:var(--vang)}
+.tom{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:0 0 10px;font-size:14px}
+.tom b{font-size:17px;font-variant-numeric:tabular-nums}.nho{font-size:12.5px;margin:10px 0 0}
+td.rong{white-space:normal;min-width:220px}
+@media (max-width:560px){
+.cuon:has(table.the-dt){overflow:visible}table.the-dt,table.the-dt tbody{display:block}table.the-dt thead{display:none}
+table.the-dt tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 10px;padding:8px 10px;margin:0 0 6px;
+border:1px solid #dfeae2;border-radius:10px;background:#fff}
+table.the-dt td{display:block;border:0;padding:0;white-space:normal;min-width:0;font-size:13.5px;line-height:1.35}
+table.the-dt td::before{content:attr(data-label);display:block;font-size:10.5px;color:var(--mo);font-weight:500}
+table.the-dt td:first-child{grid-column:1/-1;font-size:15px}
+table.the-dt td:first-child::before{display:none}table.the-dt td.rong{grid-column:1/-1;font-size:12.5px}
+table.the-dt td.rong::before{display:none}
+.an-dt{display:none}table.gon-dt td.rong{min-width:0;font-size:12.5px}table.gon-dt th,table.gon-dt td{padding:5px 6px}
+tbody tr:hover td{background:none}}
 """
 
 
@@ -368,7 +483,8 @@ def tao(path=None, giu=None, bay_gio=None, kq_bt=None):
     chuyen = "" if giu else ('<nav class="chuyen" aria-label="Chuyển trang"><a href="../bang-thi-truong/">Thị trường</a>'
                              '<a href="ma/">Tra cứu mã</a><a href="./" aria-current="page">Tổng hợp</a></nav>')
     lop = {"danh-muc": ' class="rieng"'}
-    than = "".join(f'<section id="{i}"{lop.get(i, "")}><h2>{_e(t)}</h2>{k}</section>' for i, t, k in muc)
+    than = _khoi_tom_tat(cl, _doc_json("theo_doi_kn.json")) + "".join(
+        f'<section id="{i}"{lop.get(i, "")}><h2>{_e(t)}</h2>{k}</section>' for i, t, k in muc)
     trang = (f'<!doctype html><html lang="vi"><head><meta charset="utf-8">'
              f'<meta name="viewport" content="width=device-width,initial-scale=1">'
              f'<link rel="icon" href="{FAVICON}">'
