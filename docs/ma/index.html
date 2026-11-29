@@ -603,6 +603,8 @@ td.dm-nhan{white-space:normal;min-width:7em}
 .dm-cg i.dm-l-cml{background:repeating-linear-gradient(90deg,var(--tran) 0 5px,transparent 5px 8px)}.dm-cg i.dm-l-sml{background:var(--tran)}
 .dm-cg i.dm-l-al{background:repeating-linear-gradient(90deg,var(--giam) 0 2px,transparent 2px 4px)}
 @media (max-width:600px){.dm-cg2 button{font-size:11px;padding:1px 7px}.dm-cg2{gap:3px 4px}}
+.dm-hang-tab{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dm-chup{margin-left:auto;display:inline-flex;align-items:center;gap:5px}
+.dm-von{margin-left:auto;font-size:12.5px;color:var(--chu2);display:inline-flex;align-items:center;gap:5px}.dm-von input{width:90px;border:1px solid var(--vien);border-radius:8px;padding:4px 8px;font:inherit;background:var(--the);color:var(--chu)}
 .dm-tip{position:fixed;z-index:60;max-width:300px;background:var(--chu);color:#fff;font-size:12px;line-height:1.4;padding:5px 8px;border-radius:6px;pointer-events:none;box-shadow:0 2px 8px #0003}
 /* ===== GIAO DIỆN 26/11/2026: thẻ nổi nhẹ · thanh đầu tràn hết bề ngang · nút dạng viên =====
    chỉ đổi hình thức – không đổi dữ liệu / logic; cùng bộ token với Bảng thị trường (trang_bang) */
@@ -5076,9 +5078,9 @@ function tim_ma(q) {
 // rủi ro 1 năm so VN-Index, tỷ trọng gợi ý theo phương pháp đã backtest (danh-muc bt_phan_bo: 2.000 danh mục 2016–2026).
 // CHỈ lưu trong trình duyệt người xem (localStorage) – không gửi đi đâu, trang công khai không chứa danh mục của ai.
 const KHOA_DM = "dm_cua_toi";
-let DM = (() => { try { return (JSON.parse(localStorage.getItem(KHOA_DM) || "[]") || []).filter(x => MA_OK(x?.ma) && x.kl > 0); } catch (e) { return []; } })();
+let DM = (() => { try { return (JSON.parse(localStorage.getItem(KHOA_DM) || "[]") || []).filter(x => MA_OK(x?.ma) && x.kl >= 0); } catch (e) { return []; } })();   // KL 0 = mã định mua
 const dm_luu = () => { try { localStorage.setItem(KHOA_DM, JSON.stringify(DM)); } catch (e) {} };
-const DM_ST = {pp: "gmv", luot: 0};
+const DM_ST = {pp: "gmv", luot: 0, them: (() => { try { return +localStorage.getItem("dm_von_them") || 0; } catch (e) { return 0; } })()};
 const DM_PP = [["n", "1/N chia đều"], ["rp", "Risk Parity"], ["hrp", "HRP"], ["gmv", "GMV"]];
 // TỶ TRỌNG THEO SỐ MÃ (danh-muc bt_phan_bo vòng 8, 27/11/2026, luật đặt trước): 300 danh mục ngẫu nhiên / cỡ (top 150 GTGD),
 // 01/2016 → 11/2026, cân đầu tháng, phí + thuế, đúng công thức trang này. GMV Σ tương quan hằng tốt nhất mọi cỡ; trần = trần CHẶT
@@ -5088,11 +5090,11 @@ const DM_CO = {2: [1, {n: "0,23", rp: "0,26", hrp: "0,26", gmv: "0,29"}], 3: [0.
   6: [0.3, {n: "0,31", rp: "0,34", hrp: "0,38", gmv: "0,39"}], 8: [0.3, {n: "0,31", rp: "0,36", hrp: "0,41", gmv: "0,43"}],
   10: [0.3, {n: "0,33", rp: "0,38", hrp: "0,42", gmv: "0,46"}], 15: [0.3, {n: "0,33", rp: "0,38", hrp: "0,45", gmv: "0,52"}]};
 const dm_co = n => Object.keys(DM_CO).map(Number).filter(k => k <= n).pop() || 2;     // cỡ đã kiểm gần nhất phía dưới
-function dm_them(ma, kl, gv) {                          // trùng mã → cộng KL, giá vốn bình quân
+function dm_them(ma, kl, gv) {                          // trùng mã → cộng KL, giá vốn bình quân; KL 0 = mã định mua (chưa có CP)
   ma = String(ma || "").trim().toUpperCase(); kl = Math.round(+kl); gv = +String(gv ?? "").replace(",", ".");
-  if (!MA_OK(ma) || !(kl > 0)) return false;
+  if (!MA_OK(ma) || !(kl >= 0)) return false;
   const c = DM.find(x => x.ma === ma);
-  if (c) { const t = c.kl + kl; c.gv = c.gv && gv > 0 ? (c.gv * c.kl + gv * kl) / t : c.gv || gv || null; c.kl = t; }
+  if (c) { const t = c.kl + kl; c.gv = t > 0 && c.gv && gv > 0 && kl > 0 ? (c.gv * c.kl + gv * kl) / t : c.gv || (gv > 0 ? gv : null); c.kl = t; }
   else DM.push({ma, kl, gv: gv > 0 ? gv : null});
   return true;
 }
@@ -5255,7 +5257,8 @@ function dm_the_bien(co, R, S, wn, Wpp, tran, tuan, vni) {   // thẻ "Đường
   const pp = [["Chia đều", Wpp.n, "deu"], [`GMV gợi ý${u < 1 ? ` (trần ${Math.round(tran * 100)}%)` : ""}`, Wpp.gmv, "gmv"]]
     .filter(x => x[1]).map(([t, w, c]) => { const [v, r] = dm_hq(w, mu, Sa); return {t, v, r, c}; });
   if (co_cml) pp.push({t: "Sharpe tối đa (lý thuyết)", v: tiep.v, r: tiep.r, c: "tiep"});
-  const [v_ht, r_ht] = dm_hq(wn, mu, Sa); pp.push({t: "Danh mục hiện tại", v: v_ht, r: r_ht, c: "ht"});
+  const co_ht = wn.some(x => x > 0), [v_ht, r_ht] = co_ht ? dm_hq(wn, mu, Sa) : [null, null];   // chưa mua mã nào → không có điểm hiện tại
+  if (co_ht) pp.push({t: "Danh mục hiện tại", v: v_ht, r: r_ht, c: "ht"});
   const tip = (t, v, r) => `data-tip="${esc(`${t} · biến động ${pt(v, 1, false)} · lợi suất ${pt(r, 1)} · Sharpe ${so((r - DM_RF) / v, 2)}`)}"`;
   const W = nho ? 360 : 760, H = nho ? 320 : 470, l = nho ? 46 : 54, rr = 12, t = 12, b = 38;
   // --- 1. biên hiệu quả · CML – trục ngang bắt đầu sát vùng có danh mục (không vẽ đoạn CML từ mốc 0 → phần chính to)
@@ -5280,13 +5283,13 @@ function dm_the_bien(co, R, S, wn, Wpp, tran, tuan, vni) {   // thẻ "Đường
   const cg1 = dm_cg([["bien", "dm-l-bien", "Biên hiệu quả"], ...(bien_t ? [["bient", "dm-l-bien-t", `Biên có trần ${Math.round(tran * 100)}%`]] : []),
     ["duoi", "dm-l-duoi", "Nhánh dưới"], ["mi", "dm-l-mi", "Biên Michaud"], ...(co_cml ? [["cml", "dm-l-cml", `CML (từ lãi phi rủi ro ${pt(DM_RF, 0, false)})`]] : []),
     ["mc", "dm-cham dm-l-mc", "Cách chia ngẫu nhiên"], ["ma", "dm-cham dm-l-ma", "Từng mã"], ...pp.map(d => [d.c, `dm-cham dm-p-${d.c}`, d.t])]);
-  const sr_ht = (r_ht - DM_RF) / v_ht, sr_t = co_cml ? sr(tiep) : null;
-  const ghi1 = `<p class="m nho dm-ghi"><b>Biên hiệu quả</b> (Markowitz 1952): mỗi mức rủi ro, cách chia chỉ mua có lợi suất cao nhất giữa các mã đang giữ; <b>nhánh dưới</b> là lợi suất thấp nhất, gặp biên ở GMV. <b>CML</b> (Sharpe 1964): trộn điểm Sharpe tối đa với tiền gửi – độ dốc = Sharpe ${sr_t != null ? so(sr_t, 2) : "–"}, danh mục hiện tại ${so(sr_ht, 2)}. <b>Biên Michaud</b> (1998): ước lượng lại trên 20 lần lấy mẫu lại ${T} tuần rồi lấy trung bình tỷ trọng – thấp hơn biên lý thuyết vì lợi suất lịch sử rất nhiễu. Lợi suất ở đây chỉ là trung bình quá khứ, nên tỷ trọng gợi ý dùng GMV (không cần đoán lợi suất). Bấm chú thích để ẩn / hiện.</p>`;
+  const sr_ht = co_ht ? (r_ht - DM_RF) / v_ht : null, sr_t = co_cml ? sr(tiep) : null;
+  const ghi1 = `<p class="m nho dm-ghi"><b>Biên hiệu quả</b> (Markowitz 1952): mỗi mức rủi ro, cách chia chỉ mua có lợi suất cao nhất giữa các mã đang giữ; <b>nhánh dưới</b> là lợi suất thấp nhất, gặp biên ở GMV. <b>CML</b> (Sharpe 1964): trộn điểm Sharpe tối đa với tiền gửi – độ dốc = Sharpe ${sr_t != null ? so(sr_t, 2) : "–"}, ${co_ht ? `danh mục hiện tại ${so(sr_ht, 2)}` : "chưa có danh mục hiện tại"}. <b>Biên Michaud</b> (1998): ước lượng lại trên 20 lần lấy mẫu lại ${T} tuần rồi lấy trung bình tỷ trọng – thấp hơn biên lý thuyết vì lợi suất lịch sử rất nhiễu. Lợi suất ở đây chỉ là trung bình quá khứ, nên tỷ trọng gợi ý dùng GMV (không cần đoán lợi suất). Bấm chú thích để ẩn / hiện.</p>`;
   // --- 2. SML (CAPM) – beta so VN-Index cùng các tuần
   const rm = tuan.slice(1).map((d, i) => vni.get(d) / vni.get(tuan[i]) - 1), mm = rm.reduce((a, v) => a + v, 0) / T, vm = rm.reduce((a, v) => a + (v - mm) ** 2, 0) / T;
   const beta = ma.map((_, j) => { const mj = R.reduce((s, r) => s + r[j], 0) / T; return vm > 0 ? R.reduce((s, r, k) => s + (r[j] - mj) * (rm[k] - mm), 0) / T / vm : 0; });
   const mu_m = mm * 52, capm = x => DM_RF + x * (mu_m - DM_RF), bp = wn.reduce((s, x, i) => s + x * beta[i], 0), mp = r_ht;
-  const bx0 = Math.min(0, ...beta) - 0.1, bx1 = Math.max(1.2, bp, ...beta) + 0.1, ys2 = [...mu, mu_m, mp, DM_RF, capm(bx0), capm(bx1)];
+  const bx0 = Math.min(0, ...beta) - 0.1, bx1 = Math.max(1.2, co_ht ? bp : 0, ...beta) + 0.1, ys2 = [...mu, mu_m, ...(co_ht ? [mp] : []), DM_RF, capm(bx0), capm(bx1)];
   const v0 = Math.min(...ys2), v1 = Math.max(...ys2), d2 = (v1 - v0) * 0.08 || 0.02, Y0 = v0 - d2, Y1 = v1 + d2;
   const X2 = x => l + (x - bx0) / (bx1 - bx0) * (W - l - rr), Y2 = v => t + (Y1 - v) / (Y1 - Y0) * (H - t - b);
   const al = ma.map((_, i) => mu[i] - capm(beta[i]));
@@ -5298,17 +5301,19 @@ function dm_the_bien(co, R, S, wn, Wpp, tran, tuan, vni) {   // thẻ "Đường
     + `<circle ${dm_xy(X2, Y2, 0, DM_RF)} r="4" class="dm-p-rf" data-tip="Lãi phi rủi ro ${pt(DM_RF, 0, false)}/năm (beta 0)"/>`
     + g("vni", `<circle ${dm_xy(X2, Y2, 1, mu_m)} r="6" class="dm-p-vni" ${tip2("VN-Index", 1, mu_m)}/>${dm_nhan(X2, Y2, 1, mu_m, "VN-Index", W)}`)
     + g("ma2", ma.map((m_, i) => `<circle ${dm_xy(X2, Y2, beta[i], mu[i])} r="4.2" class="${al[i] >= 0 ? "dm-p-a1" : "dm-p-a0"}" ${tip2(m_, beta[i], mu[i])}/>${dm_nhan(X2, Y2, beta[i], mu[i], esc(m_), W)}`).join(""))
-    + g("ht2", `<circle ${dm_xy(X2, Y2, bp, mp)} r="7.5" class="dm-p-ht" ${tip2("Danh mục hiện tại", bp, mp)}/>`) + `</svg>`;
+    + (co_ht ? g("ht2", `<circle ${dm_xy(X2, Y2, bp, mp)} r="7.5" class="dm-p-ht" ${tip2("Danh mục hiện tại", bp, mp)}/>`) : "") + `</svg>`;
   const cg2 = dm_cg([["sml", "dm-l-sml", "SML (CAPM)"], ["al", "dm-l-al", "Alpha"], ["ma2", "dm-cham dm-p-a1", "Từng mã (xanh: trên SML · đỏ: dưới)"],
-    ["vni", "dm-cham dm-p-vni", "VN-Index"], ["ht2", "dm-cham dm-p-ht", "Danh mục hiện tại"]]);
+    ["vni", "dm-cham dm-p-vni", "VN-Index"], ...(co_ht ? [["ht2", "dm-cham dm-p-ht", "Danh mục hiện tại"]] : [])]);
   const hang = ma.map((m_, i) => [m_, beta[i], mu[i], capm(beta[i]), al[i], sd[i]]).sort((a, b_) => b_[4] - a[4]);
-  hang.push(["Danh mục hiện tại", bp, mp, capm(bp), mp - capm(bp), v_ht], ["VN-Index", 1, mu_m, mu_m, null, Math.sqrt(vm * 52)]);
+  if (co_ht) hang.push(["Danh mục hiện tại", bp, mp, capm(bp), mp - capm(bp), v_ht]);
+  hang.push(["VN-Index", 1, mu_m, mu_m, null, Math.sqrt(vm * 52)]);
   const bang = `<div class="bang-boc"><table><thead><tr><th class="trai">Mã</th><th>Beta</th><th>Lợi suất năm</th><th>Theo CAPM</th><th>Alpha (Jensen)</th><th>Treynor</th><th>Biến động năm</th></tr></thead><tbody>`
     + hang.map(([m_, x, r, c, a, s_], k) => `<tr${k >= N ? ' class="c1"' : ""}><td class="trai"><b>${esc(m_)}</b></td><td>${so(x, 2)}</td><td class="${mau(r)}">${pt(r, 1)}</td><td>${pt(c, 1)}</td>`
       + `<td class="${a == null ? "" : mau(a)}">${a == null ? "–" : pt(a, 1)}</td><td>${x ? pt((r - DM_RF) / x, 1) : "–"}</td><td>${pt(s_, 1, false)}</td></tr>`).join("") + `</tbody></table></div>`;
   const ghi2 = `<p class="m nho dm-ghi"><b>SML</b> (CAPM – Sharpe 1964, Lintner 1965): lợi suất "đáng có" theo beta so VN-Index. Mã trên đường có <b>alpha Jensen</b> dương – lời hơn mức rủi ro thị trường của nó trong ${T} tuần qua; dưới đường là chưa bù đủ rủi ro. <b>Treynor</b> = lợi suất vượt lãi phi rủi ro ÷ beta (SML có dốc đúng bằng Treynor của VN-Index). Chỉ rủi ro hệ thống (beta) được "trả công"; rủi ro riêng xem ở tab Đường đặc trưng.</p>`;
   // --- 3. SCL (đường đặc trưng – Sharpe 1963): lợi suất vượt tuần của mã theo VN-Index
   const rfw = (1 + DM_RF) ** (1 / 52) - 1, xm = rm.map(v => v - rfw), mx = xm.reduce((a, v) => a + v, 0) / T, vx = xm.reduce((a, v) => a + (v - mx) ** 2, 0) / T;
+  const i_chon = co_ht ? wn.indexOf(Math.max(...wn)) : 0;           // SCL mở sẵn mã nặng nhất (chưa mua gì → mã đầu)
   const scl = ma.map((m_, j) => {
     const y = R.map(r => r[j] - rfw), my = y.reduce((a, v) => a + v, 0) / T, cxy = y.reduce((a, v, k) => a + (v - my) * (xm[k] - mx), 0) / T, vy = y.reduce((a, v) => a + (v - my) ** 2, 0) / T;
     const bb = vx > 0 ? cxy / vx : 0, aa = my - bb * mx, r2 = vy > 0 ? bb * bb * vx / vy : 0, se = Math.sqrt(Math.max(0, vy - bb * bb * vx));
@@ -5321,27 +5326,69 @@ function dm_the_bien(co, R, S, wn, Wpp, tran, tuan, vni) {   // thẻ "Đường
       + `<line x1="${X3(-xa).toFixed(1)}" y1="${Y3(aa - bb * xa).toFixed(1)}" x2="${X3(xa).toFixed(1)}" y2="${Y3(aa + bb * xa).toFixed(1)}" class="dm-scl"/></svg>`;
     const o = o_so("Beta (độ dốc)", so(bb, 2), bb > 1 ? "nhạy hơn thị trường" : "ít nhạy hơn thị trường") + o_so("Alpha năm (điểm cắt)", `<span class="${mau(aa)}">${pt(aa * 52, 1)}</span>`, "lợi suất vượt khi VN-Index đứng yên")
       + o_so("R²", so(r2, 2), `${pt(r2, 0, false)} biến động do thị trường`) + o_so("Rủi ro riêng năm", pt(se * Math.sqrt(52), 1, false), "phần đa dạng hoá loại được");
-    return `<div class="dm-scl-ma" data-ma="${esc(m_)}"${j === wn.indexOf(Math.max(...wn)) ? "" : ' style="display:none"'}><div class="luoi-so">${o}</div>${svg}</div>`;
+    return `<div class="dm-scl-ma" data-ma="${esc(m_)}"${j === i_chon ? "" : ' style="display:none"'}><div class="luoi-so">${o}</div>${svg}</div>`;
   });
-  const chon = ma[wn.indexOf(Math.max(...wn))];
+  const chon = ma[i_chon];
   const ghi3 = `<p class="m nho dm-ghi"><b>Đường đặc trưng (SCL – mô hình chỉ số đơn, Sharpe 1963)</b>: mỗi chấm là 1 tuần; đường hồi quy có <b>độ dốc = beta</b> và <b>điểm cắt = alpha</b>. R² là phần biến động đi theo thị trường; phần còn lại là rủi ro riêng – đa dạng hoá nhiều mã ít tương quan sẽ triệt tiêu phần này, còn beta thì không.</p>`;
   const tab = [["bien", "Biên hiệu quả · CML"], ["sml", "SML · CAPM"], ["scl", "Đường đặc trưng (SCL)"]];
   return the("Đường biên hiệu quả · CML · SML · SCL", `${N} mã · ${T} tuần lợi suất (~${so(T / 52, 1)} năm) · Σ co về tương quan hằng như tỷ trọng gợi ý · lãi phi rủi ro ${pt(DM_RF, 0, false)}/năm`,
-    `<div class="dm-bdk" data-xem="bien"><div class="dm-pp"><span class="nut">${nut(tab, "bien", "dmbd")}</span></div>
+    `<div class="dm-bdk" data-xem="bien"><div class="dm-pp dm-hang-tab"><span class="nut">${nut(tab, "bien", "dmbd")}</span>
+      <button type="button" class="nut-tai dm-chup" data-dmchup="1" title="Lưu hình đang xem thành ảnh PNG (kèm chú thích)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Lưu ảnh</button></div>
       <div class="dm-xem dm-xem-bien">${h1}${cg1}${ghi1}</div>
       <div class="dm-xem dm-xem-sml">${h2}${cg2}${bang}${ghi2}</div>
       <div class="dm-xem dm-xem-scl"><div class="dm-pp"><span class="nut">${nut(ma.map(m_ => [esc(m_), m_]), esc(chon), "dmscl")}</span></div>${scl.join("")}${ghi3}</div>
       <p class="m nho dm-ghi">Không phải khuyến nghị đầu tư.</p></div>`);
 }
 document.addEventListener("click", e => {                 // tab · chọn mã SCL · bật / tắt lớp theo chú thích
-  const t = e.target.closest?.("[data-dmbd],[data-dmscl],[data-dmg]"); if (!t || !t.closest(".dm-bdk")) return;
+  const t = e.target.closest?.("[data-dmbd],[data-dmscl],[data-dmg],[data-dmchup]"); if (!t || !t.closest(".dm-bdk")) return;
   const k = t.closest(".dm-bdk");
+  if (t.dataset.dmchup) { t.disabled = true; dm_chup(k).catch(e_ => { console.warn("dm_chup", e_); alert("Không lưu được ảnh trên trình duyệt này."); }).finally(() => { t.disabled = false; }); return; }
   if (t.dataset.dmbd) { k.dataset.xem = t.dataset.dmbd; t.parentNode.querySelectorAll("[data-dmbd]").forEach(b => b.setAttribute("aria-pressed", b === t)); return; }
   if (t.dataset.dmscl) { k.querySelectorAll(".dm-scl-ma").forEach(d => { d.style.display = d.dataset.ma === t.dataset.dmscl ? "" : "none"; });
     t.parentNode.querySelectorAll("[data-dmscl]").forEach(b => b.setAttribute("aria-pressed", b === t)); return; }
   const xem = t.closest(".dm-xem"), bat = t.getAttribute("aria-pressed") !== "true";
   t.setAttribute("aria-pressed", bat); xem.querySelectorAll(`.dm-g-${t.dataset.dmg}`).forEach(g_ => { g_.style.display = bat ? "" : "none"; });
 });
+async function dm_chup(k) {                               // hình đang xem → PNG: tiêu đề + SVG (style nội tuyến) + chỉ số SCL + chú thích
+  const xem = k.querySelector(`.dm-xem-${k.dataset.xem}`), svg = [...xem.querySelectorAll("svg.dm-bd")].find(s_ => s_.getBoundingClientRect().width > 0);
+  if (!svg) return;
+  const TT = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "stroke-opacity", "opacity",
+    "font-size", "font-weight", "font-family", "paint-order", "display", "visibility"];
+  const sao = svg.cloneNode(true), goc = [svg, ...svg.querySelectorAll("*")], moi = [sao, ...sao.querySelectorAll("*")];
+  goc.forEach((e, i) => { const cs = getComputedStyle(e); moi[i].setAttribute("style", TT.map(p_ => `${p_}:${cs.getPropertyValue(p_)}`).join(";")); moi[i].removeAttribute("data-tip"); });
+  const vb = svg.viewBox.baseVal, sc = Math.max(2, Math.ceil(1600 / vb.width)), W = vb.width * sc;
+  sao.setAttribute("width", W); sao.setAttribute("height", vb.height * sc); sao.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sao)], {type: "image/svg+xml;charset=utf-8"}));
+  const img = new Image(); await new Promise((ok, loi) => { img.onload = ok; img.onerror = loi; img.src = url; }); URL.revokeObjectURL(url);
+  const goc_cs = getComputedStyle(document.body), nen = getComputedStyle(k.closest(".the") || document.body).backgroundColor || "#fff";
+  const font = goc_cs.fontFamily, chu = getComputedStyle(xem).color, mo = getComputedStyle(xem.querySelector(".dm-ghi") || xem).color;
+  const tab = k.querySelector("[data-dmbd][aria-pressed=true]")?.textContent || "", ma_ = xem.querySelector("[data-dmscl][aria-pressed=true]")?.textContent;
+  const so_ = [...(xem.querySelector('.dm-scl-ma:not([style*="none"]) .luoi-so')?.children || [])].map(d => `${d.querySelector(".n")?.textContent}: ${d.querySelector(".v")?.textContent}`);
+  const cg = [...xem.querySelectorAll(".dm-cg2 button[aria-pressed=true]")].map(b => { const i = b.querySelector("i"), cs = getComputedStyle(i), bg = cs.backgroundImage;
+    return {chu: b.textContent.trim(), cham: i.classList.contains("dm-cham"), dut: bg && bg !== "none", mau: bg && bg !== "none" ? (bg.match(/rgba?\([^)]*\)/) || [cs.backgroundColor])[0] : cs.backgroundColor}; });
+  const kk = sc * 0.85, p = 18 * kk, f = 13 * kk, cv = document.createElement("canvas"), c = cv.getContext("2d");
+  c.font = `${f}px ${font}`;
+  const hang = []; let x = p, dong = [];                                 // chia chú thích thành hàng theo chiều rộng
+  for (const o of cg) { const w = 22 * kk + c.measureText(o.chu).width + 14 * kk; if (x + w > W - p && dong.length) { hang.push(dong); dong = []; x = p; } dong.push([o, x]); x += w; }
+  if (dong.length) hang.push(dong);
+  const dau = 58 * kk + (so_.length ? 22 * kk : 0), H = dau + vb.height * sc + hang.length * 22 * kk + p * 1.6;
+  cv.width = W; cv.height = H; c.fillStyle = nen; c.fillRect(0, 0, W, H);
+  c.fillStyle = chu; c.font = `600 ${16 * kk}px ${font}`; c.fillText(`${tab}${ma_ ? " · " + ma_ : ""}`, p, 26 * kk);
+  c.fillStyle = mo; c.font = `${12 * kk}px ${font}`;
+  c.fillText(`${DM.filter(z => z.kl).length} mã đang giữ${DM.some(z => !z.kl) ? ` + ${DM.filter(z => !z.kl).length} định mua` : ""} · ${new Date().toLocaleDateString("vi-VN")} · Tra cứu mã – Danh mục của tôi · lợi suất là trung bình lịch sử, không phải khuyến nghị`, p, 46 * kk);
+  if (so_.length) { c.fillStyle = chu; c.font = `${12.5 * kk}px ${font}`; c.fillText(so_.join("   ·   "), p, 66 * kk); }
+  c.drawImage(img, 0, dau);
+  c.font = `${f}px ${font}`; let y = dau + vb.height * sc + 14 * kk;
+  for (const d of hang) { for (const [o, x0] of d) { c.strokeStyle = c.fillStyle = o.mau;
+      if (o.cham) { c.beginPath(); c.arc(x0 + 7 * kk, y, 4.5 * kk, 0, 7); c.fill(); }
+      else { c.lineWidth = 3 * kk; c.setLineDash(o.dut ? [4 * kk, 3 * kk] : []); c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + 16 * kk, y); c.stroke(); c.setLineDash([]); }
+      c.fillStyle = chu; c.textBaseline = "middle"; c.fillText(o.chu, x0 + 22 * kk, y); c.textBaseline = "alphabetic"; }
+    y += 22 * kk; }
+  const blob = await new Promise(ok => cv.toBlob(ok, "image/png")), ten = `danh-muc-${k.dataset.xem}${ma_ ? "-" + ma_ : ""}-${new Date().toISOString().slice(0, 10)}.png`;
+  const file = new File([blob], ten, {type: "image/png"});
+  if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({files: [file]})) { try { await navigator.share({files: [file], title: tab}); return; } catch (e) { if (e.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = ten; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
 function dm_tip(e) {                                     // khung gợi ý khi rê / chạm điểm (data-tip đã esc – gán bằng textContent)
   const t = e.target.closest?.(".dm-bd [data-tip]"); let o = document.getElementById("dm-tip");
   if (!t) { if (o) o.hidden = true; return; }
@@ -5354,7 +5401,7 @@ async function hien_dm() {
   document.title = "Danh mục của tôi – Tra cứu mã";
   const luot = ++DM_ST.luot, nd = $("#noi-dung");
   const form = `<form class="dm-form" id="dm-form" autocomplete="off"><input name="ma" placeholder="Mã (VD FPT)" maxlength="10" required aria-label="Mã">
-    <input name="kl" type="number" min="1" step="1" placeholder="Số cổ phiếu" required aria-label="Số cổ phiếu"><input name="gv" inputmode="decimal" placeholder="Giá vốn (nghìn đ)" aria-label="Giá vốn">
+    <input name="kl" type="number" min="0" step="1" placeholder="Số CP (0 = chưa mua)" required aria-label="Số cổ phiếu, 0 nếu chưa mua"><input name="gv" inputmode="decimal" placeholder="Giá vốn (nghìn đ)" aria-label="Giá vốn">
     <button class="nut-tai" type="submit">+ Thêm</button></form>
     <details class="dm-nhap"><summary>Nhập nhiều dòng / sao lưu</summary><p class="m nho">Mỗi dòng: <b>MÃ SỐ_CP GIÁ_VỐN</b> – VD <code>FPT 1000 95,5</code>. Ô dưới đang chứa danh mục hiện tại – sao chép để lưu sang máy khác.</p>
     <textarea id="dm-vb" rows="5">${esc(DM.map(x => `${x.ma} ${x.kl}${x.gv ? " " + String(+x.gv.toFixed(3)).replace(".", ",") : ""}`).join("\n"))}</textarea>
@@ -5376,14 +5423,14 @@ async function hien_dm() {
   const xu = z => { if (!z.m || z.m.size < 200) return ""; const c = [...z.m.values()], m200 = tb(c.slice(-200)), m50 = tb(c.slice(-50)), g = c.at(-1);
     return g > m50 && m50 > m200 ? `<span class="t">tăng</span>` : g < m200 && m50 < m200 ? `<span class="g">giảm</span>` : `<span class="m">đi ngang</span>`; };
   const dgia = z => { const v = z.r.gia_tri && z.gia ? z.r.gia_tri / (z.gia * 1000) - 1 : null; return v == null ? "–" : `<span class="${v >= 0.2 ? "t" : v <= -0.2 ? "g" : "m"}">${v >= 0.2 ? "rẻ" : v <= -0.2 ? "đắt" : "hợp lý"} ${pt(v, 0)}</span>`; };
-  const dong = ds.map(z => { const ll = z.gv && z.gia != null ? z.gia / z.gv - 1 : null, b = BOT[z.ma];
+  const dong = ds.map(z => { const ll = z.kl && z.gv && z.gia != null ? z.gia / z.gv - 1 : null, b = BOT[z.ma];
     return `<tr><td class="trai"><a href="#${esc(z.ma)}"><b>${esc(z.ma)}</b></a>${b ? ` <span class="huy bot" title="${esc(b[7] || "")}">bot</span>` : ""}<div class="m nho">${esc(z.nganh)}</div></td>
-      <td>${so(z.kl, 0)}</td><td>${z.gv ? so(z.gv, 2) : "–"}</td><td>${z.gia != null ? so(z.gia, 2) : "–"}</td><td class="${mau(z.pt)}">${pt(z.pt, 2)}</td>
-      <td>${dm_ty(z.gt)}</td><td>${tong ? pt(z.gt / tong, 1, false) : "–"}</td><td class="${mau(ll)}">${pt(ll, 1)}</td><td class="${mau(ll)}">${ll != null ? dm_ty(z.gt - z.gv * 1000 * z.kl) : "–"}</td>
+      <td>${z.kl ? so(z.kl, 0) : '<span class="m">chưa mua</span>'}</td><td>${z.gv ? so(z.gv, 2) : "–"}</td><td>${z.gia != null ? so(z.gia, 2) : "–"}</td><td class="${mau(z.pt)}">${pt(z.pt, 2)}</td>
+      <td>${z.kl ? dm_ty(z.gt) : "–"}</td><td>${tong && z.kl ? pt(z.gt / tong, 1, false) : "–"}</td><td class="${mau(ll)}">${pt(ll, 1)}</td><td class="${mau(ll)}">${ll != null ? dm_ty(z.gt - z.gv * 1000 * z.kl) : "–"}</td>
       <td>${xu(z)}</td><td>${dong_ds(z.ma).vgm ? esc(String(dong_ds(z.ma).vgm).slice(-1)) : "–"}</td><td>${dgia(z)}</td>
       <td><button class="dm-x" data-dm-xoa="${esc(z.ma)}" title="Bỏ ${esc(z.ma)}" aria-label="Bỏ ${esc(z.ma)}">✕</button></td></tr>`; }).join("");
   const o = o_so("Giá trị thị trường", dm_ty(tong)) + o_so("Lãi / lỗ", von ? `<span class="${mau(gt_co_von - von)}">${dm_ty(gt_co_von - von)} (${pt(gt_co_von / von - 1, 1)})</span>` : "–", von ? "trên vốn " + dm_ty(von) : "nhập giá vốn để tính")
-    + o_so("Hôm nay", `<span class="${mau(hom)}">${dm_ty(hom)}${tong ? ` (${pt(hom / (tong - hom), 2)})` : ""}</span>`) + o_so("Số mã", String(ds.length));
+    + o_so("Hôm nay", `<span class="${mau(hom)}">${dm_ty(hom)}${tong ? ` (${pt(hom / (tong - hom), 2)})` : ""}</span>`) + o_so("Số mã", String(ds.filter(z => z.kl).length), ds.some(z => !z.kl) ? `+ ${ds.filter(z => !z.kl).length} mã định mua` : "");
   let h = the("Danh mục của tôi", `${ds.length} mã · giá trong phiên từ Bảng thị trường`, `<div class="dm-than">${form}</div><div class="luoi-so">${o}</div>
     <div class="bang-boc"><table class="dm-bang" id="dm-bang"><thead><tr><th>Mã</th><th>Số CP</th><th>Giá vốn</th><th>Giá</th><th>Hôm nay</th><th>Giá trị</th><th>Tỷ trọng</th><th>Lãi/lỗ %</th><th>Lãi/lỗ</th><th>Xu hướng</th><th>VGM</th><th>Định giá</th><th></th></tr></thead><tbody>${dong}</tbody></table></div>`);
   // ----- rủi ro 1 năm (ngày chung của mọi mã + VN-Index)
@@ -5413,21 +5460,24 @@ async function hien_dm() {
       <div class="dm-hai"><div>${dm_duong(nav, vv, n1)}</div><div><h4>Đóng góp rủi ro</h4>${rc.map(([m_, v]) => `<div class="dm-thanh"><span>${esc(m_)}</span><b style="width:${Math.max(1, v * 100).toFixed(1)}%"></b><em>${pt(v, 0, false)}</em></div>`).join("")}
       <h4>Theo ngành</h4>${ngs.map(([n_, v]) => `<div class="dm-thanh"><span title="${esc(n_)}">${esc(n_)}</span><b style="width:${Math.max(1, v * 100).toFixed(1)}%"></b><em>${pt(v, 0, false)}</em></div>`).join("")}</div></div>`);
   }
-  // ----- tỷ trọng gợi ý (lợi suất tuần ≤ 156 tuần, như bt_phan_bo)
-  if (co.length >= 2) {
-    const tuan = []; for (let i = chung.length - 1; i >= 0 && tuan.length <= 156; i -= 5) tuan.unshift(chung[i]);
+  // ----- tỷ trọng gợi ý (lợi suất tuần ≤ 156 tuần, như bt_phan_bo) – gồm cả mã định mua (KL 0)
+  const cw = ds.filter(z => z.m?.size && z.gia != null), chung_w = cw.length ? [...cw[0].m.keys()].filter(d => vni.has(d) && cw.every(z => z.m.has(d))) : [];
+  if (cw.length >= 2) {
+    const co = cw;                                       // (trong khối này "co" = mọi mã có giá, kể cả chưa mua)
+    const tuan = []; for (let i = chung_w.length - 1; i >= 0 && tuan.length <= 156; i -= 5) tuan.unshift(chung_w[i]);
     if (tuan.length >= 27) {
       const R = tuan.slice(1).map((d, i) => co.map(z => z.m.get(d) / z.m.get(tuan[i]) - 1)), S = dm_lw_cc(R);
       const cz = dm_co(co.length), [tran, srz] = DM_CO[cz];
       const W = {n: co.map(() => 1 / co.length), rp: dm_rp(S), hrp: dm_hrp(S), gmv: dm_gmv(S, tran)};
       const ten_pp = k_ => k_ === "gmv" ? (tran < 1 ? `GMV · trần ${Math.round(tran * 100)}%` : "GMV") : DM_PP.find(p => p[0] === k_)[1];
       const bd_pp = w => Math.sqrt(dm_mv(S, w).reduce((s, v, i) => s + v * w[i], 0) * 52);
-      const tg = co.reduce((s, z) => s + z.gt, 0), wn = co.map(z => z.gt / tg), wc = W[DM_ST.pp] || W.gmv;
-      const lenh = co.map((z, i) => { const lech = wn[i] - wc[i], cp = Math.round((wc[i] - wn[i]) * tg / (z.gia * 1000) / 100) * 100;
-        return `<tr><td class="trai"><b>${esc(z.ma)}</b></td><td>${pt(wn[i], 1, false)}</td>${DM_PP.map(([k_]) => `<td${k_ === DM_ST.pp ? ' class="dm-chon"' : ' class="dm-khac"'}>${pt(W[k_][i], 1, false)}</td>`).join("")}
-          <td class="trai dm-lenh">${Math.abs(lech) <= 0.05 || !cp ? `<span class="m">giữ (lệch ${pt(-lech, 1)})</span>` : `<b class="${cp > 0 ? "t" : "g"}">${cp > 0 ? "Mua" : "Bán"} ${so(Math.abs(cp), 0)} CP</b> <span class="m nho">≈ ${dm_ty(Math.abs(cp) * z.gia * 1000)}</span>`}</td></tr>`; }).join("");
+      const tg = co.reduce((s, z) => s + z.gt, 0), K = tg + DM_ST.them * 1e6, wn = co.map(z => tg ? z.gt / tg : 0), wc = W[DM_ST.pp] || W.gmv;
+      const lenh = co.map((z, i) => { const lech = (K ? z.gt / K : 0) - wc[i], cp = Math.round((wc[i] * K - z.gt) / (z.gia * 1000) / 100) * 100;
+        return `<tr><td class="trai"><b>${esc(z.ma)}</b>${z.kl ? "" : ' <span class="m nho">chưa mua</span>'}</td><td>${pt(wn[i], 1, false)}</td>${DM_PP.map(([k_]) => `<td${k_ === DM_ST.pp ? ' class="dm-chon"' : ' class="dm-khac"'}>${pt(W[k_][i], 1, false)}</td>`).join("")}
+          <td class="trai dm-lenh">${!K ? '<span class="m">nhập vốn mua thêm</span>' : Math.abs(lech) <= 0.05 && z.kl || !cp ? `<span class="m">giữ (lệch ${pt(-lech, 1)})</span>` : `<b class="${cp > 0 ? "t" : "g"}">${cp > 0 ? "Mua" : "Bán"} ${so(Math.abs(cp), 0)} CP</b> <span class="m nho">≈ ${dm_ty(Math.abs(cp) * z.gia * 1000)}</span>`}</td></tr>`; }).join("");
       h += the("Tỷ trọng gợi ý", `${co.length} mã · khuyến nghị: GMV${tran < 1 ? ` trần ${Math.round(tran * 100)}%` : ""} (kiểm chứng trên danh mục ${cz} mã) · ${tuan.length - 1} tuần lợi suất · chỉ giao dịch mã lệch quá ±5 điểm %`,
-        `<div class="dm-pp"><span class="nut">${nut(DM_PP.map(([k_]) => [k_, ten_pp(k_) + (k_ === "gmv" ? " (nên dùng)" : "")]), DM_ST.pp, "dmpp")}</span></div>
+        `<div class="dm-pp dm-hang-tab"><span class="nut">${nut(DM_PP.map(([k_]) => [k_, ten_pp(k_) + (k_ === "gmv" ? " (nên dùng)" : "")]), DM_ST.pp, "dmpp")}</span>
+        <label class="dm-von">Vốn mua thêm <input id="dm-them" type="number" min="0" step="1" inputmode="numeric" value="${DM_ST.them || ""}" placeholder="0" aria-label="Vốn mua thêm, triệu đồng"> triệu đ</label></div>
         <div class="bang-boc"><table><thead><tr><th>Mã</th><th>Hiện tại</th>${DM_PP.map(([k_]) => `<th${k_ === DM_ST.pp ? ' class="dm-chon"' : ' class="dm-khac"'}>${esc(ten_pp(k_))}</th>`).join("")}<th class="trai" title="Cân lại theo ${esc(ten_pp(DM_ST.pp))}">Cân lại</th></tr></thead>
         <tbody>${lenh}<tr class="c1"><td class="trai dm-nhan">Biến động năm dự kiến</td><td>${pt(bd_pp(wn), 1, false)}</td>${DM_PP.map(([k_]) => `<td${k_ === DM_ST.pp ? ' class="dm-chon"' : ' class="dm-khac"'}>${pt(bd_pp(W[k_]), 1, false)}</td>`).join("")}<td></td></tr>
         <tr><td class="trai dm-nhan">Sharpe backtest (${cz} mã)</td><td>–</td>${DM_PP.map(([k_]) => `<td${k_ === DM_ST.pp ? ' class="dm-chon"' : ' class="dm-khac"'}>${srz[k_]}</td>`).join("")}<td></td></tr></tbody></table></div>
@@ -5437,6 +5487,8 @@ async function hien_dm() {
   }
   nd.innerHTML = h;
 }
+document.addEventListener("change", e => { if (e.target.id !== "dm-them") return;   // vốn mua thêm → lệnh mua cho cả mã chưa mua
+  DM_ST.them = Math.max(0, +e.target.value || 0); try { localStorage.setItem("dm_von_them", String(DM_ST.them)); } catch (e_) {} hien_dm(); });
 document.addEventListener("submit", e => { if (e.target.id !== "dm-form") return; e.preventDefault(); const f = e.target;
   if (dm_them(f.ma.value, f.kl.value, f.gv.value)) { dm_luu(); hien_dm(); } else f.ma.focus(); });
 document.addEventListener("click", e => {
