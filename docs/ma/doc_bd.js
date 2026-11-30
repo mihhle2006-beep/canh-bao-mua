@@ -438,7 +438,8 @@ function dung(B, kq, ht, th) {
           cau.push(t); items.push({id, loai: "xh", huong: cao ? -1 : 1, line: [u, g[u], v, g[v]], nhan: cao ? "Kháng cự" : "Hỗ trợ", tieu_de: t, nhom: "Đường xu hướng",
             bang: [["Nối", `${ngay(u)} → ${ngay(v)}`], ["Giá trị đường hôm nay", so(muc, 2)], ["Giá so đường", pt(c / muc - 1, 1)]],
             cach: "Trong KHOẢNG ĐANG XEM: hỗ trợ từ giá đóng thấp nhất, kháng cự từ giá đóng cao nhất, nối đáy / đỉnh lớn cho đường sát giá nhất mà giá đóng không phá quá 3 %"}); }
-        for (const q of z.dut) cau.push(`${q.cao ? "Đường giảm" : "Đường tăng"} gần nhất (${ngay(q.u)} → ${ngay(q.v)}) vừa bị phá ${ngay(q.pha)}: giá đóng cửa ${q.cao ? "vượt lên trên" : "thủng xuống dưới"} – dấu hiệu ${q.cao ? "thoát xu hướng giảm" : "gãy xu hướng tăng"}`);
+        for (const q of z.dut) cau.push(`${q.cao ? "Đường giảm" : "Đường tăng"} gần nhất (${ngay(q.u)} → ${ngay(q.v)}) vừa bị phá ${ngay(q.pha)}: giá đóng cửa ${q.cao ? "vượt lên trên" : "thủng xuống dưới"}`
+          + (q.cao ? " – đã kiểm 2013–2026 (700 mã): mua sau khi phá đường giảm KHÔNG lãi hơn bình thường, 2020 tới nay còn kém hơn (phá giả nhiều)" : ""));
         for (const q of z.cong) cau.push(`${q.cao ? "Kháng cự" : "Hỗ trợ"} theo % từ ${ngay(q.u)} (${q.cao ? "giảm" : "tăng"} đều ~${pt(Math.abs(Math.exp(q.s * 20) - 1), 1)} mỗi 20 phiên) – hôm nay ${so(g[q.u] * Math.exp(q.s * (N - 1 - q.u)), 2)}`);
       } else cau.push("Khoảng đang xem quá ngắn để kẻ đường xu hướng");
     } else {
