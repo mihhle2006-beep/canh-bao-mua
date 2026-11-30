@@ -189,6 +189,20 @@ def tom_lich_su(ds, truoc_ngay=None):
             "nn": [round(r[6], 3) for r in dong[:25]]}
 
 
+def ngay_dai(ds):
+    """Lịch sử ngày IQ (mới → cũ) → [[ngày, đóng, cao, thấp, KL]…] cũ → mới, giá điều chỉnh – tỷ trọng tab Lọc mã
+    (dung.cach_cam: ATR 20 phiên, lãi tháng, lợi suất tuần)."""
+    dong = {}
+    for x in ds or []:
+        d = str(x.get("tradingDate") or "")[:10]
+        c = _so(x.get("closePriceAdjusted")) or _so(x.get("closePrice"))
+        if d and c > 0:
+            h = _so(x.get("highestPriceAdjusted")) or _so(x.get("highestPrice")) or c
+            lo = _so(x.get("lowestPriceAdjusted")) or _so(x.get("lowestPrice")) or c
+            dong[d] = [d, round(c, 4), round(h, 4), round(lo, 4), _so(x.get("totalMatchVolume"))]
+    return [dong[d] for d in sorted(dong)]
+
+
 def mua_chu_dong(ds):
     """Khớp theo bước giá → % KL mua chủ động trong (mua + bán chủ động); không có → None."""
     b = sum(_so(x.get("accumulatedBuyVolume")) for x in ds or [])

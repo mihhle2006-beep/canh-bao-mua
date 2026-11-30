@@ -1032,12 +1032,17 @@ const MO_TA_CL = {                  // cách chọn bằng lời (chỉ tên ti�
   "CANSLIM": "mã đạt nhiều tiêu chí CANSLIM, ưu tiên mã giá ít biến động",
   "Bluechip": "nhóm vốn hoá lớn nhất, ưu tiên mã giá ít biến động",
   "Ít đầu cơ": "mã có lãi, ưu tiên giá trị giao dịch thấp nhất so với vốn hoá"};
-// CÁCH CẦM theo tháng (thi_truong/dung.CACH_CAM_CL – chủ quỹ duyệt 23/11/2026): phiên đầu mỗi tháng mã đang dưới xu hướng
-// dài hạn → phần đó để tiền mặt; VN-Index dưới xu hướng dài hạn → mọi mã chỉ cầm ½ (không ghi ngưỡng)
-const bt_cam = c => c.cam?.bt ? `cách cầm theo tháng: ${nf(c.cam.bt.cagr * 100, 1)}%/năm, sụt sâu nhất ${nf(c.cam.bt.sut * 100, 0)}%`
+// CÁCH CẦM / CÁCH CHIA (thi_truong/dung.CACH_CHIA – chủ quỹ duyệt 23/11 và 30/11/2026; không ghi ngưỡng): Bluechip / Ít đầu cơ
+// (kieu "tb") phiên đầu mỗi tháng mã dưới xu hướng dài hạn → phần đó để tiền mặt, VN-Index dưới xu hướng dài hạn → chỉ cầm ½,
+// tiền cổ phiếu chia theo Treynor–Black; CANSLIM (kieu "lai_rr") chia theo lãi ÷ rủi ro lúc chọn rổ, giữ tới kỳ chọn lại
+const LAI_RR = c => c.cam?.kieu === "lai_rr";
+const bt_cam = c => c.cam?.bt ? `${LAI_RR(c) ? "chia theo lãi ÷ rủi ro" : "cách cầm theo tháng"}: ${nf(c.cam.bt.cagr * 100, 1)}%/năm, sụt sâu nhất ${nf(c.cam.bt.sut * 100, 0)}%`
   + ` (chia đều cầm cả quý: ${nf(c.cam.bt.cagr_goc * 100, 1)}%/năm, sụt ${nf(c.cam.bt.sut_goc * 100, 0)}%)` : "";
 function cam_tom(c) {                                   // "Tháng 11/2026 (từ phiên 02/11): cầm 9/15 mã · tiền mặt 40% · …"
   const m = c.cam; if (!m) return "";
+  if (m.kieu === "lai_rr") { const v = Object.values(m.ma).filter(x => x != null);
+    return `Tỷ trọng đặt phiên ${ngay_du(m.tu)} (phiên đầu sau ngày chọn), giữ tới kỳ chọn lại`
+      + (v.length ? ` · nặng nhất <b>${nf(Math.max(...v) * 100, 1)}%</b>, nhẹ nhất <b>${nf(Math.min(...v) * 100, 1)}%</b>` : ""); }
   const ds = Object.values(m.ma), cam = ds.filter(v => v > 0).length, doi = Object.keys(m.ma).filter(k => m.sau?.[k] != null && (m.ma[k] > 0) !== m.sau[k]).length;
   return `Tháng ${m.tu.slice(5, 7)}/${m.tu.slice(0, 4)} (từ phiên ${ngay_du(m.tu).slice(0, 5)}): cầm <b>${cam}/${ds.length}</b> mã · tiền mặt <b>${nf(m.tien * 100, 0)}%</b>`
     + (m.vni === false ? " · VN-Index dưới xu hướng dài hạn → mỗi mã chỉ cầm ½" : "")
@@ -1046,7 +1051,9 @@ function cam_tom(c) {                                   // "Tháng 11/2026 (từ
 function mo_ta_cl(c) {
   return `${c.ten}${MO_TA_CL[c.ten] ? ` (${MO_TA_CL[c.ten]})` : ""} · ${c.de_xuat ? "đạt kiểm định, đề xuất cho người làm tay" : "đạt kiểm định"} (thắng VN-Index và rổ ngẫu nhiên cả 2013–19 lẫn 2020→nay) · backtest `
     + (c.cam ? bt_cam(c) : `${c.cagr != null ? nf(c.cagr * 100, 1) + "%/năm" : "–"}${c.sut != null ? ", sụt sâu nhất " + nf(c.sut * 100, 0) + "%" : ""}`)
-    + (c.cam ? " · top 15 chia đều, chọn lại 15/2 · 15/5 · 15/8 · 15/11; phiên ĐẦU MỖI THÁNG: mã đang dưới xu hướng dài hạn → phần đó để tiền mặt, VN-Index dưới xu hướng dài hạn → chỉ cầm ½ (không dính bot)"
+    + (LAI_RR(c) ? " · top 15, chọn lại 15/2 · 15/5 · 15/8 · 15/11; chia tiền theo lãi gần đây ÷ biến động giá (mã lãi đều, ít biến động được nhiều tiền hơn, có trần mỗi mã), giữ tới kỳ chọn lại (không dính bot)"
+      : c.cam?.kieu === "tb" ? " · top 15, chọn lại 15/2 · 15/5 · 15/8 · 15/11; phiên ĐẦU MỖI THÁNG: mã đang dưới xu hướng dài hạn → phần đó để tiền mặt, VN-Index dưới xu hướng dài hạn → chỉ cầm ½; tiền cổ phiếu chia giữa mã đang cầm theo lời vượt thị trường ÷ rủi ro riêng của mã (Treynor–Black, có trần mỗi mã) (không dính bot)"
+      : c.cam ? " · top 15 chia đều, chọn lại 15/2 · 15/5 · 15/8 · 15/11; phiên ĐẦU MỖI THÁNG: mã đang dưới xu hướng dài hạn → phần đó để tiền mặt, VN-Index dưới xu hướng dài hạn → chỉ cầm ½ (không dính bot)"
       : " · top 15, mua chia đều, giữ tới kỳ chọn lại 15/2 · 15/5 · 15/8 · 15/11 (không dính bot)") + ". Dưới mỗi mã: các chiến lược khác (chưa đạt) cũng chọn mã đó"
     + (/CANSLIM/.test(c.ten) ? " · 5 tiêu chí CANSLIM: C lãi quý tăng mạnh, A lãi năm tăng, N gần đỉnh 52 tuần, S thanh khoản tăng, L giá mạnh hơn thị trường" : "");
 }
@@ -1112,7 +1119,7 @@ function ve_loc() {
     + (la_cl ? ky_cl() : "");
   if (la_cl) { const c = DS_CL[+k.slice(3)] || {};                // điện thoại: mô tả 1 dòng (chủ quỹ 22/11 "điện thoại ghi ngắn gọn")
     $("#loc-mo-ta").innerHTML = `<span class="dg-dai">${esc(mo_ta)}</span><span class="dg-ngan">Đạt kiểm định · backtest `
-      + (c.cam ? `${nf(c.cam.bt.cagr * 100, 1)}%/năm, sụt sâu nhất ${nf(c.cam.bt.sut * 100, 0)}% (cầm theo tháng)`
+      + (c.cam ? `${nf(c.cam.bt.cagr * 100, 1)}%/năm, sụt sâu nhất ${nf(c.cam.bt.sut * 100, 0)}% (${LAI_RR(c) ? "chia theo lãi ÷ rủi ro" : "cầm theo tháng"})`
         : `${c.cagr != null ? nf(c.cagr * 100, 1) + "%/năm" : "–"}${c.sut != null ? ", sụt sâu nhất " + nf(c.sut * 100, 0) + "%" : ""}`) + "</span>"
       + (c.cam ? `<div class="cam-tom">${cam_tom(c)}</div>` : "");
   } else if (la_bot && D.tin_hieu) $("#loc-mo-ta").innerHTML = `<span class="dg-dai">${esc(mo_ta)}</span><span class="dg-ngan">Vùng mua · cắt lỗ · mục tiêu · bấm mã xem phân tích</span>`;
@@ -1149,7 +1156,8 @@ function dong_cl(r, k) {
   const cs = c && /CANSLIM/.test(DS_CL[i].ten) ? ` · CANSLIM <b class="so">${c.diem}/5</b> · `
     + TC_CS.map(([q, t]) => `<span class="${c[q] ? "t" : "d"}" title="${t}">${q} ${c[q] ? "đạt" : "–"}</span>`).join(" · ") : "";
   const m = DS_CL[i].cam, w = m?.ma?.[r.ma], sau = m?.sau?.[r.ma];
-  const cam = !m ? "" : w == null ? ` · <span class="d">thiếu lịch sử giá – chưa xét cách cầm</span>`
+  const cam = !m ? "" : w == null ? ` · <span class="d">thiếu lịch sử giá – chưa ${m.kieu === "lai_rr" ? "tính tỷ trọng" : "xét cách cầm"}</span>`
+    : m.kieu === "lai_rr" ? ` · <b class="t">Tỷ trọng ${nf(w * 100, 1)}%</b>`
     : w > 0 ? ` · <b class="t">Cầm ${nf(w * 100, 1)}%</b>${sau === false ? ` <span class="d">(đang dưới xu hướng – phiên đầu tháng sau sẽ để tiền)</span>` : ""}`
     : ` · <b class="g">Để tiền</b> <span class="dg-dai">(dưới xu hướng dài hạn khi xét đầu tháng)</span>${sau ? ` <span class="t">(đã lên lại – phiên đầu tháng sau mua lại)</span>` : ""}`;
   return `<tr style="background:#fafbfd"><td class="trai" colspan="${COT.length}" style="white-space:normal;color:var(--chu2);font-size:12.5px"><div class="dg-boc">

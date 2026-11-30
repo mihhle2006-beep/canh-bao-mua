@@ -954,11 +954,77 @@ def test_cach_cam_loc_xu_huong_ma200():
     assert cam["tu"] == "2026-11-02" and cam["vni"] is True                 # phiên đầu tháng 11 trong lịch VN-Index
     assert cam["ma"] == {"AAA": 0.5, "BBB": 0.0, "CCC": None} and cam["tien"] == 0.5   # CCC < 40 tuần → thiếu dữ liệu
     assert cam["sau"]["AAA"] is True and cam["sau"]["BBB"] is False and cam["bt"]["sut"] > cam["bt"]["sut_goc"]
+    assert cam["kieu"] == "deu" and cam["bt"] == dung.CACH_CAM_CU["Bluechip"]   # chưa có giá dài → ghi đúng cách cũ
     assert "cam" not in ra["chien_luoc"][1]
     vni_giam = [[d, 3000 - i] for i, (d, _) in enumerate(vni)]
     cam2 = dung.cach_cam({"chien_luoc": [{"ten": "Ít đầu cơ", "ma": ["AAA", "BBB"]}]}, {"ls": ls, "vni_ngay": vni_giam}, "2026-11-23")
     assert cam2["chien_luoc"][0]["cam"]["ma"] == {"AAA": 0.25, "BBB": 0.0} and cam2["chien_luoc"][0]["cam"]["vni"] is False
     assert dung.cach_cam(None, {}, "2026-11-23") is None
+
+
+def _dai_gia(lich, lai, bien, seed=0):
+    """Phiên giả: lãi ngày cố định + nhiễu nhỏ, biên độ trong phiên ± bien → [[ngày, đóng, cao, thấp, KL]…]."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    c = 50 * np.exp(np.cumsum(lai + rng.normal(0, 0.002, len(lich))))
+    return [[f"{d:%Y-%m-%d}", float(x), float(x * (1 + bien)), float(x * (1 - bien)), 1000.0] for d, x in zip(lich, c)]
+
+
+def test_ty_trong_lai_rr_nghieng_ma_lai_deu_it_bien_dong():
+    """CANSLIM "Lãi ÷ rủi ro" (chủ quỹ duyệt 30/11/2026): w ∝ max(μ, 0) ÷ ATR%² – mã lỗ 0, mã lãi ít biến động nặng hơn, trần
+    2 × 1/N; chỉ dùng phiên TRƯỚC ngày đặt; mã không có giá dài → None (chia giữa mã còn lại)."""
+    import pandas as pd
+    lich = pd.bdate_range("2025-09-01", "2026-11-13")
+    dai = {"AAA": _dai_gia(lich, 0.001, 0.01, 1), "BBB": _dai_gia(lich, 0.001, 0.03, 2), "CCC": _dai_gia(lich, -0.001, 0.01, 3),
+           "DDD": _dai_gia(lich, 0.0005, 0.02, 4)}
+    w = dung.ty_trong_lai_rr(["AAA", "BBB", "CCC", "DDD", "EEE"], dai, "2026-11-16")
+    assert w["EEE"] is None and w["CCC"] == 0.0 and abs(sum(v for v in w.values() if v) - 1) < 1e-12
+    assert w["AAA"] > w["DDD"] > w["BBB"] > 0 and max(v for v in w.values() if v) <= 2 / 4 + 1e-12
+    sau = {m: x + [[f"{d:%Y-%m-%d}", 1.0, 9.0, 0.5, 1.0] for d in pd.bdate_range("2026-11-16", "2026-11-27")] for m, x in dai.items()}
+    assert dung.ty_trong_lai_rr(["AAA", "BBB", "CCC", "DDD"], sau, "2026-11-16") == {m: w[m] for m in ("AAA", "BBB", "CCC", "DDD")}
+
+
+def test_ty_trong_tb_alpha_va_rui_ro_rieng():
+    """Treynor–Black 52 tuần: w ∝ max(α, 0) ÷ σ²(e) (hồi quy tuần theo VN-Index); mọi α ≤ 0 → w ∝ 1 ÷ σ²(e)."""
+    import numpy as np
+    import pandas as pd
+    lich = pd.bdate_range("2025-09-01", "2026-10-30")
+    rng = np.random.default_rng(5)
+    vr = rng.normal(0.0004, 0.01, len(lich))
+    vni = [[f"{d:%Y-%m-%d}", float(x)] for d, x in zip(lich, 1000 * np.exp(np.cumsum(vr)))]
+    mk = lambda a, sd, s: [[f"{d:%Y-%m-%d}", float(x), float(x), float(x), 1.0]                            # noqa: E731
+                           for d, x in zip(lich, 20 * np.exp(np.cumsum(a + vr + np.random.default_rng(s).normal(0, sd, len(lich)))))]
+    dai = {"LEN": mk(0.002, 0.01, 1), "XUONG": mk(-0.002, 0.01, 2)}
+    assert list(dung.ty_trong_tb(["LEN", "XUONG"], dai, vni, "2026-11-02")) == [1.0, 0.0]
+    dai2 = {"IT": mk(-0.005, 0.005, 3), "NHIEU": mk(-0.005, 0.02, 4)}                      # α âm rõ hơn nhiễu
+    w = dung.ty_trong_tb(["IT", "NHIEU"], dai2, vni, "2026-11-02")
+    assert w[0] > 0.8 and abs(w.sum() - 1) < 1e-12                              # mọi α < 0 → ít rủi ro riêng nặng hơn
+    assert list(dung.ty_trong_tb(["A", "B"], {}, vni, "2026-11-02")) == [0.5, 0.5]   # chưa có giá dài → chia đều
+
+
+def test_cach_cam_chia_moi():
+    """cach_cam (30/11/2026): CANSLIM đặt tỷ trọng ở phiên đầu sau ngày chọn rổ; Bluechip chia phần cổ phiếu theo Treynor–Black."""
+    import pandas as pd
+    lich = pd.bdate_range("2025-09-01", "2026-11-27")
+    vni = [[f"{d:%Y-%m-%d}", 1000 + i] for i, d in enumerate(lich)]
+    dai = {m: _dai_gia(lich, l, b, s) for m, l, b, s in (("AAA", 0.001, 0.01, 1), ("BBB", 0.0005, 0.02, 2), ("CCC", 0.001, 0.01, 3))}
+    tuan = {m: {"day_du": {"tuan": [[d, x[1]] for d, x in sorted({f"{pd.Timestamp(r[0]) + pd.Timedelta(days=(4 - pd.Timestamp(r[0]).weekday()) % 7):%Y-%m-%d}": r for r in v}.items())][-48:]}}
+            for m, v in dai.items()}
+    cl = {"ngay_can": "2026-11-15", "chien_luoc": [{"ten": "CANSLIM", "ma": ["AAA", "BBB"]}, {"ten": "Bluechip", "ma": ["AAA", "BBB", "CCC"]}]}
+    ra = dung.cach_cam(cl, {"ls": tuan, "vni_ngay": vni, "dai": dai}, "2026-11-30")
+    cs, bc = ra["chien_luoc"][0]["cam"], ra["chien_luoc"][1]["cam"]
+    assert cs["kieu"] == "lai_rr" and cs["tu"] == "2026-11-16" and cs["tien"] == 0.0
+    assert abs(sum(cs["ma"].values()) - 1) < 1e-3 and cs["ma"]["AAA"] > cs["ma"]["BBB"] and cs["bt"]["cagr"] > cs["bt"]["cagr_goc"]
+    assert bc["kieu"] == "tb" and bc["tu"] == "2026-11-02" and set(bc["ma"]) == {"AAA", "BBB", "CCC"}
+    assert abs(sum(bc["ma"].values()) + bc["tien"] - 1) < 1e-3 and len(set(bc["ma"].values())) > 1      # không còn chia đều
+    ra2 = dung.cach_cam({"ngay_can": "2026-11-15", "chien_luoc": [{"ten": "CANSLIM", "ma": ["AAA"]}]}, {"ls": tuan, "vni_ngay": vni}, "2026-11-30")
+    assert "cam" not in ra2["chien_luoc"][0]                                   # chưa có giá dài → trang như cũ
+
+
+def test_ngay_dai_gia_dieu_chinh():
+    ds = [{"tradingDate": "2026-11-27T00:00:00", "closePriceAdjusted": 10.5, "highestPriceAdjusted": 11, "lowestPriceAdjusted": 10,
+           "totalMatchVolume": 100}, {"tradingDate": "2026-11-26T00:00:00", "closePrice": 10, "totalMatchVolume": 0}]
+    assert tinh.ngay_dai(ds) == [["2026-11-26", 10.0, 10.0, 10.0, 0.0], ["2026-11-27", 10.5, 11.0, 10.0, 100.0]]
 
 
 def test_tom_lich_su_dong_cua_tuan():
