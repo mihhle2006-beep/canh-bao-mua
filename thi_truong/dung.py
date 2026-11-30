@@ -3,7 +3,8 @@
 DỰNG DỮ LIỆU bảng thị trường.
   chuan_bi(): chạy SAU PHIÊN (≈ 19h, khi nguồn đã có số cuối ngày) – danh sách mã & ngành, lịch sử ngày 260 phiên (lọc kỹ
     thuật, khối ngoại 5 / 20 phiên, KL TB20), tự doanh từng mã HOSE, khối ngoại / tự doanh cả sàn, hồ sơ thanh khoản 1'
-    20 phiên, VN-Index ngày 1 năm → cache_thi_truong/chuan_bi.json (giữ qua actions/cache).
+    20 phiên, VN-Index ngày ~1,4 năm, giá dài 360 phiên mã 3 chiến lược tab Lọc mã (tỷ trọng – cach_cam)
+    → cache_thi_truong/chuan_bi.json (giữ qua actions/cache).
   chup(): mỗi 5' trong phiên – chỉ số, nến 1', bảng giá mọi mã, tác động, mua / bán chủ động top GTGD → du_lieu.json
     cho trang bảng (trang_bang/index.html → repo riêng bang-thi-truong).
 """
@@ -95,6 +96,10 @@ def chuan_bi(ra=FILE_CB, luong=8, in_tien_do=print):
         a = tinh.tom_lich_su(ds)
         if a:
             ls[m] = {"day_du": a, "bo_cuoi": tinh.tom_lich_su(ds, truoc_ngay=a["ngay"])}
+    ma_cl = sorted({m for c in ((chien_luoc() or {}).get("chien_luoc") or []) if c["ten"] in CACH_CHIA for m in c["ma"]})
+    dai = {m: tinh.ngay_dai(ds) for m, ds in nguon.song_song(lambda m: nguon.lich_su_ngay(m, SO_PHIEN_DAI), ma_cl,
+                                                            luong).items()}
+    in_tien_do(f"  giá dài {len(dai)}/{len(ma_cl)} mã chiến lược lọc mã (tỷ trọng)")
     hsx = [d["symbol"] for d in cp if d["board"] == "HSX"]
     in_tien_do(f"  lịch sử {len(ls)}/{len(vu)} mã; tự doanh {len(hsx)} mã HOSE…")
     td = {}
@@ -104,13 +109,13 @@ def chuan_bi(ra=FILE_CB, luong=8, in_tien_do=print):
         if x:
             td[m] = [x[0][0], round(x[0][1], 3)]
     def vni_ngay():
-        ngay = nguon.nen("VNINDEX", "ONE_DAY", 260)
+        ngay = nguon.nen("VNINDEX", "ONE_DAY", SO_PHIEN_DAI)        # 52 tuần trước phiên đầu tháng (tỷ trọng Lọc mã)
         if not ngay or not ngay.get("t"):
             return []
         t = pd.to_datetime([int(float(x)) for x in ngay["t"]], unit="s") + tinh.LECH_GIO
         return [[f"{a:%Y-%m-%d}", _r(c)] for a, c in zip(t, ngay["c"])]
     cb = {"tao_luc": f"{tinh.gio_vn():%Y-%m-%d %H:%M}", "nganh": nganh,
-          "ten": {d["symbol"]: d.get("organShortName") or "" for d in cp}, "vu": vu, "ls": ls, "td": td,
+          "ten": {d["symbol"]: d.get("organShortName") or "" for d in cp}, "vu": vu, "ls": ls, "dai": dai, "td": td,
           "nn_san": _hoac_cu("khối ngoại cả sàn", lambda: tinh.theo_ngay_cafef(
               nguon.cafef("GDKhoiNgoai", "VNINDEX", 30), "GtMua", "GtBan", "Ngay"), cu.get("nn_san"), in_tien_do),
           "td_san": _hoac_cu("tự doanh cả sàn", lambda: tinh.theo_ngay_cafef(
@@ -257,12 +262,28 @@ def chien_luoc(duong=None):
     return {"ngay_can": d["ngay_can"], "ky_sau": d.get("ky_sau"), "chien_luoc": cl, "canslim": ft}
 
 
-# CÁCH CẦM tab Lọc mã (chủ quỹ duyệt 23/11/2026 – danh-muc bt_phan_bo vòng 3, run 45164965559): chia đều, xét lại PHIÊN ĐẦU
-# MỖI THÁNG – mã có đóng cửa tuần cuối (trước phiên đầu tháng) dưới trung bình 40 tuần → phần đó để tiền mặt; VN-Index
-# (phiên trước) dưới MA200 → mọi mã chỉ cầm ½. bt = backtest 2013 → 11/2026 cùng bộ máy: cách mới · chia đều cầm quý.
-CACH_CAM_CL = {"Bluechip": {"cagr": 0.101, "sut": -0.122, "cagr_goc": 0.111, "sut_goc": -0.328},
-               "Ít đầu cơ": {"cagr": 0.132, "sut": -0.216, "cagr_goc": 0.172, "sut_goc": -0.391}}
-TUAN_XU_HUONG, PHIEN_MA200 = 40, 200
+# CÁCH CẦM tab Lọc mã (chủ quỹ duyệt 23/11/2026 – danh-muc bt_phan_bo vòng 3, run 45164965559): Bluechip / Ít đầu cơ xét lại
+# PHIÊN ĐẦU MỖI THÁNG – mã có đóng cửa tuần cuối (trước phiên đầu tháng) dưới trung bình 40 tuần → phần đó để tiền mặt; VN-Index
+# (phiên trước) dưới MA200 → mọi mã chỉ cầm ½.
+# CÁCH CHIA (chủ quỹ duyệt 30/11/2026: "Ừ đổi cách chia đi" – danh-muc bt_cach_cam vòng 9 + 10, giữ vững ngoài mẫu 2010–12 ở
+# bt_chon_ma_v13 H1b, run 46320103480). Công thức như bt_cach_cam.ty_trong: dữ liệu tới phiên TRƯỚC ngày xét; trần mỗi mã 2 × 1/N
+# (≤ 2 mã không trần, phần vượt chia lại):
+#   CANSLIM "Lãi ÷ rủi ro" (lai_rr) – w ∝ max(μ, 0) ÷ ATR%² (μ = TB lãi tháng của 1 · 3 · 6 · 12 tháng đã khép; ATR% = TB biên độ
+#     thật 20 phiên ÷ giá; mọi μ ≤ 0 → w ∝ 1 ÷ ATR%), đặt ở phiên đầu sau ngày chọn rổ, giữ tới kỳ chọn lại (không cầm theo tháng).
+#   Bluechip / Ít đầu cơ "Treynor–Black 52 tuần" (tb) – mã + phần cổ phiếu theo cách cầm trên, phần cổ phiếu chia giữa mã đang
+#     cầm: w ∝ max(α, 0) ÷ σ²(e) (hồi quy lợi suất tuần vượt r_f theo VN-Index, 52 tuần đã khép trước phiên đầu tháng; < 26 tuần
+#     → α 0, σ²(e) trung vị rổ; mọi α ≤ 0 → w ∝ 1 ÷ σ²(e)).
+# bt = backtest 2013 → 11/2026 lịch chính sau phí (bt_cach_cam run 46167131967): cách đang dùng · chia đều cầm quý (CANSLIM:
+# cùng bộ máy bt_cach_cam; Bluechip / Ít đầu cơ: bt_phan_bo vòng 3).
+CACH_CHIA = {"CANSLIM": "lai_rr", "Bluechip": "tb", "Ít đầu cơ": "tb"}
+CACH_CAM_CL = {"CANSLIM": {"cagr": 0.199, "sut": -0.380, "cagr_goc": 0.154, "sut_goc": -0.391},
+               "Bluechip": {"cagr": 0.125, "sut": -0.142, "cagr_goc": 0.111, "sut_goc": -0.328},
+               "Ít đầu cơ": {"cagr": 0.169, "sut": -0.192, "cagr_goc": 0.172, "sut_goc": -0.391}}
+CACH_CAM_CU = {"Bluechip": {"cagr": 0.101, "sut": -0.122, "cagr_goc": 0.111, "sut_goc": -0.328},     # chia đều giữa mã đang
+               "Ít đầu cơ": {"cagr": 0.132, "sut": -0.216, "cagr_goc": 0.172, "sut_goc": -0.391}}   # cầm (trước 30/11) – khi
+TUAN_XU_HUONG, PHIEN_MA200 = 40, 200                                                              # thiếu giá dài
+SO_PHIEN_DAI = 360                            # phiên giá dài mã chiến lược + VN-Index (≥ 12 tháng trước ngày chọn rổ của quý)
+RF_NAM, N_ATR, THANG_DL, TUAN_TB, TUAN_TOI_THIEU_TB = 0.04, 20, (1, 3, 6, 12), 52, 26
 
 
 def _tren_xu_huong(tuan, truoc=None):
@@ -276,25 +297,157 @@ def _vni_tren_ma200(vni_ngay, truoc=None):
     return None if len(c) < PHIEN_MA200 else bool(c[-1] > sum(c) / len(c))
 
 
+def _tran(r, tran):
+    """Tỷ trọng ∝ r (≥ 0, tổng 1), mỗi mã ≤ tran – phần vượt trần chia lại theo r (như danh-muc bt_cach_cam._tran)."""
+    r = np.clip(np.nan_to_num(np.asarray(r, float), nan=0.0), 0, None)
+    if r.sum() <= 0:
+        return np.full(len(r), 1 / len(r))
+    w, khoa = r / r.sum(), np.zeros(len(r), bool)
+    if tran is None or tran * len(r) < 1 - 1e-12:
+        return w
+    for _ in range(len(r)):
+        vuot = (w > tran + 1e-12) & ~khoa
+        if not vuot.any():
+            break
+        khoa |= vuot
+        con = 1 - tran * khoa.sum()
+        tu = r * ~khoa
+        w = np.where(khoa, tran, con * tu / tu.sum() if tu.sum() > 0 else con / max((~khoa).sum(), 1))
+    return w
+
+
+def _dien(v):
+    """Thiếu / không hữu hạn / ≤ 0 → trung vị các mã có (không mã nào → 1)."""
+    v = np.asarray(v, float)
+    ok = np.isfinite(v) & (v > 0)
+    return np.where(ok, v, np.median(v[ok]) if ok.any() else 1.0)
+
+
+def _atr_pct(dong, truoc):
+    """ATR% = TB true range N_ATR phiên (≥ ¾ phiên có giao dịch) ÷ đóng cửa – phiên < truoc. Thiếu → nan."""
+    x = [r for r in dong or [] if r[0] < truoc]
+    tr = [np.nan if i == 0 or not (r[4] or 0) > 0 else max(r[2] - r[3], abs(r[2] - x[i - 1][1]), abs(r[3] - x[i - 1][1]))
+          for i, r in enumerate(x)][-N_ATR:]
+    ok = [v for v in tr if np.isfinite(v)]
+    return float(np.mean(ok)) / x[-1][1] if len(ok) >= max(N_ATR * 3 // 4, 2) else np.nan
+
+
+def _mu(dong, truoc):
+    """μ = TB lãi tháng của 1 · 3 · 6 · 12 tháng đã khép trước tháng của truoc (đóng cửa cuối tháng). Thiếu → nan."""
+    cuoi = {}
+    for r in dong or []:
+        if r[0][:7] < truoc[:7]:
+            cuoi[r[0][:7]] = r[1]
+    c = [cuoi[k] for k in sorted(cuoi)]
+    lai = [c[i] / c[i - 1] - 1 for i in range(1, len(c))]
+    ks = [k for k in THANG_DL if k <= len(lai)]
+    return float(np.mean([np.mean(lai[-k:]) for k in ks])) if ks else np.nan
+
+
+def _dong_tuan(dong, truoc):
+    """{thứ Sáu: đóng cửa cuối tuần} các tuần nhãn < truoc (tuần đã khép trước ngày xét)."""
+    t = {}
+    for r in dong or []:
+        d = pd.Timestamp(r[0])
+        f = f"{d + pd.Timedelta(days=(4 - d.weekday()) % 7):%Y-%m-%d}"
+        if f < truoc and r[1]:
+            t[f] = r[1]                                               # cũ → mới: giữ phiên mới nhất của tuần
+    return t
+
+
+def ty_trong_lai_rr(ds, dai, truoc):
+    """CANSLIM "Lãi ÷ rủi ro" → {mã: w}; mã không có giá dài (≥ N_ATR phiên trước truoc) → None, chia giữa mã còn lại."""
+    co = [m for m in ds if len([r for r in (dai.get(m) or []) if r[0] < truoc]) >= N_ATR]
+    w = {m: None for m in ds}
+    if not co:
+        return w
+    n = len(co)
+    tran = 2 / n if n > 2 else None
+    atr = _dien([_atr_pct(dai[m], truoc) for m in co])
+    mu = np.array([_mu(dai[m], truoc) for m in co], float)
+    r = np.clip(np.nan_to_num(mu, nan=0.0), 0, None) / atr ** 2
+    x = _tran(r, tran) if r.sum() > 0 else _tran(1 / atr, tran)
+    w.update({m: float(v) for m, v in zip(co, x)})
+    return w
+
+
+def ty_trong_tb(ds, dai, vni_ngay, truoc):
+    """Treynor–Black 52 tuần (mô hình chỉ số đơn, như danh-muc bt_cach_cam.chi_so_don) → mảng tỷ trọng (tổng 1) theo ds."""
+    n = len(ds)
+    if not n:
+        return np.zeros(0)
+    tran = 2 / n if n > 2 else None
+    rf_w = (1 + RF_NAM) ** (1 / 52) - 1
+    vw = _dong_tuan(vni_ngay, truoc)
+    nhan = sorted(vw)
+    nhan_r = nhan[1:][-TUAN_TB:]
+    x_all = np.array([vw[nhan[nhan.index(t) - 1]] for t in nhan_r], float)
+    m = np.array([vw[t] for t in nhan_r], float) / x_all - 1 - rf_w if nhan_r else np.zeros(0)
+    a_, e_ = np.zeros(n), np.full(n, np.nan)
+    for j, ma in enumerate(ds):
+        tw = _dong_tuan(dai.get(ma), truoc)
+        if not tw or not len(m):
+            continue
+        dd = sorted(tw)
+        c, i, cu = {}, 0, np.nan                                      # đóng cửa theo lịch tuần VN-Index (điền tiếp)
+        for t in nhan:
+            while i < len(dd) and dd[i] <= t:
+                cu, i = tw[dd[i]], i + 1
+            c[t] = cu
+        y = np.array([c[t] / c[nhan[nhan.index(t) - 1]] - 1 - rf_w for t in nhan_r], float)
+        ok = np.isfinite(y) & np.isfinite(m)
+        if ok.sum() < TUAN_TOI_THIEU_TB:
+            continue
+        xx, yy = m[ok], y[ok]
+        vx = xx.var()
+        if vx <= 0:
+            continue
+        b = ((xx - xx.mean()) * (yy - yy.mean())).mean() / vx
+        a_[j] = yy.mean() - b * xx.mean()
+        e_[j] = max((yy - a_[j] - b * xx).var(), 1e-12)
+    s2m = float(np.var(m, ddof=1)) if len(m) > 2 else 1e-4
+    e_ = np.where(np.isfinite(e_), e_, np.nanmedian(e_) if np.isfinite(e_).any() else s2m)
+    r = np.clip(a_, 0, None) / e_
+    return _tran(r if r.sum() > 0 else 1 / e_, tran)
+
+
 def cach_cam(cl, cb, ps):
-    """Thêm "cam" cho chiến lược trong CACH_CAM_CL: {"tu": phiên đầu tháng đang cầm, "vni": VN-Index trên MA200 khi xét,
-    "ma": {mã: tỷ trọng (0 = để tiền mặt; None = thiếu dữ liệu)}, "tien": tỷ lệ tiền mặt, "sau": {mã: trên xu hướng nếu
-    xét bây giờ}, "vni_sau": như "vni" nếu xét bây giờ, "bt": số backtest}. Không có chiến lược / dữ liệu → giữ nguyên."""
+    """Thêm "cam" cho chiến lược trong CACH_CHIA:
+      tb (Bluechip / Ít đầu cơ): {"kieu" ("tb"; cb chưa có giá dài → "deu" = chia đều như trước 30/11, số backtest cũ),
+        "tu": phiên đầu tháng đang cầm, "vni": VN-Index trên MA200 khi xét, "ma": {mã: tỷ
+        trọng (0 = để tiền mặt; None = thiếu dữ liệu)}, "tien": tỷ lệ tiền mặt, "sau": {mã: trên xu hướng nếu xét bây giờ},
+        "vni_sau": như "vni" nếu xét bây giờ, "bt"}.
+      lai_rr (CANSLIM): {"kieu", "tu": phiên đầu sau ngày chọn rổ (ngày đặt tỷ trọng), "ma": {mã: tỷ trọng | None}, "tien": 0,
+        "bt"} – cb chưa có giá dài ("dai") → không thêm (trang hiện như cũ).
+    Không có chiến lược / dữ liệu → giữ nguyên."""
     if not cl or not cb:
         return cl
-    ls, vn = cb.get("ls") or {}, cb.get("vni_ngay") or []
+    ls, vn, dai = cb.get("ls") or {}, cb.get("vni_ngay") or [], cb.get("dai") or {}
     phien = sorted({d for d, _ in vn} | {ps})
     tu = min(d for d in phien if d[:7] == ps[:7])                     # phiên đầu tháng hiện tại
     vni, vni_sau = _vni_tren_ma200(vn, tu), _vni_tren_ma200(vn)
     for c in cl.get("chien_luoc") or []:
-        bt = CACH_CAM_CL.get(c.get("ten"))
-        if not bt or not c.get("ma"):
+        kieu, bt = CACH_CHIA.get(c.get("ten")), CACH_CAM_CL.get(c.get("ten"))
+        if not kieu or not c.get("ma"):
+            continue
+        if kieu == "lai_rr":
+            if not any(dai.get(m) for m in c["ma"]):
+                continue
+            dat = min([d for d in phien if d > (cl.get("ngay_can") or "")] or [ps])
+            w = ty_trong_lai_rr(c["ma"], dai, dat)
+            c["cam"] = {"kieu": kieu, "tu": dat, "ma": {m: (None if v is None else round(v, 4)) for m, v in w.items()},
+                        "tien": 0.0, "bt": bt}
             continue
         k = 1.0 if vni in (True, None) else 0.5
         xh = {m: _tren_xu_huong(((ls.get(m) or {}).get("day_du") or {}).get("tuan"), tu) for m in c["ma"]}
         n = sum(v is not None for v in xh.values()) or 1
-        w = {m: (None if v is None else round(k / n, 4) if v else 0.0) for m, v in xh.items()}
-        c["cam"] = {"tu": tu, "vni": vni, "ma": w, "tien": round(1 - sum(v or 0 for v in w.values()), 4),
+        giu = [m for m, v in xh.items() if v]
+        if not any(dai.get(m) for m in c["ma"]):                     # thiếu giá dài → cách cũ (chia đều), ghi đúng cách cũ
+            kieu, bt = "deu", CACH_CAM_CU.get(c["ten"], bt)
+        tt = dict(zip(giu, ty_trong_tb(giu, dai, vn, tu) if kieu == "tb" else [1 / len(giu)] * len(giu))) if giu else {}
+        tong = k * len(giu) / n
+        w = {m: (None if v is None else round(tong * float(tt[m]), 4) if v else 0.0) for m, v in xh.items()}
+        c["cam"] = {"kieu": kieu, "tu": tu, "vni": vni, "ma": w, "tien": round(1 - sum(v or 0 for v in w.values()), 4),
                     "sau": {m: _tren_xu_huong(((ls.get(m) or {}).get("day_du") or {}).get("tuan")) for m in c["ma"]},
                     "vni_sau": vni_sau, "bt": bt}
     return cl
