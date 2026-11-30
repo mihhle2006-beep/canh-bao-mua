@@ -313,7 +313,8 @@ function xh_mang(a, i0, i1) {                         // ĐƯỜNG XU HƯỚNG c
   //        đỉnh lớn (độ lớn theo độ dài khoảng) cho đường SÁT giá nhất mà giá đóng không phá quá 3 %; không có → ôm mọi giá đóng
   //        (cạnh bao lồi); đường đó cách giá cuối > 35 % (sập sau đỉnh) → 2 đỉnh / đáy lớn gần nhất chưa bị phá, sát giá.
   //  ĐỨT – đường xu hướng gần nhất VỪA BỊ PHÁ: 2 đỉnh lớn giảm dần (KC) / 2 đáy lớn tăng dần (HT), chưa phá trước điểm 2, phá
-  //        (> 3 %) trong 1/8 cuối khoảng (≥ 10 nến) – tín hiệu thoát xu hướng.
+  //        (> 3 %) trong 1/8 cuối khoảng (≥ 10 nến). Đã kiểm 30/11/2026 (danh-muc KET_LUAN_BACKTEST_CU.md): mua sau khi phá
+  //        đường giảm KHÔNG lãi hơn nền (2020+ kém hơn, t −2,6) – chỉ để nhìn, không phải tín hiệu mua.
   //  CONG – đường theo % (thẳng trên thang log): từ giá cao / thấp nhất tới đỉnh / đáy lớn cho đường sát giá nhất chưa bị phá
   //        (≤ 3 %), chỉ khi cong rõ (lệch dây cung > 3 %) và sát giá cuối (≤ 35 %).
   const kp = Math.max(3, Math.min(30, Math.round((i1 - i0) / 40))), gan = Math.max(10, Math.round((i1 - i0) / 8));
@@ -404,7 +405,7 @@ T("tu_dong", "Đường xu hướng tự động", 1, (g, P) => { if (P.length <
   } },
   {tao: d => { d.p = tu_dong_khung(d, true) || xu_huong_tu_dong(t2l(d.p[0].t)).map(p => p || {t: d.p[0].t, v: d.p[0].v}); },
    theo_khung: d => tu_dong_khung(d),
-   goi_y: "Bấm 1 lần: hỗ trợ từ giá thấp nhất và kháng cự từ giá cao nhất CỦA KHOẢNG ĐANG XEM, không giá đóng nào phá – kéo / phóng / đổi 1N–5N–Tất cả là đường tính lại theo khoảng mới. Nét đứt: đường xu hướng gần nhất vừa bị phá. Chấm cong: đường theo % (tăng / giảm theo cấp số nhân)"});
+   goi_y: "Bấm 1 lần: hỗ trợ từ giá thấp nhất và kháng cự từ giá cao nhất CỦA KHOẢNG ĐANG XEM, không giá đóng nào phá – kéo / phóng / đổi 1N–5N–Tất cả là đường tính lại theo khoảng mới. Nét đứt: đường xu hướng gần nhất vừa bị phá (đã kiểm 2013–2026: phá đường giảm KHÔNG báo trước tăng giá). Chấm cong: đường theo % (tăng / giảm theo cấp số nhân)"});
 
 // ---------------------------------------------------------------- 3. FIBONACCI, GANN
 nhom("fib", "Fibonacci, Gann", IC.fib);
