@@ -118,3 +118,9 @@ def test_khop_bo_canh_bao_va_bo_loc_hien_tai():
     assert "Quét 27/11" in h and "2 mã MUA" in h and "Xu hướng ½" in h and "còn 4 phiên" in h and "Quỹ Bứt Phá, Xu hướng" in h
     assert "Bo_Loc" not in h and "15:02" in h
     assert "quét định kỳ chạy 15:02" in TH._khoi_bo_loc({}, t, None)
+
+
+def test_so_kieu_viet_trong_chi_tiet():
+    assert TH._so_vn("VNI 1,687.5 vs MA200 1,782.9 (-5.4%)") == "VNI 1.687,5 vs MA200 1.782,9 (-5,4%)"
+    assert TH._so_vn("14.5% vs 17.1% · ×1.5 · phiên 26/11/2026 · 15:20 · 1/8 · MA200") == "14,5% vs 17,1% · ×1,5 · phiên 26/11/2026 · 15:20 · 1/8 · MA200"
+    assert TH._so_vn("đã kiểu Việt 15.000.000 · 1.500 đồng · 1.687,45") == "đã kiểu Việt 15.000.000 · 1.500 đồng · 1.687,45"
