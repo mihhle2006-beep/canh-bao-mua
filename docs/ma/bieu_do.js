@@ -313,10 +313,10 @@ function xh_mang(a, i0, i1) {                         // ĐƯỜNG XU HƯỚNG c
   //        đỉnh lớn (độ lớn theo độ dài khoảng) cho đường SÁT giá nhất mà giá đóng không phá quá 3 %; không có → ôm mọi giá đóng
   //        (cạnh bao lồi); đường đó cách giá cuối > 35 % (sập sau đỉnh) → 2 đỉnh / đáy lớn gần nhất chưa bị phá, sát giá.
   //  ĐỨT – đường xu hướng gần nhất VỪA BỊ PHÁ: 2 đỉnh lớn giảm dần (KC) / 2 đáy lớn tăng dần (HT), chưa phá trước điểm 2, phá
-  //        (> 3 %) trong 1/4 cuối khoảng (≥ 20 nến) – tín hiệu thoát xu hướng.
+  //        (> 3 %) trong 1/8 cuối khoảng (≥ 10 nến) – tín hiệu thoát xu hướng.
   //  CONG – đường theo % (thẳng trên thang log): từ giá cao / thấp nhất tới đỉnh / đáy lớn cho đường sát giá nhất chưa bị phá
   //        (≤ 3 %), chỉ khi cong rõ (lệch dây cung > 3 %) và sát giá cuối (≤ 35 %).
-  const kp = Math.max(3, Math.min(30, Math.round((i1 - i0) / 40))), gan = Math.max(20, Math.round((i1 - i0) / 4));
+  const kp = Math.max(3, Math.min(30, Math.round((i1 - i0) / 40))), gan = Math.max(10, Math.round((i1 - i0) / 8));
   const L = i => a[i] > 0 ? Math.log(a[i]) : null, tl = Math.log(1.03), out = {dut: [], cong: []};
   for (const cao of [false, true]) {
     const lon = pivot_m(a, i0, i1, cao, kp);
