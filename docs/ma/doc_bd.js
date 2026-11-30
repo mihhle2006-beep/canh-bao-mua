@@ -426,15 +426,32 @@ function dung(B, kq, ht, th) {
     const vz = z => `${so(z.lo, 2)}–${so(z.hi, 2)} (${z.cham} lần chạm)`;
     cau.push(trong ? `Giá ${so(c, 2)} đang trong vùng ${vz(trong)}` : h0 && k0 ? `Giá ${so(c, 2)} nằm giữa hỗ trợ ${vz(h0)} và kháng cự ${vz(k0)}`
       : h0 ? `Giá ${so(c, 2)} trên hỗ trợ ${vz(h0)}, phía trên chưa có kháng cự gần` : k0 ? `Giá ${so(c, 2)} dưới kháng cự ${vz(k0)}, phía dưới chưa có hỗ trợ trong 1 năm` : "Chưa có vùng giá đủ 2 lần chạm");
-    const xh = kq.xh;
-    if (xh.huong) { const ten = xh.huong < 0 ? "giảm" : "tăng", cu = !xh.giu && N - 1 - xh.pha > 5;
-      const t = xh.giu ? `Xu hướng ${ten} từ ${ngay(xh.tu)} vẫn giữ (đường xu hướng hôm nay ${so(xh.muc, 2)})`
-        : `Xu hướng ${ten} từ ${ngay(xh.tu)} ${cu ? "đã bị phá" : "vừa bị phá"}: ${ngay(xh.pha)} đóng cửa ${xh.huong < 0 ? "vượt lên trên" : "thủng xuống dưới"} đường xu hướng (${so(xh.muc_pha, 2)})`;
-      cau.push(t); items.push({id: "T1", loai: "xh", huong: xh.huong, line: xh.line, nhan: `Xu hướng ${ten}${xh.giu ? "" : ` – bị phá ${ngay(xh.pha)}`}`, tieu_de: t, nhom: "Đường xu hướng",
-        bang: [["Nối", `${xh.huong < 0 ? "2 đỉnh" : "2 đáy"} ${ngay(xh.line[0])} → ${ngay(xh.line[2])}`], ["Giá trị đường hôm nay", so(xh.muc, 2)], ["Giá so đường", pt(c / xh.muc - 1, 1)]]
-          .concat(xh.giu ? [] : [["Bị phá", `${ngay(xh.pha)} · cách ${N - 1 - xh.pha} nến`]]),
-        cach: "Nối 2 đỉnh thấp dần (giảm) / 2 đáy cao dần (tăng) gần nhất theo GIÁ ĐÓNG CỬA; giữ khi giá chưa đóng cửa vượt qua"}); }
-    else cau.push("Chưa có xu hướng rõ (đỉnh / đáy gần nhất chưa cùng chiều)");
+    // ĐƯỜNG XU HƯỚNG – cùng bộ máy với lớp "Xu hướng" trên biểu đồ (bieu_do.js xh_mang, khoảng đang xem); chưa nạp → cách cũ
+    const XM = window.BD_VE?.xh_mang, rv = XM && B.ch?.timeScale().getVisibleLogicalRange(); let xh_kc = null;   // mức kháng cự xu hướng hôm nay
+    if (XM) {
+      const i0 = rv ? Math.max(0, Math.ceil(rv.from)) : Math.max(0, N - 250), i1 = rv ? Math.min(N - 1, Math.floor(rv.to)) : N - 1;
+      const g = B.x.c.slice(0, B.n), z = i1 - i0 >= 20 ? XM(g, i0, i1) : null, f = (u, v, k) => g[u] + (g[v] - g[u]) / ((v - u) || 1) * (k - u);
+      if (z) {
+        for (const [ten, cao, id] of [["ht", false, "T1"], ["kc", true, "T2"]]) { const uv = z[ten]; if (!uv || uv[0] === uv[1]) continue;
+          const [u, v] = uv, muc = f(u, v, N - 1), t = `${cao ? "Kháng cự" : "Hỗ trợ"} từ ${ngay(u)} (${so(g[u], 2)}) qua ${ngay(v)} – hôm nay ${so(muc, 2)}, giá ${pt(c / muc - 1, 1)} so đường`;
+          if (cao && c < muc) xh_kc = muc;
+          cau.push(t); items.push({id, loai: "xh", huong: cao ? -1 : 1, line: [u, g[u], v, g[v]], nhan: cao ? "Kháng cự" : "Hỗ trợ", tieu_de: t, nhom: "Đường xu hướng",
+            bang: [["Nối", `${ngay(u)} → ${ngay(v)}`], ["Giá trị đường hôm nay", so(muc, 2)], ["Giá so đường", pt(c / muc - 1, 1)]],
+            cach: "Trong KHOẢNG ĐANG XEM: hỗ trợ từ giá đóng thấp nhất, kháng cự từ giá đóng cao nhất, nối đáy / đỉnh lớn cho đường sát giá nhất mà giá đóng không phá quá 3 %"}); }
+        for (const q of z.dut) cau.push(`${q.cao ? "Đường giảm" : "Đường tăng"} gần nhất (${ngay(q.u)} → ${ngay(q.v)}) vừa bị phá ${ngay(q.pha)}: giá đóng cửa ${q.cao ? "vượt lên trên" : "thủng xuống dưới"} – dấu hiệu ${q.cao ? "thoát xu hướng giảm" : "gãy xu hướng tăng"}`);
+        for (const q of z.cong) cau.push(`${q.cao ? "Kháng cự" : "Hỗ trợ"} theo % từ ${ngay(q.u)} (${q.cao ? "giảm" : "tăng"} đều ~${pt(Math.abs(Math.exp(q.s * 20) - 1), 1)} mỗi 20 phiên) – hôm nay ${so(g[q.u] * Math.exp(q.s * (N - 1 - q.u)), 2)}`);
+      } else cau.push("Khoảng đang xem quá ngắn để kẻ đường xu hướng");
+    } else {
+      const xh = kq.xh; if (xh.huong < 0 && xh.giu) xh_kc = xh.muc;
+      if (xh.huong) { const ten = xh.huong < 0 ? "giảm" : "tăng", cu = !xh.giu && N - 1 - xh.pha > 5;
+        const t = xh.giu ? `Xu hướng ${ten} từ ${ngay(xh.tu)} vẫn giữ (đường xu hướng hôm nay ${so(xh.muc, 2)})`
+          : `Xu hướng ${ten} từ ${ngay(xh.tu)} ${cu ? "đã bị phá" : "vừa bị phá"}: ${ngay(xh.pha)} đóng cửa ${xh.huong < 0 ? "vượt lên trên" : "thủng xuống dưới"} đường xu hướng (${so(xh.muc_pha, 2)})`;
+        cau.push(t); items.push({id: "T1", loai: "xh", huong: xh.huong, line: xh.line, nhan: `Xu hướng ${ten}${xh.giu ? "" : ` – bị phá ${ngay(xh.pha)}`}`, tieu_de: t, nhom: "Đường xu hướng",
+          bang: [["Nối", `${xh.huong < 0 ? "2 đỉnh" : "2 đáy"} ${ngay(xh.line[0])} → ${ngay(xh.line[2])}`], ["Giá trị đường hôm nay", so(xh.muc, 2)], ["Giá so đường", pt(c / xh.muc - 1, 1)]]
+            .concat(xh.giu ? [] : [["Bị phá", `${ngay(xh.pha)} · cách ${N - 1 - xh.pha} nến`]]),
+          cach: "Nối 2 đỉnh thấp dần (giảm) / 2 đáy cao dần (tăng) gần nhất theo GIÁ ĐÓNG CỬA; giữ khi giá chưa đóng cửa vượt qua"}); }
+      else cau.push("Chưa có xu hướng rõ (đỉnh / đáy gần nhất chưa cùng chiều)");
+    }
     for (const m of kq.nen) { const b = m.bc, tin = muc_tin(b);
       if (an_gon("nen:" + m.ten, b)) continue;
       cau.push(`Mẫu nến ${m.ten} (${m.huong > 0 ? "tăng" : "giảm"}, ${ngay(m.i)}) – ${tin}${b?.n ? `: đúng hướng ${pt(b.tl, 0, false)} trong ${b.n} lần trước trên ${ma}` : ""}`);
@@ -469,7 +486,7 @@ function dung(B, kq, ht, th) {
     const td = [];
     if (h0) td.push(`thủng ${so(h0.lo, 2)} là mất vùng hỗ trợ`); else if (trong) td.push(`thủng ${so(trong.lo, 2)} là rời vùng`);
     if (k0) td.push(`vượt ${so(k0.hi, 2)} là phá kháng cự`);
-    if (xh.huong < 0 && xh.giu) td.push(`vượt ${so(xh.muc, 2)} là phá xu hướng giảm`);
+    if (xh_kc != null) td.push(`vượt ${so(xh_kc, 2)} là phá đường xu hướng giảm`);
     const sm = kq.smc;
     const e_ct = sm?.ev.length ? sm.ev[sm.ev.length - 1] : null;
     if (e_ct && !an_gon(`ct:${e_ct.loai}:${e_ct.huong}`, sm.tk[e_ct.loai + e_ct.huong])) { const e = e_ct, b = sm.tk[e.loai + e.huong], tin = muc_tin(b), ten = h => h > 0 ? "tăng" : "giảm";
