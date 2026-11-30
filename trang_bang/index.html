@@ -516,7 +516,7 @@ function doi_td(ma) { TD = TD.includes(ma) ? TD.filter(x => x !== ma) : TD.conca
 function luu_st() { try { const {tim, so_dong, vm_tim, ...x} = ST; localStorage.setItem("bang_tt", JSON.stringify(x)); } catch (e) {} }
 
 // ---------- định dạng ----------
-const nf = (v, n = 2) => v == null || !isFinite(v) ? "–" : v.toLocaleString("en-US", {minimumFractionDigits: n, maximumFractionDigits: n});
+const nf = (v, n = 2) => v == null || !isFinite(v) ? "–" : v.toLocaleString("vi-VN", {minimumFractionDigits: n, maximumFractionDigits: n});   // 1.734,93 – như Tra cứu mã
 const dau = (v, n = 2) => v == null || !isFinite(v) ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + nf(Math.abs(v), n);
 const lop = v => v == null ? "" : v > 0 ? "t" : v < 0 ? "g" : "d";
 const ty = (v, n = 0) => v == null ? "–" : dau(v, n) + " tỷ";
@@ -1312,7 +1312,7 @@ function vm_bd(el, LW, phai) {
   const ch = LW.createChart(el, {autoSize: true, layout: {background: {color: "#ffffff"}, textColor: "#4b5565", fontSize: 11,
     fontFamily: "system-ui,-apple-system,Segoe UI,Roboto,sans-serif"}, grid: {vertLines: {color: "#f0f3f1"}, horzLines: {color: "#f0f3f1"}},
     rightPriceScale: {borderColor: "#e3e7ee"}, leftPriceScale: {visible: !!phai, borderColor: "#e3e7ee"},
-    timeScale: {borderColor: "#e3e7ee"}, localization: {locale: "vi-VN"}, crosshair: {mode: 0}});
+    timeScale: {borderColor: "#e3e7ee"}, localization: {locale: "vi-VN", priceFormatter: p => vm_so(p, Math.abs(p) >= 1000 ? 0 : 2)}, crosshair: {mode: 0}});
   VM.bd.push(ch); return ch;
 }
 function vm_duong(ch, LW, k, trai, buoc) {

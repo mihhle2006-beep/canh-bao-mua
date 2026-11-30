@@ -49,6 +49,12 @@ def _f(x, le=2, dau=False):
     return s.replace(",", "§").replace(".", ",").replace("§", ".")          # kiểu Việt Nam: 78.700,5
 
 
+def _so_vn(s):
+    """Số kiểu Anh trong câu (chi tiết chỉ báo do ptcp sinh – dùng chung tin Telegram) → kiểu Việt: 1,687.5 → 1.687,5 · 5.4% → 5,4%."""
+    return re.sub(r"(?<![\w.,])(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d{1,2})(?!\w|[.,]\d)",
+                  lambda m: m[0].replace(",", "§").replace(".", ",").replace("§", "."), str(s))
+
+
 def _e(x):
     return html.escape("" if x is None or (isinstance(x, float) and x != x) else str(x))
 
@@ -179,10 +185,10 @@ def _khoi_thi_truong(tt):
            + _the("Chiến lược", f"CL{tt['cl']}", _e(chia))
            + _the("Trạng thái VN-Index", _e(xu.split(" (")[0]), _e(xu[len(xu.split(" (")[0]):].strip(" ()")))
            + (_the("Nhiệt thị trường", _e(_nhiet_gon(tt["nhiet"])),
-                   f"rủi ro/lệnh mới × {tt['nhiet'].get('he_so_tong', tt['nhiet'].get('he_so', 1)):g}")
+                   _so_vn(f"rủi ro/lệnh mới × {tt['nhiet'].get('he_so_tong', tt['nhiet'].get('he_so', 1)):g}"))
               if tt.get("nhiet") else ""))
     ds = "".join(f'<li class="{"dat" if c["dat"] else "truot"}"><b>{"✔" if c["dat"] else "✘"}</b> {_e(c["ten"])}'
-                 + (f' <span class="mo">– {_e(c["chi_tiet"])}</span>' if c.get("chi_tiet") else "") + "</li>"
+                 + (f' <span class="mo">– {_e(_so_vn(c["chi_tiet"]))}</span>' if c.get("chi_tiet") else "") + "</li>"
                  for c in tt.get("chi_bao", []))
     return (f'<div class="luoi-the">{the}</div><p><b>{_e(ten_cong_khai(tt.get("ten_cl")))}</b>'
             + f'</p><ul class="chi-bao">{ds}</ul>')

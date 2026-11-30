@@ -1111,6 +1111,9 @@ function dau_ma(ma, k, tab) {
     <nav class="tab" aria-label="Mục">${TAB.map(([id, t]) => `<a href="#${esc(ma)}/${id}"${id === tab ? ' aria-current="page"' : ""}>${esc(t)}</a>`).join("")}</nav></div>`;
 }
 const o_so = (n, v, c = "") => `<div><div class="n">${n}</div><div class="v">${v}</div>${c ? `<div class="c">${c}</div>` : ""}</div>`;
+// câu do nguồn / Python viết số kiểu Anh (51.5 điểm %, cổ tức 15.0%) → kiểu Việt; "Q3.26" (mã kỳ) giữ nguyên
+// chỉ số CHẮC kiểu Anh (lẻ 1–2 chữ số, hoặc nhóm nghìn + phần lẻ) – "1.500", "15.000.000" (đã kiểu Việt) giữ nguyên
+const vn_chu = s => String(s ?? "").replace(/(?<![\w.,])(?:\d{1,3}(?:,\d{3})+\.\d+|\d+\.\d{1,2})(?!\w|[.,]\d)/g, m => m.replace(/,/g, "§").replace(/\./g, ",").replace(/§/g, "."));
 const the = (tieu, phu, than, nut = "") => `<div class="the"><div class="khoi-dau"><h2>${tieu}</h2>${phu ? `<span class="phu">${phu}</span>` : ""}${nut ? `<span class="nut">${nut}</span>` : ""}</div>${than}</div>`;
 const nut = (ds, gt, ten) => ds.map(([v, t]) => `<button data-${ten}="${v}" aria-pressed="${v === gt}">${esc(t)}</button>`).join("");
 
@@ -3069,7 +3072,7 @@ async function hien_lich() {
   const thu = d => ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"][new Date(d + "T00:00:00Z").getUTCDay()];
   const nhom_ngay = {}; for (const r of ds) (nhom_ngay[r.ngay] = nhom_ngay[r.ngay] || []).push(r);
   const dong = r => `<tr class="bam" data-ma="${esc(r.ma)}"><td class="trai ma"><a href="#${esc(r.ma)}/co-tuc"><b>${esc(r.ma)}</b></a>${GIU.has(r.ma) ? '<span class="the-chu giu">giữ</span>' : TD.has(r.ma) ? '<span class="the-chu bot">theo dõi</span>' : ""}</td>
-    <td class="trai"><span class="sk-nhan sk-${esc(r.nhom)}">${esc(NHOM_SK[r.nhom] || r.nhom)}</span></td><td class="trai bo">${esc(r.ten)}</td>
+    <td class="trai"><span class="sk-nhan sk-${esc(r.nhom)}">${esc(NHOM_SK[r.nhom] || r.nhom)}</span></td><td class="trai bo">${esc(vn_chu(r.ten))}</td>
     <td>${r.chot ? ngay_vn(r.chot) : "–"}</td><td>${r.thuc_hien ? ngay_vn(r.thuc_hien) : "–"}</td></tr>`;
   const bo = [["", "Tất cả"], ...Object.entries(NHOM_SK)].map(([k, t]) => `<button class="bat" data-sk="${k}" aria-pressed="${LICH.nhom === k}">${esc(t)}</button>`).join("");
   $("#noi-dung").innerHTML = `<div class="loc-dau">${bo}<button class="bat" id="sk-td" aria-pressed="${LICH.td}">Chỉ mã theo dõi / đang giữ</button>
@@ -4027,7 +4030,7 @@ function dinh_gia(ma, k) {
     o_so("Giá trị hợp lý", r.gia_tri ? so(r.gia_tri / 1000, 2) : "–", dg != null ? `<span class="${mau(dg)}">${pt(dg)} so giá · ${dg >= .2 ? "RẺ" : dg <= -.2 ? "ĐẮT" : "HỢP LÝ"}</span>` : "") +
     o_so("P/E hiện tại", pe ? so(pe, 1) : "–", r.pe_nganh ? "ngành " + so(r.pe_nganh, 1) : "") + o_so("P/B hiện tại", pb ? so(pb, 2) : "–") +
     o_so("LNST năm dự phóng", r.lnst_f ? so(r.lnst_f, 0) + " tỷ" : "–", esc(r.ghi_f || "")) + o_so("P/E dự phóng", pe_f ? so(pe_f, 1) : "–") +
-    o_so("PEG", r.peg ? so(r.peg, 2) : "–", r.cagr != null ? "LNST CAGR 3 năm " + pt(r.cagr) : "") + `</div><p class="nhan-xet">${esc(r.nhan_xet || "")}</p>`);
+    o_so("PEG", r.peg ? so(r.peg, 2) : "–", r.cagr != null ? "LNST CAGR 3 năm " + pt(r.cagr) : "") + `</div><p class="nhan-xet">${esc(vn_chu(r.nhan_xet || ""))}</p>`);
   h += the_du_phong(ma, k, g);
   // P/E, P/B lịch sử THEO NGÀY (biểu đồ vẽ sau – gan_su_kien) · không đủ số → bản theo quý như cũ
   const cs = n.cs, P = chuoi_pe(k, ma);
@@ -4192,7 +4195,7 @@ function kq_quy_pnl(ma, k) {                             // BC: KQKD theo quý +
     `<div class="bang-boc"><table><thead><tr><th class="trai">Quý</th><th>Công bố</th><th>Doanh thu</th><th>± cùng kỳ</th><th>LNST</th><th>± cùng kỳ</th></tr></thead><tbody>` +
     cot.map((q, j) => [q, j]).reverse().map(([q, j]) => `<tr><td class="trai"><b>${q}</b></td><td>${cb.has(q) ? ngay_vn(cb.get(q)) : "–"}</td><td>${so(r.dt?.[j], 0)}</td><td class="${mau(ydt[j])}">${ydt[j] != null ? pt(ydt[j], 0) : "–"}</td>` +
       `<td>${so(r.ln?.[j], 0)}</td><td class="${mau(yln[j])}">${yln[j] != null ? pt(yln[j], 0) : "–"}</td></tr>`).join("") + `</tbody></table></div>`) +
-    (r.nhan_xet ? the("Nhận xét", "", `<div class="than">${esc(r.nhan_xet)}</div>`) : "");
+    (r.nhan_xet ? the("Nhận xét", "", `<div class="than">${esc(vn_chu(r.nhan_xet))}</div>`) : "");
 }
 function so_co_tuc(ma, k) {
   const sk = k.n?.sk || [], nay = hom_nay(), y1 = +nay.slice(0, 4), xep = a => a.sort((p, q) => p.ngay < q.ngay ? -1 : p.ngay > q.ngay ? 1 : 0);
