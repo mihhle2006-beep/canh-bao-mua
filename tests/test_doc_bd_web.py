@@ -89,6 +89,8 @@ def test_phan_tich_va_panel():
     assert "Chưa đủ điều kiện chọn mã của Quỹ Bứt Phá" in p and "Bot đang khuyến nghị Mua mới" in p and "lý do &lt;b>" in p
     assert "Bot đã báo MUA 2 lần" in p and "1 đúng · 1 sai" in p                                     # nhóm CHỜ không tính
     assert "bot" in kq["lop"] and "lich_su" in kq["lop"] and "vung" in kq["lop"]
+    # giá 10,75 → bước 1 nghìn: mốc tròn gần nhất 10 (dưới) / 11 (trên); vùng kèm tỷ lệ bật đo được
+    assert "moc" in kq["lop"] and "Mốc giá tròn 10 (dưới giá)" in p and "Mốc giá tròn 11 (trên giá)" in p and "Giá bật lại khi chạm" in p
     assert kq["an"] is True and kq["con"] is None                                                   # đóng: bỏ panel + lớp vẽ
     dk = {z["ten"].split(" (")[0]: z for z in kq["dk"]}
     assert dk["Trong rổ thanh khoản tuần"]["dat"] is False and dk["RS 3 tháng chưa quá nóng"]["dat"] is False

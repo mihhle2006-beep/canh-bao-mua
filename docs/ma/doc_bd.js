@@ -39,6 +39,10 @@ function vung_gia(x, P, a) {                            // gộp đỉnh / đáy
   xong();
   return out;
 }
+// Tỷ lệ BẬT đo trên 707 mã HOSE + HNX, nến ngày 2013–2026: chạm vùng rồi đi tiếp 1 ATR theo hướng bật TRƯỚC khi xuyên 1 ATR
+// (trong 20 phiên); "ngau" = vùng giả cùng bề rộng dời ±2 ATR. Mốc tròn: 442 mã, giá gốc 12/2024–11/2026 (danh-muc KET_LUAN_BACKTEST_CU.md)
+const BAT = {ho_tro: {2: 0.545, 3: 0.553, 4: 0.572, 5: 0.584, 6: 0.606, ngau: 0.563}, khang_cu: {2: 0.537, 3: 0.55, 4: 0.564, 5: 0.566, 6: 0.567, ngau: 0.52},
+  moc: {ho_tro: [0.491, 0.473], khang_cu: [0.514, 0.506]}};
 const MAU_NEN = [                                        // [tên, hướng (+1 tăng, −1 giảm), hàm phát hiện tại nến i]
   ["Búa", 1, (x, i) => { const b = Math.abs(x.c[i] - x.o[i]), r = x.h[i] - x.l[i], d = Math.min(x.o[i], x.c[i]) - x.l[i], u = x.h[i] - Math.max(x.o[i], x.c[i]);
     return r > 0 && d >= 2 * b && u <= 0.15 * r && b >= 0.03 * r && x.c[i] < x.c[i - 5]; }],
@@ -335,8 +339,12 @@ class LopPrim {
       for (const it of d.items) {
         if (it.an) continue;
         if (it.loai === "vung" && nen) { const y1 = Y(it.hi), y2 = Y(it.lo), x0 = Math.max(0, X(it.dau - 3) ?? 0); if (y1 == null || y2 == null) continue;
-          ctx.fillStyle = it.ho_tro ? "rgba(15,138,74,0.10)" : it.trong ? "rgba(232,113,10,0.10)" : "rgba(209,52,43,0.10)"; ctx.fillRect(x0, y1, M.width - x0, Math.max(2, y2 - y1));
-          ctx.strokeStyle = it.ho_tro ? "rgba(15,138,74,0.5)" : it.trong ? "rgba(232,113,10,0.5)" : "rgba(209,52,43,0.5)"; ctx.lineWidth = 1; ctx.strokeRect(x0, y1, M.width - x0, Math.max(2, y2 - y1)); }
+          const m_ = it.ho_tro ? "15,138,74" : it.trong ? "232,113,10" : "209,52,43", manh = it.cham >= 4;
+          ctx.fillStyle = `rgba(${m_},${manh ? 0.18 : 0.08})`; ctx.fillRect(x0, y1, M.width - x0, Math.max(2, y2 - y1));
+          ctx.strokeStyle = `rgba(${m_},${manh ? 0.75 : 0.45})`; ctx.lineWidth = manh ? 1.5 : 1; ctx.strokeRect(x0, y1, M.width - x0, Math.max(2, y2 - y1)); }
+        if (it.loai === "moc") { const y = Y(it.v); if (y == null) continue; const m_ = it.huong > 0 ? "#0f8a4a" : "#d1342b";
+          if (nen) { ctx.save(); ctx.strokeStyle = m_ + "99"; ctx.lineWidth = 1; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(M.width, y); ctx.stroke(); ctx.restore(); }
+          else chu(M.width - 4, y + (it.huong > 0 ? 12 : -2), it.nhan, {vien: m_, c: 9.5, can: "phai"}); }
         if (it.loai === "vung" && !nen) { const y1 = Y(it.hi); if (y1 != null) chu(Math.max(4, X(it.dau - 3) ?? 4), y1 - 1, it.nhan, {vien: it.ho_tro ? "#0f8a4a" : it.trong ? "#e8710a" : "#d1342b"}); }
         if (it.loai === "xh" && !nen && !E) { const [l1, v1, l2, v2] = it.line; const a = tia(l1, v1, l2, v2, it.huong < 0 ? "#d1342b" : "#0f8a4a", 1.8); if (a) chu(a.x + 4, a.y - 14, it.nhan, {vien: it.huong < 0 ? "#d1342b" : "#0f8a4a"}); }
         if (it.loai === "tam_giac" && !nen) { tia(...it.tren, "#9b3fd1", 1.4, [5, 3]); tia(...it.duoi, "#9b3fd1", 1.4, [5, 3]); const y = Y(it.tren[3]); if (y != null) chu(X(it.tren[2]) + 4, y - 14, it.ten, {vien: "#9b3fd1"}); }
@@ -419,9 +427,16 @@ function dung(B, kq, ht, th) {
     const chon = S.kieu === "gon" ? [trong, ht_[0], kc_[0]].filter(Boolean) : kq.vung.slice(0, 8);
     chon.forEach((z, k) => { const ten = z.loai === "ho_tro" ? "Hỗ trợ" : z.loai === "khang_cu" ? "Kháng cự" : "Vùng giá hiện tại";
       items.push({id: `Z${k + 1}`, loai: "vung", lo: z.lo, hi: z.hi, dau: z.dau, cuoi: z.cuoi, ho_tro: z.loai === "ho_tro", trong: z.loai === "trong",
-        tieu_de: `${ten} ${so(z.lo, 2)}–${so(z.hi, 2)} · ${z.cham} lần chạm`, nhom: "Vùng giá", nhan: `${ten} ${so(z.lo, 2)}–${so(z.hi, 2)}`,
-        bang: [["Số lần chạm", `${z.cham} lần`], ["Cách giá hiện tại", z.loai === "trong" ? "đang trong vùng" : pt(z.cach, 1, false)], ["Lần chạm gần nhất cách", `${N - 1 - z.cuoi} nến`]],
-        cach: "Đỉnh / đáy cục bộ (5 nến hai bên) gộp trong 0,6 ATR(14)"}); });
+        cham: z.cham, tieu_de: `${ten} ${so(z.lo, 2)}–${so(z.hi, 2)} · ${z.cham} lần chạm${z.cham >= 4 ? " (mạnh)" : ""}`, nhom: "Vùng giá", nhan: `${ten} ${so(z.lo, 2)}–${so(z.hi, 2)}`,
+        bang: [["Số lần chạm", `${z.cham} lần`], ["Cách giá hiện tại", z.loai === "trong" ? "đang trong vùng" : pt(z.cach, 1, false)], ["Lần chạm gần nhất cách", `${N - 1 - z.cuoi} nến`]]
+          .concat(BAT[z.loai] ? [["Giá bật lại khi chạm (707 mã, nến ngày 2013–2026)", `${pt(BAT[z.loai][Math.min(z.cham, 6)], 1, false)} · vùng ngẫu nhiên ${pt(BAT[z.loai].ngau, 1, false)}`]] : []),
+        cach: "Đỉnh / đáy cục bộ (5 nến hai bên) gộp trong 0,6 ATR(14); ≥ 4 lần chạm = mạnh (tô đậm)"}); });
+    if (!(typeof CHI_SO_TEN !== "undefined" && CHI_SO_TEN[ma])) {   // mốc giá tròn gần giá nhất mỗi phía (cổ phiếu, giá nghìn đồng)
+      const R = c < 10 ? 0.5 : c < 50 ? 1 : c < 200 ? 5 : 10, k = Math.round(c / R * 1e6) / 1e6;
+      [[(Math.ceil(k) - 1) * R, "ho_tro"], [(Math.floor(k) + 1) * R, "khang_cu"]].forEach(([v, l], j) => items.push({id: `R${j + 1}`, loai: "moc", v, huong: l === "ho_tro" ? 1 : -1,
+        tieu_de: `Mốc giá tròn ${so(v, v % 1 ? 1 : 0)} (${l === "ho_tro" ? "dưới" : "trên"} giá)`, nhom: "Vùng giá", nhan: `Mốc tròn ${so(v, v % 1 ? 1 : 0)}`,
+        bang: [["Cách giá hiện tại", pt(Math.abs(v - c) / c, 1, false)], ["Giá bật lại khi chạm (442 mã, 12/2024–11/2026)", `${pt(BAT.moc[l][0], 1, false)} · mốc thường ${pt(BAT.moc[l][1], 1, false)}`]],
+        cach: "Bội của 0,5 / 1 / 5 / 10 nghìn đồng khi giá < 10 / 10–50 / 50–200 / ≥ 200 nghìn"})); }
     const h0 = ht_[0], k0 = kc_[0];
     const vz = z => `${so(z.lo, 2)}–${so(z.hi, 2)} (${z.cham} lần chạm)`;
     cau.push(trong ? `Giá ${so(c, 2)} đang trong vùng ${vz(trong)}` : h0 && k0 ? `Giá ${so(c, 2)} nằm giữa hỗ trợ ${vz(h0)} và kháng cự ${vz(k0)}`
@@ -566,7 +581,11 @@ function panel_html(B, kq, dd, ht, th) {
     <div class="cp-dong"><span class="nut"><button data-cpk="gon" aria-pressed="${S.kieu === "gon"}">Gọn</button><button data-cpk="du" aria-pressed="${S.kieu === "du"}">Đầy đủ</button></span>
       <span class="cp-phu">${S.kieu === "gon" ? "Vùng gần giá, xu hướng, chỉ mẫu có bằng chứng hơn nền" : "Mọi vùng giá và mẫu hình tìm được"}</span></div>
     ${kq ? `<h3>${esc_(dd.cau[0])}</h3><p>${dd.cau.slice(1).map(esc_).join("<br>")}</p>` : `<p class="cp-phu">Chưa đủ dữ liệu (cần ≥ 30 nến).</p>`}
-    <details class="cp-doc"><summary>Cách đọc</summary><p>Vùng hỗ trợ / kháng cự: các đỉnh, đáy cục bộ (cao / thấp nhất trong 5 nến hai bên) nằm sát nhau (≤ 0,6 ATR) gộp thành vùng; càng nhiều lần chạm càng đáng chú ý.
+    <details class="cp-doc"><summary>Cách đọc</summary><p>Vùng hỗ trợ / kháng cự: các đỉnh, đáy cục bộ (cao / thấp nhất trong 5 nến hai bên) nằm sát nhau (≤ 0,6 ATR) gộp thành vùng.
+      Kiểm trên 707 mã HOSE + HNX (nến ngày 2013–2026): chạm vùng thì giá bật lại (đi tiếp 1 ATR theo hướng bật trước khi xuyên 1 ATR, trong 20 phiên)
+      khoảng 56% so với 54% ở vùng ngẫu nhiên cùng bề rộng – lợi thế nhỏ, rõ nhất ở kháng cự; vùng ≥ 4 lần chạm 57–61% (tô đậm), vùng hỗ trợ 2–3 lần chạm
+      không hơn ngẫu nhiên; lần chạm cũ hay mới, khối lượng đã khớp tại vùng: không khác biệt. Mốc giá tròn (nét chấm) giữ giá nhỉnh hơn mốc thường
+      khoảng 1,5 điểm % (bội 10 nghìn không hơn). Đỉnh 52 tuần KHÔNG phải kháng cự: lần đầu chạm thì giá vượt lên nhiều hơn quay xuống.
       Xu hướng: nối 2 đỉnh thấp dần hoặc 2 đáy cao dần gần nhất. Mẫu nến (sau ${SAU} phiên) và mẫu hình cờ, nêm, vai–đầu–vai (sau ${SAU_MH} phiên) được kiểm thử trên chính mã:
       mọi lần xuất hiện / xác nhận trước đây, vào ở giá mở cửa nến sau. Tỷ lệ đúng hướng kèm khoảng tin cậy 95%, so với NỀN = tỷ lệ giá tự đi cùng hướng sau cùng số phiên
       trên chính mã (không cần tín hiệu): "đáng tin" khi ≥ ${TIN_N} lần và cả khoảng nằm trên nền, "thường SAI" khi cả khoảng dưới nền. Mỗi mẫu còn kèm thống kê
@@ -588,11 +607,11 @@ function panel_html(B, kq, dd, ht, th) {
     ${dd.items.map(it => `<div class="cp-the cp-ct${it.an ? " an" : ""}" data-cpid="${it.id}"><div class="cp-ct-dau"><i class="cham ${it.loai === "vung" ? (it.ho_tro ? "t" : it.trong ? "cam" : "g") : it.huong > 0 ? "t" : it.huong < 0 ? "g" : "tim"}"></i><span class="cp-id">${it.id}</span><b>${esc_(it.tieu_de)}</b>${it.tin ? `<span class="cp-nhan ${it.tin === "đáng tin" ? "t" : /SAI/.test(it.tin) ? "g" : ""}">${esc_(it.tin.replace(/ \(.*\)| trên mã.*$/g, ""))}</span>` : ""}${it.ve && !it.an && !["bot", "lich_su"].includes(it.loai) ? '<span class="cp-nhan b">trên biểu đồ</span>' : ""}</div>
       <div class="cp-phu">${esc_(it.nhom)}</div>${it.bang.length ? `<table class="cp-bang">${it.bang.map(([a, v]) => `<tr><td>${esc_(a)}</td><td class="so">${esc_(v)}</td></tr>`).join("")}</table>` : ""}
       <div class="cp-cach"><b>Chỉ báo</b> ${esc_(it.cach)}</div>
-      <div class="cp-nut"><button data-cpx="${it.id}">Xem trên biểu đồ</button>${["vung", "xh", "tam_giac", "hai", "mh", "fvg", "ob", "ct"].includes(it.loai) ? `<button data-cpg="${it.id}">Giữ thành hình vẽ</button>` : ""}<button data-cpb="${it.id}">${it.an ? "Hiện lại" : "Bỏ"}</button></div></div>`).join("")}
+      <div class="cp-nut"><button data-cpx="${it.id}">Xem trên biểu đồ</button>${["vung", "moc", "xh", "tam_giac", "hai", "mh", "fvg", "ob", "ct"].includes(it.loai) ? `<button data-cpg="${it.id}">Giữ thành hình vẽ</button>` : ""}<button data-cpb="${it.id}">${it.an ? "Hiện lại" : "Bỏ"}</button></div></div>`).join("")}
   </div>`;
 }
 // lớp phân tích (menu ⋯ của biểu đồ, bật riêng từng loại, không cần mở panel): loại chú thích → lớp
-const LOP_CUA = {vung: "vung", xh: "xh", nen: "nen", nen_ls: "nen", mh: "mh", tam_giac: "mh", hai: "mh", ct: "smc", fvg: "smc", ob: "smc", bot: "he", lich_su: "he"};
+const LOP_CUA = {vung: "vung", moc: "vung", xh: "xh", nen: "nen", nen_ls: "nen", mh: "mh", tam_giac: "mh", hai: "mh", ct: "smc", fvg: "smc", ob: "smc", bot: "he", lich_su: "he"};
 CP.dat_kieu = k => { S.kieu = k === "du" ? "du" : "gon"; luu_s(); ve_lai(); };
 CP.kieu = () => S.kieu;
 let TUA_CHU = () => "";
@@ -639,6 +658,7 @@ function gan_panel(p) {
       if (it.loai === "vung") BD_VE.them_hinh({c: "vung", p: [{t: T(it.dau), v: it.hi}, {t: T(it.dau), v: it.lo}], s: {m: it.ho_tro ? "#0f8a4a" : "#d1342b"}});
       if (it.loai === "xh") BD_VE.them_hinh({c: "tia", p: [{t: T(it.line[0]), v: it.line[1]}, {t: T(it.line[2]), v: it.line[3]}], s: {m: it.huong < 0 ? "#d1342b" : "#0f8a4a"}});
       if (it.loai === "tam_giac") for (const z of [it.tren, it.duoi]) BD_VE.them_hinh({c: "tia", p: [{t: T(z[0]), v: z[1]}, {t: T(z[2]), v: z[3]}], s: {m: "#9b3fd1"}});
+      if (it.loai === "moc") BD_VE.them_hinh({c: "tia_ngang", p: [{t: T(Math.max(0, B.n - 120)), v: it.v}], s: {m: it.huong > 0 ? "#0f8a4a" : "#d1342b"}});
       if (it.loai === "hai") BD_VE.them_hinh({c: "tia_ngang", p: [{t: T(it.dinh[0]), v: it.co}], s: {m: "#9b3fd1"}});
       if (it.loai === "fvg") BD_VE.them_hinh({c: "hcn", p: [{t: T(it.f.i - 2), v: it.f.tren}, {t: T(B.n + 10), v: it.f.duoi}], s: {m: it.huong > 0 ? "#0f8a4a" : "#d1342b"}});
       if (it.loai === "ob") BD_VE.them_hinh({c: "hcn", p: [{t: T(it.o.i), v: it.o.tren}, {t: T(B.n + 10), v: it.o.duoi}], s: {m: it.huong > 0 ? "#0f8a4a" : "#d1342b"}});
