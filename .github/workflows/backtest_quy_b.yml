@@ -19,6 +19,7 @@
 #   lai_suat_mua – (chạy tay, 25/11/2026) lãi suất cho lệnh mua hệ B: ưu tiên / bỏ ngành nhạy lãi suất, ½ rủi ro khi tiền căng.
 #   tan_dung_ls – (chạy tay, 25/11/2026) dồn vốn / thêm suất cho ngành nhạy lãi suất khi NHNN hạ lãi.
 #   khang_cu_manh – (chạy tay, 30/11/2026) bỏ / ½ KL lệnh mua có vùng kháng cự ≥ 4 lần chạm trong 1 ATR phía trên.
+#   quant_tl – (chạy tay, 01/12/2026) tín hiệu quant theo tài liệu (phi tài chính + ngân hàng) – IC so J8.
 # Kết quả: log + Artifacts (backtest_quy_b_<phần>.xlsx).
 name: Backtest quy But Pha
 
@@ -34,7 +35,7 @@ on:
         description: "Từ ngày"
         default: "2012-01-01"
       phan:
-        description: "Phần chạy: chuan / cham1r / nhin_truoc / qua_khop / vuot_vni / rui_ro_cao / tien_mat / du_lieu_web / lai_suat_mua / tan_dung_ls / khang_cu_manh (phân cách dấu phẩy; all = tất cả) – phần cũ von55–von101 / het_han / gia_cao / lenh_vao / vao_tre_cl đã xoá, kết luận ở danh-muc/KET_LUAN_BACKTEST_CU.md"
+        description: "Phần chạy: chuan / cham1r / nhin_truoc / qua_khop / vuot_vni / rui_ro_cao / tien_mat / du_lieu_web / lai_suat_mua / tan_dung_ls / khang_cu_manh / quant_tl (phân cách dấu phẩy; all = tất cả) – phần cũ von55–von101 / het_han / gia_cao / lenh_vao / vao_tre_cl đã xoá, kết luận ở danh-muc/KET_LUAN_BACKTEST_CU.md"
         default: "chuan"
       co_huy:
         description: "Thêm mã phá sản / huỷ niêm yết (true/false)"
@@ -67,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        phan: [chuan, cham1r, nhin_truoc, qua_khop, vuot_vni, rui_ro_cao, tien_mat, du_lieu_web, lai_suat_mua, tan_dung_ls, khang_cu_manh]
+        phan: [chuan, cham1r, nhin_truoc, qua_khop, vuot_vni, rui_ro_cao, tien_mat, du_lieu_web, lai_suat_mua, tan_dung_ls, khang_cu_manh, quant_tl]
     runs-on: ubuntu-24.04
     defaults:
       run:
