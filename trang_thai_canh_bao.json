@@ -278,11 +278,9 @@
    "da_bao": []
   },
   "HUT": {
-   "ngay": "2026-11-30",
-   "trang_thai": "MUA",
-   "da_bao": [
-    "MUA"
-   ]
+   "ngay": "2026-12-01",
+   "trang_thai": "CHỜ",
+   "da_bao": []
   },
   "TPB": {
    "ngay": "2026-11-20",
@@ -295,11 +293,9 @@
    "da_bao": []
   },
   "VRE": {
-   "ngay": "2026-11-30",
-   "trang_thai": "MUA",
-   "da_bao": [
-    "MUA"
-   ]
+   "ngay": "2026-12-01",
+   "trang_thai": "CHỜ",
+   "da_bao": []
   },
   "KHG": {
    "ngay": "2026-11-26",
@@ -312,66 +308,44 @@
    "da_bao": []
   },
   "VC3": {
-   "ngay": "2026-11-30",
-   "trang_thai": "MUA",
-   "da_bao": [
-    "MUA"
-   ]
+   "ngay": "2026-12-01",
+   "trang_thai": "CHỜ",
+   "da_bao": []
   }
  },
  "_15p_hom_nay": {
-  "ngay": "2026-11-30",
+  "ngay": "2026-12-01",
   "cach_vao": "15P+GIO",
   "ds": [
    {
     "Mã": "HUT",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
     "Vùng": "12.10–12.65",
-    "Giá": 12.2,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 12.2
+    "Giá": 12.3,
+    "Trạng thái": "CHỜ",
+    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
+    "Giờ": "",
+    "Giá mua": null
    },
    {
     "Mã": "VC3",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
-    "Vùng": "23.20–23.95",
+    "Vùng": "23.30–23.95",
     "Giá": 23.7,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 23.7
-   },
-   {
-    "Mã": "FRT",
-    "Nhóm": "VÀO NHƯ LỆNH MỚI",
-    "Vùng": "141.90–148.00",
-    "Giá": 146.2,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 146.2
-   },
-   {
-    "Mã": "IDC",
-    "Nhóm": "VÀO NHƯ LỆNH MỚI",
-    "Vùng": "34.20–35.80",
-    "Giá": 34.8,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 34.8
+    "Trạng thái": "CHỜ",
+    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
+    "Giờ": "",
+    "Giá mua": null
    },
    {
     "Mã": "VRE",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
-    "Vùng": "23.25–24.40",
-    "Giá": 23.5,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 23.5
+    "Vùng": "23.35–24.40",
+    "Giá": 23.85,
+    "Trạng thái": "CHỜ",
+    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
+    "Giờ": "",
+    "Giá mua": null
    }
   ]
  },
