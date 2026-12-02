@@ -3,7 +3,6 @@
   "FRT|2026-10-14": 135.57,
   "VPL|2026-10-21": 84.82,
   "NAB|2026-10-27": 12.1,
-  "VJC|2026-10-27": 132.79,
   "TCH|2026-10-20": 11.9,
   "HUT|2026-11-10": 11.89,
   "IDC|2026-11-12": 33.29,
@@ -114,6 +113,7 @@
   "CHIEN_LUOC|VIB|2026-10-08",
   "CHIEN_LUOC|VIX|2026-11-05",
   "CHIEN_LUOC|VIX|2026-11-16",
+  "CHIEN_LUOC|VJC|2026-10-26",
   "CHIEN_LUOC|VJC|2026-10-27",
   "CHIEN_LUOC|VPB|2026-10-12",
   "CHIEN_LUOC|VPB|2026-10-14",
@@ -121,18 +121,20 @@
   "CHIEN_LUOC|VSC|2026-10-26"
  ],
  "bang": {
-  "luc": "2026-12-01 04:30",
+  "luc": "2026-12-02 15:20",
   "dang_mo": [
-   "⚠ VJC 135.00 | GIỮ, sát cắt lỗ 132.79 – thủng là bán · Đã vào lệnh: 27/10 giá vốn 132.00 · hiện lãi +2.3% (+0.6R) · báo MUA lại 09/11",
+   "⚠ VJC 132.90 | GIỮ, sát cắt lỗ 130.33 – thủng là bán · Đã vào lệnh: 10/11 giá vốn 134.50 · hiện lỗ -1.2% (-0.2R)",
    "🟢 VPL 95.30 | GIỮ · Cắt lỗ 84.82 · Đã vào lệnh: 21/10 giá vốn 80.40 · hiện lãi +18.5% (+3.4R)",
-   "🟢 TCH 12.60 | GIỮ · Cắt lỗ 11.90 · Đã vào lệnh: 20/10 giá vốn 11.25 · hiện lãi +12.0% (+2.1R)",
-   "🟢 FRT 148.00 | GIỮ · Cắt lỗ 136.14 · Đã vào lệnh: 14/10 giá vốn 143.80 · hiện lãi +2.9% (+0.5R) · báo MUA lại 11/11, 12/11, 25/11",
-   "🟢 VC3 23.70 | GIỮ · Cắt lỗ 22.82 · Đã vào lệnh: 26/11 giá vốn 23.60 · hiện lãi +0.4% (+0.1R)",
-   "🟢 NAB 12.60 | GIỮ · Cắt lỗ 12.10 · Đã vào lệnh: 27/10 giá vốn 12.55 · hiện lãi +0.4% (+0.1R)",
-   "🟢 VRE 23.95 | GIỮ · Cắt lỗ 23.02 · Đã vào lệnh: 16/11 giá vốn 24.00 · hiện lỗ -0.2% (-0.1R)",
+   "🟢 TCH 12.45 | GIỮ · Cắt lỗ 11.90 · Đã vào lệnh: 20/10 giá vốn 11.25 · hiện lãi +10.7% (+1.8R)",
+   "🟢 FRT 151.00 | GIỮ · Cắt lỗ 136.14 · Đã vào lệnh: 14/10 giá vốn 143.80 · hiện lãi +5.0% (+0.9R) · báo MUA lại 11/11, 12/11, 25/11",
+   "🟢 VRE 24.10 | GIỮ · Cắt lỗ 23.02 · Đã vào lệnh: 16/11 giá vốn 24.00 · hiện lãi +0.4% (+0.1R)",
+   "🟢 VC3 23.60 | GIỮ · Cắt lỗ 22.82 · Đã vào lệnh: 26/11 giá vốn 23.60 · hiện lãi +0.0% (+0.0R)",
+   "🟢 NAB 12.50 | GIỮ · Cắt lỗ 12.10 · Đã vào lệnh: 27/10 giá vốn 12.55 · hiện lỗ -0.4% (-0.1R)",
    "🟢 IDC 35.30 | GIỮ · Cắt lỗ 33.29 · Đã vào lệnh: 12/11 giá vốn 35.80 · hiện lỗ -1.4% (-0.2R)",
-   "🟢 HUT 12.30 | GIỮ · Cắt lỗ 11.89 · Đã vào lệnh: 10/11 giá vốn 12.50 · hiện lỗ -1.6% (-0.3R) · báo MUA lại 12/11"
+   "🟢 HUT 12.10 | GIỮ theo khuyến nghị MUA mới 12/11 · Cắt lỗ 11.84 · Đã vào lệnh: 10/11 giá vốn 12.50 · hiện lỗ -3.2% (-0.7R) · báo MUA lại 12/11"
   ],
-  "da_dong": []
+  "da_dong": [
+   "✅ VJC – mua 27/10 giá 132.00, đã bán 132.79 ngày 01/12 (+0.0%)"
+  ]
  }
 }
