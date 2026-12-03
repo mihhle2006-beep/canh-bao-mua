@@ -295,11 +295,9 @@
    "da_bao": []
   },
   "VRE": {
-   "ngay": "2026-12-02",
-   "trang_thai": "MUA",
-   "da_bao": [
-    "MUA"
-   ]
+   "ngay": "2026-12-03",
+   "trang_thai": "CHỜ",
+   "da_bao": []
   },
   "KHG": {
    "ngay": "2026-11-26",
@@ -312,36 +310,51 @@
    "da_bao": []
   },
   "VC3": {
-   "ngay": "2026-12-02",
-   "trang_thai": "MUA",
+   "ngay": "2026-12-03",
+   "trang_thai": "CHỜ",
+   "da_bao": []
+  },
+  "HVN": {
+   "ngay": "2026-12-03",
+   "trang_thai": "BỎ",
    "da_bao": [
-    "MUA"
+    "BỎ"
    ]
   }
  },
  "_15p_hom_nay": {
-  "ngay": "2026-12-02",
+  "ngay": "2026-12-03",
   "cach_vao": "15P+GIO",
   "ds": [
    {
+    "Mã": "HVN",
+    "Nhóm": "MUA MỚI",
+    "Vùng": "23.00–24.15",
+    "Giá": 22.7,
+    "Trạng thái": "BỎ",
+    "Lý do": "giá rơi 22.90 < 23.00 trước khi mua",
+    "Giờ": "",
+    "Giá mua": null
+   },
+   {
     "Mã": "VC3",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
-    "Vùng": "23.40–23.95",
-    "Giá": 23.7,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 23.7
+    "Vùng": "23.25–24.30",
+    "Giá": 23.5,
+    "Trạng thái": "CHỜ",
+    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
+    "Giờ": "",
+    "Giá mua": null
    },
    {
     "Mã": "VRE",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
-    "Vùng": "23.40–24.40",
-    "Giá": 24.0,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 24.0
+    "Vùng": "23.45–24.40",
+    "Giá": 23.4,
+    "Trạng thái": "CHỜ",
+    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
+    "Giờ": "",
+    "Giá mua": null
    }
   ]
  },
