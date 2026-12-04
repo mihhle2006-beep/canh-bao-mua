@@ -2,12 +2,12 @@
  "cl": 1,
  "diem": 0,
  "ngay_du_lieu": "2026-12-04",
- "cap_nhat": "2026-12-04 15:20",
+ "cap_nhat": "2026-12-04 15:22",
  "ds_mua": {
   "hieu_luc": "2026-12-07",
   "ngay_du_lieu": "2026-12-04",
   "cl": 1,
-  "tao_luc": "2026-12-04 15:20",
+  "tao_luc": "2026-12-04 15:22",
   "ma": [
    {
     "ma": "NAB",
@@ -28,7 +28,7 @@
     "vo_hieu": "mở cửa > 12.75 (không đuổi) · giá < 12.25 trước khi mua · qua phiên 07/12",
     "atr": 0.28509384042394564,
     "uu_tien": 1.0,
-    "diem_ut": 79.2075,
+    "diem_ut": 88.91000000000001,
     "he_so_kl": 1.0,
     "atr_pct": 2.299143874386658,
     "nhiet": 0,
@@ -61,7 +61,7 @@
     "vo_hieu": "mở cửa > 23.95 (không đuổi) · giá < 23.30 trước khi mua · qua phiên 07/12",
     "atr": 0.369148428466113,
     "uu_tien": 2.0,
-    "diem_ut": 54.205000000000005,
+    "diem_ut": 55.60666666666667,
     "he_so_kl": 1.0,
     "atr_pct": 1.55758830576419,
     "nhiet": 0,
@@ -94,7 +94,7 @@
     "vo_hieu": "mở cửa > 24.20 (không đuổi) · giá < 23.15 trước khi mua · qua phiên 07/12",
     "atr": 0.6522179441926585,
     "uu_tien": 3.0,
-    "diem_ut": 54.2025,
+    "diem_ut": 55.60333333333333,
     "he_so_kl": 1.0,
     "atr_pct": 2.7753955072028025,
     "nhiet": 0,
@@ -230,7 +230,7 @@
     "chi_tiet": "18.1% vs 17.1%"
    }
   ],
-  "cap_nhat": "2026-12-04 15:20"
+  "cap_nhat": "2026-12-04 15:22"
  },
  "khuyen_nghi": [
   {
@@ -246,21 +246,6 @@
    "rui_ro": 2.441163226312847,
    "lai_ht": -0.2040438331743317,
    "ly_do": "tín hiệu MACD + MACD tuần > Signal, HT vào 27/10 · đang -0.2R",
-   "hieu_luc": "2026-12-07"
-  },
-  {
-   "ma": "IDC",
-   "nhom": "NGOAI_TOP",
-   "tp": "B",
-   "gia": 34.6,
-   "tu": 33.95,
-   "den": 35.6,
-   "cl": 33.294,
-   "mt1": 35.906000000000006,
-   "mt3": 38.518000000000015,
-   "rui_ro": 3.774566473988452,
-   "lai_ht": -0.4788507581803654,
-   "ly_do": "tín hiệu MACD + MACD tuần > Signal, HT vào 12/11 · đang -0.5R",
    "hieu_luc": "2026-12-07"
   },
   {
@@ -291,21 +276,6 @@
    "rui_ro": 3.306327187685418,
    "lai_ht": -0.391546698141916,
    "ly_do": "tín hiệu MACD + MACD tuần > Signal, HT vào 16/11 · đang -0.4R",
-   "hieu_luc": "2026-12-07"
-  },
-  {
-   "ma": "FRT",
-   "nhom": "CHO",
-   "tp": "B",
-   "gia": 160.9,
-   "tu": 151.1,
-   "den": 153.1,
-   "cl": 148.888,
-   "mt1": 172.912,
-   "mt3": 196.936,
-   "rui_ro": 7.465506525792417,
-   "lai_ht": 1.2451737451737441,
-   "ly_do": "tín hiệu MACD + MACD tuần > Signal, HT vào 12/11 · đang +1.2R",
    "hieu_luc": "2026-12-07"
   },
   {
@@ -9942,7 +9912,7 @@
    "hieu_luc": "2026-12-07",
    "ngay_du_lieu": "2026-12-04",
    "cl": 1,
-   "tao_luc": "2026-12-04 15:20",
+   "tao_luc": "2026-12-04 15:22",
    "ma": [
     {
      "ma": "NAB",
@@ -9963,7 +9933,7 @@
      "vo_hieu": "mở cửa > 12.75 (không đuổi) · giá < 12.25 trước khi mua · qua phiên 07/12",
      "atr": 0.28509384042394564,
      "uu_tien": 1.0,
-     "diem_ut": 79.2075,
+     "diem_ut": 88.91000000000001,
      "he_so_kl": 1.0,
      "atr_pct": 2.299143874386658,
      "nhiet": 0,
@@ -9996,7 +9966,7 @@
      "vo_hieu": "mở cửa > 23.95 (không đuổi) · giá < 23.30 trước khi mua · qua phiên 07/12",
      "atr": 0.369148428466113,
      "uu_tien": 2.0,
-     "diem_ut": 54.205000000000005,
+     "diem_ut": 55.60666666666667,
      "he_so_kl": 1.0,
      "atr_pct": 1.55758830576419,
      "nhiet": 0,
@@ -10029,7 +9999,7 @@
      "vo_hieu": "mở cửa > 24.20 (không đuổi) · giá < 23.15 trước khi mua · qua phiên 07/12",
      "atr": 0.6522179441926585,
      "uu_tien": 3.0,
-     "diem_ut": 54.2025,
+     "diem_ut": 55.60333333333333,
      "he_so_kl": 1.0,
      "atr_pct": 2.7753955072028025,
      "nhiet": 0,
