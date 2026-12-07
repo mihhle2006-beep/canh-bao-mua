@@ -6,7 +6,8 @@
   "TCH|2026-10-20": 11.9,
   "IDC|2026-11-12": 33.29,
   "VRE|2026-11-16": 23.02,
-  "VC3|2026-11-26": 22.82
+  "VC3|2026-11-26": 22.82,
+  "VJC|2026-11-10": 130.33
  },
  "da_bao_dong": [
   "CHIEN_LUOC|ANV|2026-10-07",
@@ -60,6 +61,7 @@
   "CHIEN_LUOC|HSG|2026-11-05",
   "CHIEN_LUOC|HUT|2026-11-09",
   "CHIEN_LUOC|HUT|2026-11-12",
+  "CHIEN_LUOC|HVN|2026-12-02",
   "CHIEN_LUOC|IDC|2026-10-22",
   "CHIEN_LUOC|IDC|2026-10-23",
   "CHIEN_LUOC|KBC|2026-11-04",
@@ -123,18 +125,19 @@
   "CHIEN_LUOC|VSC|2026-10-26"
  ],
  "bang": {
-  "luc": "2026-12-05 00:07",
+  "luc": "2026-12-07 15:20",
   "dang_mo": [
-   "🔴 HVN 22.00 | BÁN đầu phiên tới – chạm cắt lỗ 21.81 · Đã vào lệnh: 03/12 giá vốn 23.35 · hiện lỗ -5.8% (-0.9R)",
-   "⚠ VJC 132.20 | GIỮ, sát cắt lỗ 130.33 – thủng là bán · Đã vào lệnh: 10/11 giá vốn 134.50 · hiện lỗ -1.7% (-0.4R)",
-   "🟢 VPL 95.30 | GIỮ · Cắt lỗ 84.82 · Đã vào lệnh: 21/10 giá vốn 80.40 · hiện lãi +18.5% (+3.4R)",
-   "🟢 FRT 160.90 | GIỮ · Cắt lỗ 152.03 · Đã vào lệnh: 14/10 giá vốn 143.80 · hiện lãi +11.9% (+2.1R) · báo MUA lại 11/11, 12/11, 25/11",
-   "🟢 TCH 12.55 | GIỮ · Cắt lỗ 11.90 · Đã vào lệnh: 20/10 giá vốn 11.25 · hiện lãi +11.6% (+2.0R)",
-   "🟢 VC3 23.70 | GIỮ · Cắt lỗ 22.82 · Đã vào lệnh: 26/11 giá vốn 23.60 · hiện lãi +0.4% (+0.1R)",
-   "🟢 NAB 12.40 | GIỮ · Cắt lỗ 12.10 · Đã vào lệnh: 27/10 giá vốn 12.55 · hiện lỗ -1.2% (-0.2R)",
-   "🟢 VRE 23.50 | GIỮ · Cắt lỗ 23.02 · Đã vào lệnh: 16/11 giá vốn 24.00 · hiện lỗ -2.1% (-0.5R)",
-   "🟢 IDC 34.60 | GIỮ · Cắt lỗ 33.29 · Đã vào lệnh: 12/11 giá vốn 35.80 · hiện lỗ -3.4% (-0.5R)"
+   "⚠ VRE 23.05 | GIỮ, sát cắt lỗ 23.02 – thủng là bán · Đã vào lệnh: 16/11 giá vốn 24.00 · hiện lỗ -4.0% (-1.0R)",
+   "🟢 VPL 96.00 | GIỮ · Cắt lỗ 84.82 · Đã vào lệnh: 21/10 giá vốn 80.40 · hiện lãi +19.4% (+3.5R)",
+   "🟢 TCH 12.40 | GIỮ · Cắt lỗ 11.90 · Đã vào lệnh: 20/10 giá vốn 11.25 · hiện lãi +10.2% (+1.8R)",
+   "🟢 FRT 158.00 | GIỮ · Cắt lỗ 152.03 · Đã vào lệnh: 14/10 giá vốn 143.80 · hiện lãi +9.9% (+1.7R) · báo MUA lại 11/11, 12/11, 25/11",
+   "🟢 IDC 36.00 | GIỮ · Cắt lỗ 33.29 · Đã vào lệnh: 12/11 giá vốn 35.80 · hiện lãi +0.6% (+0.1R)",
+   "🟢 VC3 23.40 | GIỮ · Cắt lỗ 22.82 · Đã vào lệnh: 26/11 giá vốn 23.60 · hiện lỗ -0.8% (-0.3R)",
+   "🟢 VJC 133.10 | GIỮ · Cắt lỗ 130.33 · Đã vào lệnh: 10/11 giá vốn 134.50 · hiện lỗ -1.0% (-0.2R)",
+   "🟢 NAB 12.35 | GIỮ · Cắt lỗ 12.10 · Đã vào lệnh: 27/10 giá vốn 12.55 · hiện lỗ -1.6% (-0.3R) · báo MUA lại 04/12"
   ],
-  "da_dong": []
+  "da_dong": [
+   "❌ HVN – mua 03/12 giá 23.35, đã bán 21.80 ngày 07/12 (-7.2%)"
+  ]
  }
 }
