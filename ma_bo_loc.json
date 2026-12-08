@@ -2,17 +2,17 @@
  "ma": {
   "VC3": {
    "ngay_them": "2026-11-25",
-   "het_han": "2026-12-14",
+   "het_han": "2026-12-15",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-11-25",
-   "dat_gan_nhat": "2026-12-08",
+   "dat_gan_nhat": "2026-12-09",
    "loc_gan_nhat": "2026-12-08"
   },
   "HVN": {
    "ngay_them": "2026-12-02",
-   "het_han": "2026-12-09",
+   "het_han": "2026-12-10",
    "chien_luoc": [
     "quy_b"
    ],
@@ -22,7 +22,7 @@
   },
   "NAB": {
    "ngay_them": "2026-12-04",
-   "het_han": "2026-12-10",
+   "het_han": "2026-12-11",
    "chien_luoc": [
     "quy_b"
    ],
@@ -31,12 +31,12 @@
   },
   "HDG": {
    "ngay_them": "2026-12-07",
-   "het_han": "2026-12-14",
+   "het_han": "2026-12-15",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-07",
-   "dat_gan_nhat": "2026-12-08",
+   "dat_gan_nhat": "2026-12-09",
    "loc_gan_nhat": "2026-12-08"
   }
  },
