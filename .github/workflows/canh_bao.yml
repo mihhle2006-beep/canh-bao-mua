@@ -151,6 +151,13 @@ jobs:
           if [ -n "$HET" ] && { [ "$(TZ=Asia/Ho_Chi_Minh date +%u)" -ge 6 ] || [ "$(TZ=Asia/Ho_Chi_Minh date +%H%M)" -lt 630 ]; }; then
             echo "Vòng quét tới ngoài giờ ($(TZ=Asia/Ho_Chi_Minh date '+%a %H:%M')) → thoát"; exit 0
           fi
+          # 09/12/2026: lịch TỔNG KẾT 15:20 của GitHub tới trễ sang sáng hôm sau (05/12 00:07 · 08/12 04:58 · 09/12 03:34) →
+          # cờ "đã gửi" theo NGÀY coi là phiên mới → gửi lại cả bản tổng kết lúc nửa đêm. Đồng hồ đã gọi tổng kết đúng 15:20 →
+          # lượt LỊCH tới cuối tuần hoặc trước 15:00 (giờ VN) = lượt trễ của phiên cũ → thoát. Cùng ngày sau 15:00 vẫn chạy
+          # (đồng hồ lỡ → lịch là dự phòng; đã gửi thì cờ chặn gửi lặp).
+          if [ "${{ github.event.schedule }}" = "20 8 * * 1-5" ] && { [ "$(TZ=Asia/Ho_Chi_Minh date +%u)" -ge 6 ] || [ "$(TZ=Asia/Ho_Chi_Minh date +%H%M)" -lt 1500 ]; }; then
+            echo "Lịch tổng kết tới trễ ($(TZ=Asia/Ho_Chi_Minh date '+%a %H:%M')) → thoát (đồng hồ đã gọi tổng kết 15:20)"; exit 0
+          fi
           # nhap.txt ở danh-muc còn lệnh chưa áp → chạy danh mục ngay (không đợi cuối phiên). Không gọi khi danh mục đang
           # chạy hoặc đã chạy trong 45' (lệnh nhập sai không áp được → không gọi lặp mỗi 15'); log không in nội dung lệnh
           kiem_nhap() {

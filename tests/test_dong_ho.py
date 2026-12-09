@@ -16,7 +16,8 @@ import dong_ho  # noqa: E402
 VN = dong_ho.VN
 UTC = timezone.utc
 WF = os.path.join(GOC, ".github", "workflows")
-KHONG_GAC = {"canh_bao.yml",        # vòng lặp: lượt trùng xếp hàng rồi tự thoát (hết giờ), tổng kết có cờ đã gửi
+KHONG_GAC = {"canh_bao.yml",        # vòng lặp: lượt trùng xếp hàng rồi tự thoát (hết giờ); tổng kết: cờ đã gửi + lịch trễ
+                                    # sang hôm sau / cuối tuần tự thoát (test_canh_bao_tong_ket_lich_tre_thoat)
              "danh_muc.yml",        # job kiem tự chặn chạy trùng (lịch 14:50 chờ 15:03 xem đã chạy chưa)
              "nhip_thi_truong.yml",  # tự chặn khi có máy nhịp khác đang chạy
              "lenh_tele.yml"}       # đọc tin bot – chạy thêm vô hại
@@ -652,3 +653,14 @@ def test_nghi_le_doc_tu_file_lich_chung():
     """Đồng hồ đọc lịch nghỉ cập nhật hằng tuần (cong_cu/ngay_nghi.json – tests/test_ngay_nghi.py)."""
     import ngay_nghi
     assert dong_ho.NGHI_LE == frozenset(ngay_nghi.doc()) and "2026-11-24" in dong_ho.NGHI_LE
+
+
+def test_canh_bao_tong_ket_lich_tre_thoat():
+    """09/12/2026: lịch tổng kết 15:20 (cron 20 8 * * 1-5) tới trễ sang sáng hôm sau (00:07 · 03:34 · 04:58) gửi lại cả bản
+    vì cờ "đã gửi" theo ngày → workflow phải thoát khi lượt lịch tới cuối tuần hoặc trước 15:00 giờ VN."""
+    import re
+    s = open(os.path.join(WF, "canh_bao.yml"), encoding="utf-8").read()
+    m = re.search(r'if \[ "\$\{\{ github\.event\.schedule \}\}" = "20 8 \* \* 1-5" \] && \{(.+?)\}; then\s*\n\s*echo "Lịch tổng kết tới trễ.*?exit 0',
+                  s, re.S)
+    assert m and "%u)\" -ge 6" in m.group(1) and "%H%M)\" -lt 1500" in m.group(1)
+    assert s.index("Lịch tổng kết tới trễ") < s.index("python chay.py ${GIO:+--gio")    # trước lệnh chạy tổng kết
