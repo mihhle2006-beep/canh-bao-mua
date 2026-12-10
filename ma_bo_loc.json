@@ -2,23 +2,13 @@
  "ma": {
   "VC3": {
    "ngay_them": "2026-11-25",
-   "het_han": "2026-12-15",
+   "het_han": "2026-12-16",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-11-25",
-   "dat_gan_nhat": "2026-12-09",
-   "loc_gan_nhat": "2026-12-09"
-  },
-  "HVN": {
-   "ngay_them": "2026-12-02",
-   "het_han": "2026-12-09",
-   "chien_luoc": [
-    "quy_b"
-   ],
-   "dat_mua": "2026-12-02",
-   "dat_gan_nhat": "2026-12-03",
-   "loc_gan_nhat": "2026-12-03"
+   "dat_gan_nhat": "2026-12-10",
+   "loc_gan_nhat": "2026-12-10"
   },
   "NAB": {
    "ngay_them": "2026-12-04",
@@ -47,7 +37,16 @@
    ],
    "dat_mua": "2026-12-09",
    "dat_gan_nhat": "2026-12-09"
+  },
+  "TPB": {
+   "ngay_them": "2026-12-10",
+   "het_han": "2026-12-16",
+   "chien_luoc": [
+    "quy_b"
+   ],
+   "dat_mua": "2026-12-10",
+   "dat_gan_nhat": "2026-12-10"
   }
  },
- "ngay_quet_da_nhan": "2026-12-09 15:05"
+ "ngay_quet_da_nhan": "2026-12-10 15:03"
 }
