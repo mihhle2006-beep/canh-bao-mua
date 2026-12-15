@@ -32,23 +32,23 @@
   },
   "DGC": {
    "ngay_them": "2026-12-09",
-   "het_han": "2026-12-18",
+   "het_han": "2026-12-21",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-09",
-   "dat_gan_nhat": "2026-12-14",
-   "loc_gan_nhat": "2026-12-14"
+   "dat_gan_nhat": "2026-12-15",
+   "loc_gan_nhat": "2026-12-15"
   },
   "TPB": {
    "ngay_them": "2026-12-10",
-   "het_han": "2026-12-18",
+   "het_han": "2026-12-21",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-10",
-   "dat_gan_nhat": "2026-12-14",
-   "loc_gan_nhat": "2026-12-14"
+   "dat_gan_nhat": "2026-12-15",
+   "loc_gan_nhat": "2026-12-15"
   },
   "BSI": {
    "ngay_them": "2026-12-11",
@@ -71,33 +71,33 @@
   },
   "HHV": {
    "ngay_them": "2026-12-11",
-   "het_han": "2026-12-18",
+   "het_han": "2026-12-21",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-11",
-   "dat_gan_nhat": "2026-12-14",
-   "loc_gan_nhat": "2026-12-14"
+   "dat_gan_nhat": "2026-12-15",
+   "loc_gan_nhat": "2026-12-15"
   },
   "HSG": {
    "ngay_them": "2026-12-11",
-   "het_han": "2026-12-18",
+   "het_han": "2026-12-21",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-11",
-   "dat_gan_nhat": "2026-12-14",
-   "loc_gan_nhat": "2026-12-14"
+   "dat_gan_nhat": "2026-12-15",
+   "loc_gan_nhat": "2026-12-15"
   },
   "KBC": {
    "ngay_them": "2026-12-11",
-   "het_han": "2026-12-18",
+   "het_han": "2026-12-21",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-11",
-   "dat_gan_nhat": "2026-12-14",
-   "loc_gan_nhat": "2026-12-14"
+   "dat_gan_nhat": "2026-12-15",
+   "loc_gan_nhat": "2026-12-15"
   },
   "SZC": {
    "ngay_them": "2026-12-11",
@@ -110,13 +110,23 @@
   },
   "VSC": {
    "ngay_them": "2026-12-14",
-   "het_han": "2026-12-18",
+   "het_han": "2026-12-21",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-14",
-   "dat_gan_nhat": "2026-12-14"
+   "dat_gan_nhat": "2026-12-15",
+   "loc_gan_nhat": "2026-12-15"
+  },
+  "HVN": {
+   "ngay_them": "2026-12-15",
+   "het_han": "2026-12-21",
+   "chien_luoc": [
+    "quy_b"
+   ],
+   "dat_mua": "2026-12-15",
+   "dat_gan_nhat": "2026-12-15"
   }
  },
- "ngay_quet_da_nhan": "2026-12-14 15:04"
+ "ngay_quet_da_nhan": "2026-12-15 15:03"
 }
