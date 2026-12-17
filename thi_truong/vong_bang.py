@@ -28,7 +28,7 @@ import sys
 import time
 import urllib.request
 
-from . import dung, tinh
+from . import dung, nguon, tinh
 
 CHU_KY = 30                                   # giây / lượt chụp (chụp ~10–15 giây)
 TRIEN_KHAI = 600                              # giây / lần cập nhật nhánh du-lieu + Pages
@@ -38,6 +38,9 @@ SO_MA_NEN = 60                                # nến 1' hôm nay: mã GTGD lớ
 FILE_BO_LOC = "ma_mua_bo_loc.json"
 CUA_SO = ((8 * 60 + 50, 11 * 60 + 36), (12 * 60 + 50, 15 * 60 + 12))      # phút trong ngày: job chạy trong khoảng này
 GIO_GD = ((9 * 60, 11 * 60 + 31), (13 * 60, 15 * 60 + 5))                # chụp khi đang giao dịch
+LOI_LAM_MOI = 5                               # lỗi LIÊN TỤC ngần này lượt → mở Session HTTP mới (cookie / kết nối hỏng)
+LOI_THOAT = 20                                # lỗi liên tục ngần này lượt (~10') → thoát LỖI: đồng hồ (GiamSat, CHAY_LAI) chạy lại
+                                              # job 1 lần trên máy GitHub khác (17/12/2026: 1 máy bị Vietcap trả HTTP 400 cả buổi)
 TRANG = ("index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png")
 
 
@@ -245,15 +248,20 @@ class XuatGit:
         return goi_trien_khai(self.repo, self.token)
 
 
+class LoiLienTuc(RuntimeError):
+    """Vòng lỗi LOI_THOAT lượt liền – thoát lỗi để đồng hồ chạy lại job trên máy khác."""
+
+
 def vong(cb, xuat, file_ra, luc_fn=tinh.gio_vn, ngu=time.sleep, chup=None, so_luot=0, in_ra=print, nen_fn=None):
     """so_luot > 0: chạy thử đúng so_luot lượt bất kể giờ (rồi cập nhật nền). nen_fn(ds_mã, luc) → {MÃ: nến 1' hôm nay}
-    (None = nen_hom_nay; chạy song song với chụp, danh sách mã theo bảng lượt trước). → (số lượt chụp được, số lượt lỗi)."""
+    (None = nen_hom_nay; chạy song song với chụp, danh sách mã theo bảng lượt trước). → (số lượt chụp được, số lượt lỗi).
+    Lỗi liên tục: mỗi LOI_LAM_MOI lượt → mở Session HTTP mới; LOI_THOAT lượt → LoiLienTuc (không áp dụng khi chạy thử)."""
     from concurrent.futures import ThreadPoolExecutor
     chup = chup or dung.chup
     nen_fn = nen_fn or nen_hom_nay
     ex = ThreadPoolExecutor(1)
     out_truoc = dang = None
-    luot = loi = 0
+    luot = loi = lien = 0
     lan_nen, chot = None, False
     in_ra(f"Mã đang giữ: {xuat.lam_moi()} mã")
     while True:
@@ -295,9 +303,17 @@ def vong(cb, xuat, file_ra, luc_fn=tinh.gio_vn, ngu=time.sleep, chup=None, so_lu
                                               separators=(",", ":"), default=dung._mac_dinh), nen)
             out_truoc = out
             luot += 1
+            lien = 0
         except Exception as e:                                          # noqa: BLE001 – 1 lượt lỗi, lượt sau chạy tiếp
             loi += 1
+            lien += 1
             in_ra(f"⚠ lượt {luc:%H:%M:%S}: {type(e).__name__}: {str(e)[:150]}")
+            if not so_luot and lien >= LOI_THOAT:
+                ex.shutdown(wait=False)
+                raise LoiLienTuc(f"{lien} lượt lỗi liên tục (lượt cuối {luc:%H:%M:%S})") from e
+            if not so_luot and lien % LOI_LAM_MOI == 0:
+                nguon.lam_moi_phien()
+                in_ra(f"↻ {lien} lượt lỗi liên tục → mở kết nối mới tới nguồn")
         if luot and luot % 20 == 0:
             in_ra(f"{luc:%H:%M:%S} · {luot} lượt · lỗi {loi} · lượt này {time.monotonic() - t0:.1f}s")
         if chot or (so_luot and luot + loi >= so_luot):
@@ -350,7 +366,11 @@ def main(argv=None):
     print(f"Dữ liệu chuẩn bị: {cb.get('tao_luc')} · {len(cb.get('vu') or [])} mã lọc")
     ra = os.path.join(os.path.dirname(a.goc), "ra", "du_lieu.json")
     os.makedirs(os.path.dirname(ra), exist_ok=True)
-    luot, loi = vong(cb, xuat, ra, so_luot=a.so_luot)
+    try:
+        luot, loi = vong(cb, xuat, ra, so_luot=a.so_luot)
+    except LoiLienTuc as e:
+        print(f"✖ {e} → thoát lỗi để đồng hồ chạy lại job trên máy khác (địa chỉ IP / kết nối mới)")
+        return 1
     print(f"Xong: {luot} lượt chụp · {loi} lượt lỗi")
     return 0 if luot or not loi else 1
 

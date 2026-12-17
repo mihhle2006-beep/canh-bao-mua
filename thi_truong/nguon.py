@@ -21,13 +21,23 @@ H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
      "Referer": "https://trading.vietcap.com.vn/", "Origin": "https://trading.vietcap.com.vn"}
 CHI_SO = ("VNINDEX", "VN30", "HNXIndex", "HNX30", "HNXUpcomIndex")
 _LUONG = threading.local()
+_THE_HE = [0]                                 # tăng → mọi luồng tạo Session mới ở lần gọi sau (lam_moi_phien)
 
 
 def _phien():
     s = getattr(_LUONG, "s", None)
-    if s is None:
+    if s is None or getattr(_LUONG, "the_he", None) != _THE_HE[0]:
+        if s is not None:
+            s.close()
         s = _LUONG.s = requests.Session()
+        _LUONG.the_he = _THE_HE[0]
     return s
+
+
+def lam_moi_phien():
+    """Bỏ Session HTTP đang dùng ở mọi luồng (cookie / kết nối giữ lâu bị hỏng) – lần gọi sau mở Session mới. Vòng bảng
+    17/12/2026: 77 lượt liền Vietcap trả HTTP 400 cho cùng 1 máy chạy, máy khác vẫn gọi được."""
+    _THE_HE[0] += 1
 
 
 def goi(url, body=None, so_lan=3, timeout=30, headers=None):

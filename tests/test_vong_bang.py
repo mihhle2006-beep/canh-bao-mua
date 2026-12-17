@@ -199,3 +199,66 @@ def test_vong_ngay_le_dung_va_ghi_nghi(tmp_path):
     luot, loi = V.vong({}, x, ra, luc_fn=dh.luc, ngu=dh.ngu, chup=chup, nen_fn=lambda ds, luc: {})
     assert x.ngay_nghi == "2026-11-16" and dh.t < T("2026-11-16 09:21")
     assert [t for t, _ in x.o] == ["p/20261116/1118.json", "p/20261116/1119.json"]        # 09:19:00 / 09:19:31 – trước 09:20
+
+
+def test_vong_loi_lien_tuc_lam_moi_ket_noi_roi_thoat(tmp_path, monkeypatch):
+    """17/12/2026: 1 máy chạy bị Vietcap trả HTTP 400 cả buổi (77 lượt) – vòng cứ thử, bảng đứng. Lỗi liên tục: mỗi
+    LOI_LAM_MOI lượt mở kết nối mới; LOI_THOAT lượt → LoiLienTuc (đồng hồ chạy lại job trên máy khác)."""
+    import pytest
+    dh, x, log, moi = DongHo("2026-11-16 08:59:50"), Xuat(), [], []
+    monkeypatch.setattr(V.nguon, "lam_moi_phien", lambda: moi.append(dh.t))
+
+    def chup(cb, f, luc=None, in_tien_do=None):
+        raise ValueError("https://trading.vietcap.com.vn/api/price/marketIndex/getList: HTTP 400")
+    with pytest.raises(V.LoiLienTuc, match=f"{V.LOI_THOAT} lượt lỗi liên tục"):
+        V.vong({}, x, str(tmp_path / "du_lieu.json"), luc_fn=dh.luc, ngu=dh.ngu, chup=chup, in_ra=log.append,
+               nen_fn=lambda ds, luc: {})
+    assert len(moi) == V.LOI_THOAT // V.LOI_LAM_MOI - 1 and x.o == []          # mở lại ở lượt 5 · 10 · 15, lượt 20 thoát
+    assert sum("mở kết nối mới" in d for d in log) == len(moi) and dh.t < T("2026-11-16 09:11")   # ~10 phút
+
+
+def test_vong_loi_xen_ke_khong_thoat(tmp_path, monkeypatch):
+    """Lỗi lẻ xen lượt tốt (nguồn chập chờn) → đếm lại từ 0: không mở lại kết nối, không thoát; chạy thử không thoát."""
+    dh, x, moi = DongHo("2026-11-16 08:59:50"), Xuat(), []
+    monkeypatch.setattr(V.nguon, "lam_moi_phien", lambda: moi.append(dh.t))
+    ra = str(tmp_path / "du_lieu.json")
+    tot = _chup(ra)
+
+    def chup(cb, f, luc=None, in_tien_do=None):
+        if luc.second < 30 and luc.minute % 5:                              # 4 / 5 phút đầu ô lỗi, ô :30 luôn tốt
+            raise ValueError("chập chờn")
+        return tot(cb, f, luc=luc, in_tien_do=in_tien_do)
+    luot, loi = V.vong({}, x, ra, luc_fn=dh.luc, ngu=dh.ngu, chup=chup, nen_fn=lambda ds, luc: {})
+    assert luot > 0 and loi > 0 and moi == []
+    dh, x = DongHo("2026-11-14 20:00:00"), Xuat()                             # chạy thử: lỗi hết vẫn chạy đủ N lượt
+    hong = lambda cb, f, luc=None, in_tien_do=None: (_ for _ in ()).throw(ValueError("hỏng"))   # noqa: E731
+    assert V.vong({}, x, ra, luc_fn=dh.luc, ngu=dh.ngu, chup=hong, so_luot=25, nen_fn=lambda ds, luc: {}) == (0, 25)
+
+
+def test_main_loi_lien_tuc_thoat_ma_1(tmp_path, monkeypatch, capsys):
+    import types
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GH_TOKEN", "x")
+    monkeypatch.setattr(V.tinh, "gio_vn", lambda: T("2026-11-16 09:30"))
+    monkeypatch.setattr(V, "XuatGit", lambda *a, **k: types.SimpleNamespace(git=types.SimpleNamespace(doc=lambda *a: None)))
+    monkeypatch.setattr(V.dung, "doc_chuan_bi", lambda *a: {"tao_luc": "x", "vu": []})
+
+    def vong(*a, **k):
+        raise V.LoiLienTuc("20 lượt lỗi liên tục (lượt cuối 09:10:31)")
+    monkeypatch.setattr(V, "vong", vong)
+    assert V.main(["--repo", "o/bang", "--goc", str(tmp_path / "g")]) == 1
+    assert "thoát lỗi để đồng hồ chạy lại" in capsys.readouterr().out
+
+
+def test_lam_moi_phien_moi_luong():
+    import threading
+    from thi_truong import nguon
+    s1 = nguon._phien()
+    assert nguon._phien() is s1
+    khac = []
+    t = threading.Thread(target=lambda: khac.append(nguon._phien()))
+    t.start()
+    t.join()
+    nguon.lam_moi_phien()
+    s2 = nguon._phien()
+    assert s2 is not s1 and nguon._phien() is s2 and khac[0] is not s1
