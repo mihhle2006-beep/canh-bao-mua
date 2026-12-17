@@ -1,15 +1,12 @@
 {
- "ngay_quet": "2026-12-16",
- "luc": "2026-12-16 15:04",
- "phien": "2026-12-16",
+ "ngay_quet": "2026-12-17",
+ "luc": "2026-12-17 15:04",
+ "phien": "2026-12-17",
  "chien_luoc": [
   "quy_b",
   "xu_huong"
  ],
  "ma": {
-  "DGC": [
-   "quy_b"
-  ],
   "HHV": [
    "quy_b"
   ],
@@ -28,7 +25,13 @@
   "TPB": [
    "quy_b"
   ],
+  "VCG": [
+   "quy_b"
+  ],
   "VIX": [
+   "quy_b"
+  ],
+  "VJC": [
    "quy_b"
   ],
   "VRE": [
