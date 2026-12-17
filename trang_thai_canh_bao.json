@@ -167,11 +167,9 @@
    ]
   },
   "DGC": {
-   "ngay": "2026-12-16",
-   "trang_thai": "MUA",
-   "da_bao": [
-    "MUA"
-   ]
+   "ngay": "2026-12-17",
+   "trang_thai": "CHỜ",
+   "da_bao": []
   },
   "HAG": {
    "ngay": "2026-11-02",
@@ -179,11 +177,9 @@
    "da_bao": []
   },
   "REE": {
-   "ngay": "2026-11-02",
-   "trang_thai": "MUA",
-   "da_bao": [
-    "MUA"
-   ]
+   "ngay": "2026-12-17",
+   "trang_thai": "CHỜ",
+   "da_bao": []
   },
   "IDC": {
    "ngay": "2026-11-30",
@@ -238,25 +234,19 @@
    "da_bao": []
   },
   "HSG": {
-   "ngay": "2026-12-16",
-   "trang_thai": "MUA",
-   "da_bao": [
-    "MUA"
-   ]
+   "ngay": "2026-12-17",
+   "trang_thai": "CHỜ",
+   "da_bao": []
   },
   "HHV": {
-   "ngay": "2026-12-16",
-   "trang_thai": "MUA",
-   "da_bao": [
-    "MUA"
-   ]
+   "ngay": "2026-12-17",
+   "trang_thai": "CHỜ",
+   "da_bao": []
   },
   "KBC": {
-   "ngay": "2026-12-16",
-   "trang_thai": "MUA",
-   "da_bao": [
-    "MUA"
-   ]
+   "ngay": "2026-12-17",
+   "trang_thai": "CHỜ",
+   "da_bao": []
   },
   "CTG": {
    "ngay": "2026-11-19",
@@ -264,8 +254,8 @@
    "da_bao": []
   },
   "VIX": {
-   "ngay": "2026-11-26",
-   "trang_thai": "BỎ",
+   "ngay": "2026-12-17",
+   "trang_thai": "CHỜ",
    "da_bao": []
   },
   "CTD": {
@@ -291,11 +281,9 @@
    ]
   },
   "TPB": {
-   "ngay": "2026-12-16",
-   "trang_thai": "MUA",
-   "da_bao": [
-    "MUA"
-   ]
+   "ngay": "2026-12-17",
+   "trang_thai": "CHỜ",
+   "da_bao": []
   },
   "VCG": {
    "ngay": "2026-11-19",
@@ -303,11 +291,9 @@
    "da_bao": []
   },
   "VRE": {
-   "ngay": "2026-12-16",
-   "trang_thai": "MUA",
-   "da_bao": [
-    "MUA"
-   ]
+   "ngay": "2026-12-17",
+   "trang_thai": "CHỜ",
+   "da_bao": []
   },
   "KHG": {
    "ngay": "2026-11-26",
@@ -344,104 +330,102 @@
    ]
   },
   "SHB": {
-   "ngay": "2026-12-16",
-   "trang_thai": "MUA",
-   "da_bao": [
-    "MUA"
-   ]
+   "ngay": "2026-12-17",
+   "trang_thai": "CHỜ",
+   "da_bao": []
   }
  },
  "_15p_hom_nay": {
-  "ngay": "2026-12-16",
+  "ngay": "2026-12-17",
   "cach_vao": "15P+GIO",
   "ds": [
    {
-    "Mã": "HVN",
+    "Mã": "REE",
     "Nhóm": "MUA MỚI",
-    "Vùng": "22.10–23.20",
-    "Giá": 22.2,
-    "Trạng thái": "MUA",
-    "Lý do": "giá 22.20 dưới LO 22.45, còn trong vùng → mua giá hiện tại (đặt LO 22.20, không cần đặt cao hơn)",
-    "Giờ": "09:15",
-    "Giá mua": 22.2
+    "Vùng": "44.20–46.45",
+    "Giá": 45.35,
+    "Trạng thái": "CHỜ",
+    "Lý do": "chưa có điểm vào",
+    "Giờ": "",
+    "Giá mua": null
+   },
+   {
+    "Mã": "VIX",
+    "Nhóm": "MUA MỚI",
+    "Vùng": "11.90–12.45",
+    "Giá": 12.1,
+    "Trạng thái": "CHỜ",
+    "Lý do": "chưa có điểm vào",
+    "Giờ": "",
+    "Giá mua": null
    },
    {
     "Mã": "KBC",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
-    "Vùng": "26.30–27.35",
-    "Giá": 26.55,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 26.55
-   },
-   {
-    "Mã": "HHV",
-    "Nhóm": "VÀO NHƯ LỆNH MỚI",
-    "Vùng": "8.81–9.16",
-    "Giá": 8.96,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 8.96
+    "Vùng": "26.30–27.30",
+    "Giá": 26.25,
+    "Trạng thái": "CHỜ",
+    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
+    "Giờ": "",
+    "Giá mua": null
    },
    {
     "Mã": "DGC",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
-    "Vùng": "32.60–34.25",
-    "Giá": 33.4,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 33.4
-   },
-   {
-    "Mã": "HSG",
-    "Nhóm": "VÀO NHƯ LỆNH MỚI",
-    "Vùng": "9.73–10.10",
-    "Giá": 9.93,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 9.93
-   },
-   {
-    "Mã": "SHB",
-    "Nhóm": "VÀO NHƯ LỆNH MỚI",
-    "Vùng": "9.98–10.30",
-    "Giá": 10.25,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 10.25
+    "Vùng": "32.80–34.25",
+    "Giá": 34.7,
+    "Trạng thái": "CHỜ",
+    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
+    "Giờ": "",
+    "Giá mua": null
    },
    {
     "Mã": "TPB",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
     "Vùng": "12.00–12.45",
     "Giá": 12.1,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 12.1
+    "Trạng thái": "CHỜ",
+    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
+    "Giờ": "",
+    "Giá mua": null
+   },
+   {
+    "Mã": "SHB",
+    "Nhóm": "VÀO NHƯ LỆNH MỚI",
+    "Vùng": "10.05–10.30",
+    "Giá": 10.25,
+    "Trạng thái": "CHỜ",
+    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
+    "Giờ": "",
+    "Giá mua": null
+   },
+   {
+    "Mã": "HHV",
+    "Nhóm": "VÀO NHƯ LỆNH MỚI",
+    "Vùng": "8.86–9.25",
+    "Giá": 8.99,
+    "Trạng thái": "CHỜ",
+    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
+    "Giờ": "",
+    "Giá mua": null
+   },
+   {
+    "Mã": "HSG",
+    "Nhóm": "VÀO NHƯ LỆNH MỚI",
+    "Vùng": "9.76–10.20",
+    "Giá": 9.94,
+    "Trạng thái": "CHỜ",
+    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
+    "Giờ": "",
+    "Giá mua": null
    },
    {
     "Mã": "VRE",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
-    "Vùng": "23.15–24.20",
-    "Giá": 23.25,
-    "Trạng thái": "MUA",
-    "Lý do": "vào trễ – lệnh ATC trong vùng",
-    "Giờ": "14:15",
-    "Giá mua": 23.25
-   },
-   {
-    "Mã": "VSC",
-    "Nhóm": "VÀO NHƯ LỆNH MỚI",
-    "Vùng": "11.75–12.20",
-    "Giá": 12.4,
-    "Trạng thái": "BỎ",
-    "Lý do": "đóng cửa 12.40 ngoài vùng – không đặt ATC vào trễ",
+    "Vùng": "22.90–23.70",
+    "Giá": 22.95,
+    "Trạng thái": "CHỜ",
+    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
     "Giờ": "",
     "Giá mua": null
    }
