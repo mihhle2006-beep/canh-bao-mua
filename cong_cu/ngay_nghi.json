@@ -1,8 +1,8 @@
 {
- "kiem_luc": "2026-12-11 20:17",
- "thu_vien": "holidays 0.110",
+ "kiem_luc": "2026-12-18 20:17",
+ "thu_vien": "holidays 0.111",
  "nguon": {
-  "thu_vien": 37,
+  "thu_vien": 38,
   "cau_hinh": 3,
   "phien_vnindex": 91,
   "tin_ung_vien": 0
@@ -21,7 +21,7 @@
   "2025-09-01": "National Day",
   "2025-09-02": "National Day",
   "2026-01-01": "New Year's Day",
-  "2026-01-02": "Sở nghỉ thêm (cau_hinh)",
+  "2026-01-02": "Day off (substituted from 01/10/2026)",
   "2026-02-16": "Lunar New Year's Eve",
   "2026-02-17": "Lunar New Year",
   "2026-02-18": "Second Day of Lunar New Year",
