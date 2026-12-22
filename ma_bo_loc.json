@@ -32,13 +32,13 @@
   },
   "HSG": {
    "ngay_them": "2026-12-11",
-   "het_han": "2026-12-25",
+   "het_han": "2026-12-28",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-11",
-   "dat_gan_nhat": "2026-12-21",
-   "loc_gan_nhat": "2026-12-21"
+   "dat_gan_nhat": "2026-12-22",
+   "loc_gan_nhat": "2026-12-22"
   },
   "KBC": {
    "ngay_them": "2026-12-11",
@@ -62,23 +62,23 @@
   },
   "HVN": {
    "ngay_them": "2026-12-15",
-   "het_han": "2026-12-25",
+   "het_han": "2026-12-28",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-15",
-   "dat_gan_nhat": "2026-12-21",
-   "loc_gan_nhat": "2026-12-21"
+   "dat_gan_nhat": "2026-12-22",
+   "loc_gan_nhat": "2026-12-22"
   },
   "REE": {
    "ngay_them": "2026-12-16",
-   "het_han": "2026-12-25",
+   "het_han": "2026-12-28",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-16",
-   "dat_gan_nhat": "2026-12-21",
-   "loc_gan_nhat": "2026-12-21"
+   "dat_gan_nhat": "2026-12-22",
+   "loc_gan_nhat": "2026-12-22"
   },
   "VIX": {
    "ngay_them": "2026-12-16",
@@ -102,23 +102,23 @@
   },
   "HDG": {
    "ngay_them": "2026-12-18",
-   "het_han": "2026-12-25",
+   "het_han": "2026-12-28",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-18",
-   "dat_gan_nhat": "2026-12-21",
-   "loc_gan_nhat": "2026-12-21"
+   "dat_gan_nhat": "2026-12-22",
+   "loc_gan_nhat": "2026-12-22"
   },
   "IDC": {
    "ngay_them": "2026-12-18",
-   "het_han": "2026-12-25",
+   "het_han": "2026-12-28",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-18",
-   "dat_gan_nhat": "2026-12-21",
-   "loc_gan_nhat": "2026-12-21"
+   "dat_gan_nhat": "2026-12-22",
+   "loc_gan_nhat": "2026-12-22"
   },
   "VPI": {
    "ngay_them": "2026-12-18",
@@ -131,13 +131,23 @@
   },
   "HAG": {
    "ngay_them": "2026-12-21",
-   "het_han": "2026-12-25",
+   "het_han": "2026-12-28",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-21",
-   "dat_gan_nhat": "2026-12-21"
+   "dat_gan_nhat": "2026-12-22",
+   "loc_gan_nhat": "2026-12-22"
+  },
+  "HUT": {
+   "ngay_them": "2026-12-22",
+   "het_han": "2026-12-28",
+   "chien_luoc": [
+    "quy_b"
+   ],
+   "dat_mua": "2026-12-22",
+   "dat_gan_nhat": "2026-12-22"
   }
  },
- "ngay_quet_da_nhan": "2026-12-21 15:04"
+ "ngay_quet_da_nhan": "2026-12-22 15:03"
 }
