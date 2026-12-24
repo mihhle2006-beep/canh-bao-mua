@@ -2,10 +2,8 @@
  "cat_lo": {
   "IDC|2026-11-12": 33.29,
   "VJC|2026-11-10": 130.33,
-  "HSG|2026-12-14": 9.6,
   "BSI|2026-12-14": 25.1,
   "SHB|2026-12-15": 9.8,
-  "HVN|2026-12-16": 20.97,
   "VPI|2026-12-21": 58.1,
   "HAG|2026-12-22": 13.29,
   "HUT|2026-12-23": 11.83
@@ -73,9 +71,13 @@
   "CHIEN_LUOC|HHV|2026-12-14",
   "CHIEN_LUOC|HSG|2026-11-04",
   "CHIEN_LUOC|HSG|2026-11-05",
+  "CHIEN_LUOC|HSG|2026-12-11",
+  "CHIEN_LUOC|HSG|2026-12-14",
   "CHIEN_LUOC|HUT|2026-11-09",
   "CHIEN_LUOC|HUT|2026-11-12",
   "CHIEN_LUOC|HVN|2026-12-02",
+  "CHIEN_LUOC|HVN|2026-12-15",
+  "CHIEN_LUOC|HVN|2026-12-18",
   "CHIEN_LUOC|IDC|2026-10-22",
   "CHIEN_LUOC|IDC|2026-10-23",
   "CHIEN_LUOC|KBC|2026-11-04",
@@ -158,28 +160,27 @@
   "CHIEN_LUOC|VRE|2026-11-16",
   "CHIEN_LUOC|VSC|2026-10-26",
   "CHIEN_LUOC|VSC|2026-12-14",
-  "CHIEN_LUOC|VSC|2026-12-15"
+  "CHIEN_LUOC|VSC|2026-12-15",
+  "CHIEN_LUOC|VSC|2026-12-21"
  ],
  "bang": {
-  "luc": "2026-12-23 15:20",
+  "luc": "2026-12-24 15:20",
   "dang_mo": [
-   "🔴 VSC 10.90 | BÁN đầu phiên tới – chạm cắt lỗ 11.35 · Đã vào lệnh: 22/12 giá vốn 11.45 · hiện lỗ -4.8% (-5.5R)",
-   "⚠ HVN 21.20 | GIỮ, sát cắt lỗ 20.97 – thủng là bán · Đã vào lệnh: 16/12 giá vốn 22.40 · hiện lỗ -5.4% (-0.8R) · báo MUA lại 18/12",
-   "🟢 BSI 27.85 | GIỮ · Cắt lỗ 25.10 · Đã vào lệnh: 14/12 giá vốn 26.65 · hiện lãi +4.5% (+0.5R)",
-   "🟢 SHB 10.40 | GIỮ · Cắt lỗ 9.80 · Đã vào lệnh: 15/12 giá vốn 10.15 · hiện lãi +2.5% (+0.7R)",
-   "🟢 VJC 136.60 | GIỮ · Cắt lỗ 130.93 · Đã vào lệnh: 10/11 giá vốn 134.50 · hiện lãi +1.6% (+0.3R) · báo MUA lại 14/12",
-   "🟢 VPI 61.00 | GIỮ · Cắt lỗ 58.10 · Đã vào lệnh: 21/12 giá vốn 60.10 · hiện lãi +1.5% (+0.4R)",
-   "🟢 HAG 13.75 | GIỮ · Cắt lỗ 13.29 · Đã vào lệnh: 22/12 giá vốn 13.80 · hiện lỗ -0.4% (-0.1R)",
+   "⚠ SAB 44.30 | GIỮ, sát cắt lỗ 43.90 – thủng là bán · Đã vào lệnh: 24/12 giá vốn 45.45 · hiện lỗ -2.5% (-0.7R)",
+   "🟢 VJC 139.50 | GIỮ · Cắt lỗ 130.93 · Đã vào lệnh: 10/11 giá vốn 134.50 · hiện lãi +3.7% (+0.8R) · báo MUA lại 14/12",
+   "🟢 SHB 10.30 | GIỮ · Cắt lỗ 9.80 · Đã vào lệnh: 15/12 giá vốn 10.15 · hiện lãi +1.5% (+0.4R)",
+   "🟢 VPI 60.70 | GIỮ · Cắt lỗ 58.10 · Đã vào lệnh: 21/12 giá vốn 60.10 · hiện lãi +1.0% (+0.3R)",
+   "🟢 HAG 13.65 | GIỮ · Cắt lỗ 13.29 · Đã vào lệnh: 22/12 giá vốn 13.80 · hiện lỗ -1.1% (-0.3R)",
+   "🟢 BSI 26.35 | GIỮ · Cắt lỗ 25.10 · Đã vào lệnh: 14/12 giá vốn 26.65 · hiện lỗ -1.1% (-0.1R)",
    "🟢 HUT 12.20 | GIỮ · Cắt lỗ 11.83 · Đã vào lệnh: 23/12 giá vốn 12.40 · hiện lỗ -1.6% (-0.4R)",
-   "🟢 HSG 9.85 | GIỮ · Cắt lỗ 9.60 · Đã vào lệnh: 14/12 giá vốn 10.25 · hiện lỗ -3.9% (-0.6R)",
    "🟢 IDC 34.00 | GIỮ · Cắt lỗ 33.29 · Đã vào lệnh: 12/11 giá vốn 35.80 · hiện lỗ -5.0% (-0.7R)"
   ],
   "da_dong": [
-   "❌ HDG – mua 08/12 giá 16.05, đã bán 14.93 ngày 23/12 (-7.6%)",
-   "❌ REE – mua 17/12 giá 45.10, đã bán 43.17 ngày 23/12 (-4.9%)",
-   "❌ REE – mua 18/12 giá 45.30, đã bán 43.17 ngày 23/12 (-5.3%)",
-   "❌ HDG – mua 21/12 giá 16.00, đã bán 14.93 ngày 23/12 (-7.3%)",
-   "❌ VCG – mua 21/12 giá 13.50, đã bán 12.60 ngày 23/12 (-7.3%)"
+   "❌ HSG – mua 14/12 giá 10.25, đã bán 9.60 ngày 24/12 (-6.9%)",
+   "❌ HSG – mua 15/12 giá 10.00, đã bán 9.60 ngày 24/12 (-4.6%)",
+   "❌ HVN – mua 16/12 giá 22.40, đã bán 20.83 ngày 24/12 (-7.6%)",
+   "❌ HVN – mua 21/12 giá 22.20, đã bán 20.83 ngày 24/12 (-6.8%)",
+   "❌ VSC – mua 22/12 giá 11.45, đã bán 10.65 ngày 24/12 (-7.6%)"
   ]
  }
 }
