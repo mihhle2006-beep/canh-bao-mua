@@ -111,21 +111,16 @@ def test_kiem_song_chi_nhan_nguon_cho_phep_cors():
     assert V.kiem_song(lambda url, **k: R({}, {})) is None
 
 
-def test_thep_thuong_hai_hai_nguon_cung_dang(monkeypatch):
-    tra = {"sina": [{"d": "2009-12-31", "o": "1", "c": "9"}, {"d": "2026-12-24", "o": "3300.000", "c": "3312.000"}],
-           "eastmoney": {"data": {"klines": ["2026-12-24,3312.0"]}}}
+def test_thep_thuong_hai_nguon_sina(monkeypatch):
+    tra = [{"d": "2009-12-31", "o": "1", "c": "9"}, {"d": "2026-12-24", "o": "3300.000", "c": "3312.000"}]
 
     class R:
-        def __init__(self, u):
-            self.u = u
-
         def json(self):
-            return next(v for k, v in tra.items() if k in self.u)
-    monkeypatch.setattr(V, "_get", lambda u, **k: R(u))
-    for ng in next(x[4] for x in V.HANG_HOA if x[0] == "hrc_tq"):
-        assert V._lay(ng).to_dict() == {pd.Timestamp("2026-12-24"): 3312.0} and V.ten_nguon(ng).split()[0] in ("Sina", "Eastmoney")
-    tra["eastmoney"] = {"data": None}                                                  # mã sai / nguồn rỗng → chuỗi rỗng, không vỡ
-    assert not len(V._lay("em:113.hcm"))
+            return tra
+    monkeypatch.setattr(V, "_get", lambda u, **k: R())
+    assert V._lay("sina:HC0").to_dict() == {pd.Timestamp("2026-12-24"): 3312.0} and V.ten_nguon("sina:HC0") == "Sina HC0"
+    tra = None                                                                         # nguồn rỗng → chuỗi rỗng, không vỡ
+    assert not len(V._lay("sina:HC0"))
 
 
 def test_hang_hoa_bang_the_va_chuoi():

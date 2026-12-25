@@ -13,7 +13,7 @@ Nguồn (mỗi chuỗi có dự phòng; lỗi hết → đệm cache_du_lieu/vi_
                           CPI so cùng kỳ (BLS chính thức + TradingView ECONOMICS:USIRYY cho lịch sử), VIX (TradingView → Yahoo)
   Kinh tế VN              TradingView ECONOMICS (gốc TCTK / NHNN): GDP, SXCN, bán lẻ, lạm phát lõi, xuất khẩu, cán cân TM, FDI,
                           dự trữ ngoại hối
-  Hàng hoá                HANG_HOA: Yahoo hợp đồng tương lai gần nhất / TradingView / Sina, Eastmoney (thép Thượng Hải) – mỗi loại có dự phòng thì SO CHÉO 2 nguồn
+  Hàng hoá                HANG_HOA: Yahoo hợp đồng tương lai gần nhất / TradingView / Sina (thép Thượng Hải) – mỗi loại có dự phòng thì SO CHÉO 2 nguồn
                           (in log). Dò nguồn 25/11/2026: thi_truong/vi_mo_nguon. Ngày nến TradingView: lai_suat.TV_BU_GIO (đã sửa
                           lệch 1 ngày).
 Giá trực tiếp trên trang: thử nguồn cho phép trình duyệt gọi thẳng (CORS) → ghi vào "song"; không có thì dùng số lúc dựng.
@@ -67,8 +67,8 @@ HANG_HOA = [
     ("heo", "ns", "Heo nạc (Mỹ)", "US cent/lb", ["yf:HE=F"], "DBC, BAF"),
     ("ure", "ns", "Urê (vịnh Mỹ)", "USD/tấn ngắn", ["tv:CBOT:UFV1!"], "phân bón: DPM, DCM"),
     # dò 26/11/2026 (vi_mo_nguon vòng 12): TradingView có sàn Trịnh Châu (ZCE) + BDI; không có Thượng Hải / Đại Liên
-    # → thép lấy thẳng Sina (HC0) + Eastmoney (hcm): hợp đồng chính HRC sàn Thượng Hải, nối liên tục, từ 03/2014
-    ("hrc_tq", "tq", "Thép cuộn HRC (Thượng Hải)", "CNY/tấn", ["sina:HC0", "em:113.hcm"],
+    # → thép lấy Sina HC0 (hợp đồng chính, nối liên tục, từ 03/2014; khớp 3 giá SMM / SteelOrbis năm 2025). Eastmoney chặn máy chủ nước ngoài
+    ("hrc_tq", "tq", "Thép cuộn HRC (Thượng Hải)", "CNY/tấn", ["sina:HC0"],
      "thép: HPG, HSG, NKG – giá TQ sát hơn giá Mỹ"),
     ("ure_tq", "tq", "Urê (Trịnh Châu)", "CNY/tấn", ["tv:ZCE:UR1!"], "phân bón: DPM, DCM – giá TQ sát hơn giá Mỹ"),
     ("duong_tq", "tq", "Đường trắng (Trịnh Châu)", "CNY/tấn", ["tv:ZCE:SR1!"], "SBT, LSS, QNS"),
@@ -147,19 +147,11 @@ def _sina(ma):
     return pd.Series({pd.Timestamp(x["d"]): float(x["c"]) for x in j or []}, dtype=float)
 
 
-def _em(ma):
-    """Eastmoney, mã "sàn.hợp đồng" (113.hcm = HRC Thượng Hải, hợp đồng chính) → Series giá đóng cửa."""
-    j = _get("https://push2his.eastmoney.com/api/qt/stock/kline/get", params={
-        "secid": ma, "klt": 101, "fqt": 0, "lmt": 5000, "end": 20500101, "fields1": "f1", "fields2": "f51,f53"}).json()
-    d = [x.split(",") for x in (j.get("data") or {}).get("klines") or []]
-    return pd.Series({pd.Timestamp(a): float(b) for a, b in d}, dtype=float)
-
-
 def _lay(nguon, tu="2010-01-01"):
-    """ "tv:MÃ" | "yf:MÃ" | "sina:MÃ" | "em:MÃ" → Series giá đóng cửa theo ngày."""
+    """ "tv:MÃ" | "yf:MÃ" | "sina:MÃ" → Series giá đóng cửa theo ngày."""
     loai, ma = nguon.split(":", 1)
-    if loai in ("sina", "em"):
-        s = (_sina if loai == "sina" else _em)(ma)
+    if loai == "sina":
+        s = _sina(ma)
         s.index = pd.DatetimeIndex(s.index)                          # rỗng → vẫn so ngày được
         return s[s.index >= pd.Timestamp(tu)]
     if loai == "tv":
@@ -171,7 +163,7 @@ def _lay(nguon, tu="2010-01-01"):
     return df["close"]
 
 
-TEN_NGUON = {"tv": "TradingView", "yf": "Yahoo", "sina": "Sina", "em": "Eastmoney"}
+TEN_NGUON = {"tv": "TradingView", "yf": "Yahoo", "sina": "Sina"}
 
 
 def ten_nguon(nguon):
