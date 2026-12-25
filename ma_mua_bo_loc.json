@@ -1,7 +1,7 @@
 {
- "ngay_quet": "2026-12-24",
- "luc": "2026-12-24 15:03",
- "phien": "2026-12-24",
+ "ngay_quet": "2026-12-25",
+ "luc": "2026-12-25 15:04",
+ "phien": "2026-12-25",
  "chien_luoc": [
   "quy_b",
   "xu_huong"
@@ -16,18 +16,12 @@
   "IDC": [
    "quy_b"
   ],
-  "SAB": [
-   "quy_b"
-  ],
   "SHB": [
    "quy_b"
   ],
   "VJC": [
    "quy_b",
    "xu_huong"
-  ],
-  "VPI": [
-   "quy_b"
   ]
  },
  "loi": {}
