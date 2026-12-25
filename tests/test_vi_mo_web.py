@@ -111,6 +111,18 @@ def test_kiem_song_chi_nhan_nguon_cho_phep_cors():
     assert V.kiem_song(lambda url, **k: R({}, {})) is None
 
 
+def test_thep_thuong_hai_nguon_sina(monkeypatch):
+    tra = [{"d": "2009-12-31", "o": "1", "c": "9"}, {"d": "2026-12-24", "o": "3300.000", "c": "3312.000"}]
+
+    class R:
+        def json(self):
+            return tra
+    monkeypatch.setattr(V, "_get", lambda u, **k: R())
+    assert V._lay("sina:HC0").to_dict() == {pd.Timestamp("2026-12-24"): 3312.0} and V.ten_nguon("sina:HC0") == "Sina HC0"
+    tra = None                                                                         # nguồn rỗng → chuỗi rỗng, không vỡ
+    assert not len(V._lay("sina:HC0"))
+
+
 def test_hang_hoa_bang_the_va_chuoi():
     S, N, P = _mau()
     cuoi = S["hh_bac"].index[-1] + pd.Timedelta(days=2)                               # "hôm nay" = 2 ngày sau giá cuối

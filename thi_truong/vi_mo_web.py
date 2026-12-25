@@ -13,7 +13,7 @@ Nguồn (mỗi chuỗi có dự phòng; lỗi hết → đệm cache_du_lieu/vi_
                           CPI so cùng kỳ (BLS chính thức + TradingView ECONOMICS:USIRYY cho lịch sử), VIX (TradingView → Yahoo)
   Kinh tế VN              TradingView ECONOMICS (gốc TCTK / NHNN): GDP, SXCN, bán lẻ, lạm phát lõi, xuất khẩu, cán cân TM, FDI,
                           dự trữ ngoại hối
-  Hàng hoá (22 loại)      HANG_HOA: Yahoo hợp đồng tương lai gần nhất / TradingView – mỗi loại có dự phòng thì SO CHÉO 2 nguồn
+  Hàng hoá                HANG_HOA: Yahoo hợp đồng tương lai gần nhất / TradingView / Sina (thép Thượng Hải) – mỗi loại có dự phòng thì SO CHÉO 2 nguồn
                           (in log). Dò nguồn 25/11/2026: thi_truong/vi_mo_nguon. Ngày nến TradingView: lai_suat.TV_BU_GIO (đã sửa
                           lệch 1 ngày).
 Giá trực tiếp trên trang: thử nguồn cho phép trình duyệt gọi thẳng (CORS) → ghi vào "song"; không có thì dùng số lúc dựng.
@@ -37,9 +37,9 @@ SONG = [("https://api.gold-api.com/price/XAU", "gold_api"),
         ("https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD", "swissquote")]
 NHOM = {"vang": "Vàng", "hh": "Bạc · dầu", "ls_vn": "Lãi suất Việt Nam", "vn": "Kinh tế Việt Nam", "my": "Mỹ",
         "ty_gia": "Tỷ giá"}
-NHOM_HH = {"kl": "Kim loại", "nl": "Năng lượng", "ns": "Nông sản · phân bón", "tq": "Trung Quốc (sàn Trịnh Châu)",
+NHOM_HH = {"kl": "Kim loại", "nl": "Năng lượng", "ns": "Nông sản · phân bón", "tq": "Trung Quốc",
            "vt": "Cước tàu biển"}
-# Hàng hoá: (khoá, nhóm, tên, đơn vị, nguồn theo thứ tự ưu tiên – "tv:MÃ" TradingView / "yf:MÃ" Yahoo, ngành / mã VN liên quan).
+# Hàng hoá: (khoá, nhóm, tên, đơn vị, nguồn theo thứ tự ưu tiên – tiền tố xem TEN_NGUON, ngành / mã VN liên quan).
 # Kim loại quý: giá giao ngay (như XAU); còn lại hợp đồng tương lai gần nhất (nối liên tục – có bước nhảy nhỏ khi đổi kỳ hạn).
 # Dò 25/11/2026 (vi_mo_nguon): bỏ LBMA (403), Stooq (trả HTML), Yahoo RC=F (rỗng), MTF=F (than Rotterdam, ngừng 12/2025).
 HANG_HOA = [
@@ -48,7 +48,7 @@ HANG_HOA = [
     ("dong", "kl", "Đồng (COMEX)", "USD/lb", ["yf:HG=F", "tv:COMEX:HG1!"], "dây cáp điện"),
     ("nhom", "kl", "Nhôm", "USD/tấn", ["tv:CAPITALCOM:ALUMINUM"], "nhôm định hình"),
     ("quang_sat", "kl", "Quặng sắt 62 % (SGX)", "USD/tấn", ["tv:SGX:FEF1!", "yf:TIO=F"], "thép: HPG, HSG, NKG"),
-    ("hrc", "kl", "Thép cuộn HRC (Mỹ)", "USD/tấn ngắn", ["tv:COMEX:HRC1!", "yf:HRC=F"], "thép: HPG, HSG, NKG"),
+    ("hrc", "kl", "Thép cuộn HRC (Mỹ)", "USD/tấn ngắn", ["tv:COMEX:HRC1!", "yf:HRC=F"], ""),
     ("brent", "nl", "Dầu Brent", "USD/thùng", ["yf:BZ=F", "tv:TVC:UKOIL"], "dầu khí: GAS, PLX, PVS, PVD, BSR"),
     ("wti", "nl", "Dầu WTI", "USD/thùng", ["yf:CL=F", "tv:TVC:USOIL"], ""),
     ("khi", "nl", "Khí tự nhiên (Henry Hub)", "USD/MMBtu", ["yf:NG=F", "tv:NYMEX:NG1!"], "GAS"),
@@ -67,6 +67,9 @@ HANG_HOA = [
     ("heo", "ns", "Heo nạc (Mỹ)", "US cent/lb", ["yf:HE=F"], "DBC, BAF"),
     ("ure", "ns", "Urê (vịnh Mỹ)", "USD/tấn ngắn", ["tv:CBOT:UFV1!"], "phân bón: DPM, DCM"),
     # dò 26/11/2026 (vi_mo_nguon vòng 12): TradingView có sàn Trịnh Châu (ZCE) + BDI; không có Thượng Hải / Đại Liên
+    # → thép lấy Sina HC0 (hợp đồng chính, nối liên tục, từ 03/2014; khớp 3 giá SMM / SteelOrbis năm 2025). Eastmoney chặn máy chủ nước ngoài
+    ("hrc_tq", "tq", "Thép cuộn HRC (Thượng Hải)", "CNY/tấn", ["sina:HC0"],
+     "thép: HPG, HSG, NKG – giá TQ sát hơn giá Mỹ"),
     ("ure_tq", "tq", "Urê (Trịnh Châu)", "CNY/tấn", ["tv:ZCE:UR1!"], "phân bón: DPM, DCM – giá TQ sát hơn giá Mỹ"),
     ("duong_tq", "tq", "Đường trắng (Trịnh Châu)", "CNY/tấn", ["tv:ZCE:SR1!"], "SBT, LSS, QNS"),
     ("bong_tq", "tq", "Bông (Trịnh Châu)", "CNY/tấn", ["tv:ZCE:CF1!"], "dệt may: TCM, STK, MSH"),
@@ -137,9 +140,20 @@ def _tv(sym, khung="1D", n=5000, giu_gio=False):
     return df.rename(columns={"o": "open", "h": "high", "l": "low", "c": "close"})[["open", "high", "low", "close"]]
 
 
+def _sina(ma):
+    """Hợp đồng chính nối liên tục trên sàn Trung Quốc (HC0 = thép cuộn cán nóng) → Series giá đóng cửa."""
+    j = _get(f"https://stock2.finance.sina.com.cn/futures/api/json.php/InnerFuturesNewService.getDailyKLine?symbol={ma}",
+             headers={"Referer": "https://finance.sina.com.cn/"}).json()
+    return pd.Series({pd.Timestamp(x["d"]): float(x["c"]) for x in j or []}, dtype=float)
+
+
 def _lay(nguon, tu="2010-01-01"):
-    """ "tv:MÃ" | "yf:MÃ" → Series giá đóng cửa theo ngày."""
+    """ "tv:MÃ" | "yf:MÃ" | "sina:MÃ" → Series giá đóng cửa theo ngày."""
     loai, ma = nguon.split(":", 1)
+    if loai == "sina":
+        s = _sina(ma)
+        s.index = pd.DatetimeIndex(s.index)                          # rỗng → vẫn so ngày được
+        return s[s.index >= pd.Timestamp(tu)]
     if loai == "tv":
         s = _tv(ma)["close"]
         return s[s.index >= pd.Timestamp(tu)]
@@ -149,9 +163,12 @@ def _lay(nguon, tu="2010-01-01"):
     return df["close"]
 
 
+TEN_NGUON = {"tv": "TradingView", "yf": "Yahoo", "sina": "Sina"}
+
+
 def ten_nguon(nguon):
     loai, ma = nguon.split(":", 1)
-    return ("TradingView " if loai == "tv" else "Yahoo ") + ma
+    return f"{TEN_NGUON[loai]} {ma}"
 
 
 def so_cheo(a, b, nam=3):
