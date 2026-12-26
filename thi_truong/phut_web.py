@@ -8,6 +8,8 @@ dài dần (giữ tối đa GIU_NGAY), 1' giữ ~3 tháng.
   • File phut/<1|5>/<MÃ>.json gọn: {"t0": giây UTC nến đầu, "dt": [phút cách nến trước], "c": [giá ×100, chênh nến trước],
     "o" / "h" / "l": [giá đóng ×100 − giá ×100], "v": [KL]} ; phut/ds.json {"cap_nhat", "1": [mã], "5": [mã]}.
   python -m thi_truong.phut_web --ra docs/ma/du_lieu [--so_ma 0] [--them HPG,FPT]
+  • --chi_tai / --chi_va (lượt sáng, 12/2026): tải nến CHẠY NỀN song song với xoay vòng Vietcap (tra_cuu_dn ghi gia/ cùng lúc)
+    rồi vá nến ngày SAU khi xoay vòng xong – --chi_tai bỏ phần vá, --chi_va chỉ vá theo phut/ds.json đã có (không tải).
   • --trong_phien (Bảng thị trường, mỗi lần chạy trong giờ giao dịch): chỉ nối nến mới cho SO_MA_PHIEN mã thanh khoản cao nhất
     + mã đang giữ (--them_file) + mã bot đang khuyến nghị / bộ lọc (--tin_hieu), không xoá file mã khác, ds.json cộng dồn.
 """
@@ -193,6 +195,22 @@ def va_gia_ngay(thu_muc, ma, han, phien=(), bang=None):
     return len(them)
 
 
+def va_ngay(thu_muc, ds_5, duong_bang=None):
+    """Vá nến ngày còn thiếu cho các mã có nến 5' (ds_5) – xem va_gia_ngay. In 1 dòng tổng kết."""
+    bay = datetime.now(VN)                                 # từ 15:00 phiên hôm nay đã đóng (ATC 14:45) → gộp cả hôm nay
+    han = (bay + timedelta(days=1 if bay.hour >= 15 else 0)).strftime("%Y-%m-%d")
+    dem = {}
+    for m in ds_5:
+        for d in ngay_5p(thu_muc, m):
+            dem[d] = dem.get(d, 0) + 1
+    phien = {d for d, k in dem.items() if k >= 50}                # ngày ≥ 50 mã có nến = phiên giao dịch (bỏ ngày lễ)
+    bang = doc_bang(duong_bang) if duong_bang else None
+    so = [va_gia_ngay(thu_muc, m, han, phien, bang) for m in ds_5]
+    print(f"Vá nến ngày từ nến 5': {sum(1 for x in so if x)} mã · {sum(so)} phiên"
+          + (f" · khối ngoại / GTGD phiên {bang[0]} từ Bảng thị trường ({len(bang[1])} mã)" if bang else " · không có bảng chốt phiên"))
+    return so
+
+
 def ma_them(them="", them_file=None, tin_hieu=None, bo_loc=None):
     """Mã thêm: chuỗi "A,B" + file một dòng "A,B" (mã đang giữ) + du_lieu.json Bảng thị trường (tin_hieu.ma) + ma_mua_bo_loc.json."""
     from . import ma_them as _them
@@ -228,7 +246,17 @@ def main(argv=None):
     ap.add_argument("--trong_phien", action="store_true")
     ap.add_argument("--luong", type=int, default=8)
     ap.add_argument("--bang", default=None, help="du_lieu.json Bảng thị trường chốt phiên – khối ngoại ròng / GTGD cho nến vá")
+    ap.add_argument("--chi_tai", action="store_true", help="chỉ tải nến phút, không vá gia/ (chạy nền cùng tra_cuu_dn)")
+    ap.add_argument("--chi_va", action="store_true", help="chỉ vá nến ngày gia/ từ nến 5' đã tải (phut/ds.json), không tải")
     a = ap.parse_args(argv)
+    if a.chi_va:
+        try:
+            co = json.load(open(os.path.join(a.ra, "phut", "ds.json"), encoding="utf-8"))
+        except (OSError, ValueError):
+            print("Vá nến ngày: chưa có phut/ds.json – bỏ qua")
+            return 0
+        va_ngay(a.ra, co.get("5") or [], a.bang)
+        return 0
     so_ma = a.so_ma if a.so_ma is not None else SO_MA_PHIEN if a.trong_phien else SO_MA
     ds = ma_thanh_khoan(a.ra, so_ma, ma_them(a.them, a.them_file, a.tin_hieu, a.bo_loc))
     bay_gio = int(time.time())
@@ -238,18 +266,8 @@ def main(argv=None):
             so = list(ex.map(lambda m: cap_nhat(a.ra, m, res, bay_gio), ds))
         co[res] = sorted(m for m, n in zip(ds, so) if n)
         print(f"Nến {res}': {len(co[res])}/{len(ds)} mã")
-    if not a.trong_phien:                                  # lịch sử ngày còn thiếu phiên (mã chưa tới lượt xoay vòng) → vá từ nến 5'
-        bay = datetime.now(VN)                             # từ 15:00 phiên hôm nay đã đóng (ATC 14:45) → gộp cả hôm nay
-        han = (bay + timedelta(days=1 if bay.hour >= 15 else 0)).strftime("%Y-%m-%d")
-        dem = {}
-        for m in co["5"]:
-            for d in ngay_5p(a.ra, m):
-                dem[d] = dem.get(d, 0) + 1
-        phien = {d for d, k in dem.items() if k >= 50}            # ngày ≥ 50 mã có nến = phiên giao dịch (bỏ ngày lễ)
-        bang = doc_bang(a.bang) if a.bang else None
-        so = [va_gia_ngay(a.ra, m, han, phien, bang) for m in co["5"]]
-        print(f"Vá nến ngày từ nến 5': {sum(1 for x in so if x)} mã · {sum(so)} phiên"
-              + (f" · khối ngoại / GTGD phiên {bang[0]} từ Bảng thị trường ({len(bang[1])} mã)" if bang else " · không có bảng chốt phiên"))
+    if not a.trong_phien and not a.chi_tai:                # lịch sử ngày còn thiếu phiên (mã chưa tới lượt xoay vòng) → vá từ nến 5'
+        va_ngay(a.ra, co["5"], a.bang)
     if a.trong_phien:                                      # trong phiên: giữ file / danh sách mã khác (dựng hằng ngày)
         try:
             cu = json.load(open(os.path.join(a.ra, "phut", "ds.json"), encoding="utf-8"))
