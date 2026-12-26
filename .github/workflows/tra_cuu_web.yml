@@ -148,16 +148,22 @@ jobs:
           path: danh-muc/cache_du_lieu/du_phong_ctck
           key: du-phong-ctck-${{ github.run_id }}
           restore-keys: du-phong-ctck-
-      - name: Dự phóng LNST CTCK 120 ngày + hệ thống + kết hợp ½–½ → du_phong.json
+      # CHẠY NỀN (26/12/2026): dự phóng CTCK (~3') và tải nến 1' / 5' DNSE (~5') không gọi Vietcap IQ – bước xoay vòng Vietcap
+      # (40') nghẽn ở nhịp 2 lượt / giây chứ không phải CPU / mạng → hai việc này chạy SONG SONG với nó thay vì nối sau (lượt
+      # sáng ~52' → ~44'). Vá nến ngày gia/ (cùng ghi gia/ với xoay vòng) để SAU, ở bước Nến; log in ở bước "Chờ việc chạy nền".
+      - name: Chạy nền – dự phóng LNST CTCK 120 ngày → du_phong.json + tải nến 1' / 5' (song song với xoay vòng Vietcap)
         if: env.SAU_PHIEN != 'true'
-        continue-on-error: true
-        timeout-minutes: 25
+        working-directory: .
         env:
           OCR_GIAY: "600"   # OCR (PDF ảnh / bảng dán ảnh) tối đa 10 phút CPU / lượt – phần còn lại OCR lượt sau (chữ lưu đệm)
         run: |
+          N="$RUNNER_TEMP/chay_nen"; mkdir -p "$N"
           ra="$GITHUB_WORKSPACE/docs/ma/du_lieu/du_phong.json"
-          python -m ptcp.du_phong_ctck --web "$ra.moi" && mv "$ra.moi" "$ra" \
-            || echo "::warning::Dự phóng CTCK lỗi – trang giữ du_phong.json lần trước"
+          ( set +e; cd danh-muc && timeout 25m python -m ptcp.du_phong_ctck --web "$ra.moi" && mv "$ra.moi" "$ra"
+            echo $? > "$N/ctck.xong" ) < /dev/null > "$N/ctck.log" 2>&1 &
+          ( set +e; timeout 30m python -m thi_truong.phut_web --ra docs/ma/du_lieu --chi_tai
+            echo $? > "$N/nen.xong" ) < /dev/null > "$N/nen.log" 2>&1 &
+          echo "Đã chạy nền: dự phóng CTCK (≤ 25'), nến 1' / 5' (≤ 30')"
 
       - name: Dữ liệu doanh nghiệp & giá (Vietcap IQ / CafeF / Simplize – xoay vòng)
         if: env.SAU_PHIEN != 'true'
@@ -168,6 +174,18 @@ jobs:
           LAM_MOI: ${{ inputs.lam_moi && '--lam_moi' || '' }}
         run: python -m thi_truong.tra_cuu_dn --ra docs/ma/du_lieu --phut "$PHUT" --luong 8 $LAM_MOI ${MA:+--ma "$MA"}
 
+      - name: Chờ việc chạy nền (dự phóng CTCK, nến 1' / 5') + log
+        if: env.SAU_PHIEN != 'true'
+        working-directory: .
+        timeout-minutes: 32
+        run: |
+          N="$RUNNER_TEMP/chay_nen"
+          for i in $(seq 1 1900); do [ -f "$N/ctck.xong" ] && [ -f "$N/nen.xong" ] && break; sleep 1; done
+          echo "── Dự phóng CTCK"; cat "$N/ctck.log" 2>/dev/null || true
+          [ "$(cat "$N/ctck.xong" 2>/dev/null)" = 0 ] || echo "::warning::Dự phóng CTCK lỗi / quá giờ – trang giữ du_phong.json lần trước"
+          echo "── Nến 1' / 5'"; cat "$N/nen.log" 2>/dev/null || true
+          [ "$(cat "$N/nen.xong" 2>/dev/null)" = 0 ] || echo "::warning::Nến phút lỗi / quá giờ – trang giữ dữ liệu cũ"
+
       - name: Nến 1' / 5' (DNSE, ~3 tháng, MỌI mã + thi_truong/ma_them.txt) → phut/ – khung phút trang Biểu đồ
         working-directory: .
         timeout-minutes: 30
@@ -175,7 +193,9 @@ jobs:
           # Bảng thị trường CHỐT PHIÊN (15:10 – đang trên trang): khối ngoại ròng + GTGD đúng cho nến ngày vá (lượt 15:45)
           B="$RUNNER_TEMP/bang.json"
           curl -sf --max-time 60 "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/thi_truong/du_lieu.json" -o "$B" || rm -f "$B"
-          python -m thi_truong.phut_web --ra docs/ma/du_lieu --bang "$B" || echo "::warning::Nến phút lỗi – trang giữ dữ liệu cũ"
+          # lượt sáng: nến đã tải ở bước chạy nền → chỉ vá nến ngày gia/ (sau xoay vòng); lượt sau phiên: tải + vá như cũ
+          if [ "$SAU_PHIEN" = true ]; then CHE=""; else CHE="--chi_va"; fi
+          python -m thi_truong.phut_web --ra docs/ma/du_lieu --bang "$B" $CHE || echo "::warning::Nến phút lỗi – trang giữ dữ liệu cũ"
 
       - name: CANSLIM (C·A từ BCTC, N·S·L từ giá mọi mã, M VN-Index) → ds.json
         working-directory: .

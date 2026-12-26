@@ -134,3 +134,24 @@ def test_doc_bang_chi_nhan_bang_chot_phien(tmp_path):
     assert P.doc_bang(str(f)) == ("2026-11-27", {"VIC": {"nn": -6.1, "gt": 360.9, "co_gd": 1}})
     f.write_text(json.dumps({"phien": "2026-11-27", "dang_gd": True, "loc": {"cot": ["ma"], "dong": []}}))
     assert P.doc_bang(str(f)) is None and P.doc_bang(str(tmp_path / "khong.json")) is None
+
+
+def test_chi_tai_roi_chi_va_cho_luot_sang(tmp_path, monkeypatch):
+    """Lượt sáng: --chi_tai (chạy nền cùng xoay vòng Vietcap) không đụng gia/; --chi_va sau đó vá theo phut/ds.json, không tải."""
+    (tmp_path / "gia").mkdir()
+    (tmp_path / "phut").mkdir()
+    for m in ("AAA", "BBB"):
+        (tmp_path / "gia" / f"{m}.json").write_text(json.dumps({"c": [1] * 30, "gt": [5] * 30}))
+    tai, va = [], []
+    monkeypatch.setattr(P, "cap_nhat", lambda thu_muc, ma, res, bay_gio: tai.append((ma, res)) or 3)
+    monkeypatch.setattr(P, "va_ngay", lambda thu_muc, ds_5, bang=None: va.append(list(ds_5)))
+    monkeypatch.setattr("thi_truong.ma_them", lambda: [])
+    assert P.main(["--ra", str(tmp_path), "--chi_tai"]) == 0
+    assert len(tai) == 4 and va == []                                            # tải 1' + 5' của 2 mã, không vá
+    assert json.loads((tmp_path / "phut" / "ds.json").read_text())["5"] == ["AAA", "BBB"]
+    tai.clear()
+    assert P.main(["--ra", str(tmp_path), "--chi_va"]) == 0
+    assert tai == [] and va == [["AAA", "BBB"]]                                   # chỉ vá, đúng danh sách đã tải
+    assert P.main(["--ra", str(tmp_path / "chua_co"), "--chi_va"]) == 0           # chưa có ds.json: bỏ qua
+    tai.clear(); va.clear()
+    assert P.main(["--ra", str(tmp_path)]) == 0 and len(tai) == 4 and va == [["AAA", "BBB"]]   # lượt sau phiên: tải + vá
