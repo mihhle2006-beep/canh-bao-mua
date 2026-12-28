@@ -1,12 +1,10 @@
 {
  "cat_lo": {
-  "IDC|2026-11-12": 33.29,
-  "VJC|2026-11-10": 130.33,
+  "VJC|2026-11-10": 135.31,
   "BSI|2026-12-14": 25.1,
   "SHB|2026-12-15": 9.8,
   "VPI|2026-12-21": 58.1,
-  "HAG|2026-12-22": 13.29,
-  "HUT|2026-12-23": 11.83
+  "HAG|2026-12-22": 13.29
  },
  "da_bao_dong": [
   "CHIEN_LUOC|ANV|2026-10-07",
@@ -75,11 +73,15 @@
   "CHIEN_LUOC|HSG|2026-12-14",
   "CHIEN_LUOC|HUT|2026-11-09",
   "CHIEN_LUOC|HUT|2026-11-12",
+  "CHIEN_LUOC|HUT|2026-12-22",
+  "CHIEN_LUOC|HUT|2026-12-23",
   "CHIEN_LUOC|HVN|2026-12-02",
   "CHIEN_LUOC|HVN|2026-12-15",
   "CHIEN_LUOC|HVN|2026-12-18",
   "CHIEN_LUOC|IDC|2026-10-22",
   "CHIEN_LUOC|IDC|2026-10-23",
+  "CHIEN_LUOC|IDC|2026-11-11",
+  "CHIEN_LUOC|IDC|2026-11-12",
   "CHIEN_LUOC|KBC|2026-11-04",
   "CHIEN_LUOC|KBC|2026-11-05",
   "CHIEN_LUOC|KBC|2026-12-11",
@@ -123,6 +125,7 @@
   "CHIEN_LUOC|REE|2026-10-23",
   "CHIEN_LUOC|REE|2026-12-16",
   "CHIEN_LUOC|REE|2026-12-17",
+  "CHIEN_LUOC|SAB|2026-12-23",
   "CHIEN_LUOC|SBT|2026-10-07",
   "CHIEN_LUOC|SBT|2026-10-08",
   "CHIEN_LUOC|SSI|2026-10-20",
@@ -164,17 +167,20 @@
   "CHIEN_LUOC|VSC|2026-12-21"
  ],
  "bang": {
-  "luc": "2026-12-25 15:20",
+  "luc": "2026-12-28 15:20",
   "dang_mo": [
-   "🔴 SAB 43.90 | BÁN đầu phiên tới – chạm cắt lỗ 43.90 · Đã vào lệnh: 24/12 giá vốn 45.45 · hiện lỗ -3.4% (-1.0R)",
-   "🟢 VJC 139.80 | GIỮ · Cắt lỗ 130.93 · Đã vào lệnh: 10/11 giá vốn 134.50 · hiện lãi +3.9% (+0.8R) · báo MUA lại 14/12",
-   "🟢 VPI 61.80 | GIỮ · Cắt lỗ 58.10 · Đã vào lệnh: 21/12 giá vốn 60.10 · hiện lãi +2.8% (+0.8R)",
-   "🟢 BSI 27.20 | GIỮ · Cắt lỗ 25.10 · Đã vào lệnh: 14/12 giá vốn 26.65 · hiện lãi +2.1% (+0.2R)",
-   "🟢 SHB 10.20 | GIỮ · Cắt lỗ 9.80 · Đã vào lệnh: 15/12 giá vốn 10.15 · hiện lãi +0.5% (+0.1R) · báo MUA lại 24/12",
-   "🟢 HAG 13.65 | GIỮ · Cắt lỗ 13.29 · Đã vào lệnh: 22/12 giá vốn 13.80 · hiện lỗ -1.1% (-0.3R)",
-   "🟢 HUT 12.20 | GIỮ · Cắt lỗ 11.83 · Đã vào lệnh: 23/12 giá vốn 12.40 · hiện lỗ -1.6% (-0.4R)",
-   "🟢 IDC 34.00 | GIỮ · Cắt lỗ 33.29 · Đã vào lệnh: 12/11 giá vốn 35.80 · hiện lỗ -5.0% (-0.7R)"
+   "⬆ VJC 142.20 | GIỮ, DỜI cắt lỗ 130.33 → 135.31 · Đã vào lệnh: 10/11 giá vốn 134.50 · hiện lãi +5.7% (+1.2R) · báo MUA lại 14/12",
+   "🟢 VPI 60.20 | GIỮ · Cắt lỗ 58.10 · Đã vào lệnh: 21/12 giá vốn 60.10 · hiện lãi +0.2% (+0.1R)",
+   "🟢 SHB 10.05 | GIỮ · Cắt lỗ 9.80 · Đã vào lệnh: 15/12 giá vốn 10.15 · hiện lỗ -1.0% (-0.3R) · báo MUA lại 24/12",
+   "🟢 HAG 13.60 | GIỮ · Cắt lỗ 13.29 · Đã vào lệnh: 22/12 giá vốn 13.80 · hiện lỗ -1.4% (-0.4R)",
+   "🟢 BSI 26.00 | GIỮ · Cắt lỗ 25.10 · Đã vào lệnh: 14/12 giá vốn 26.65 · hiện lỗ -2.4% (-0.3R)"
   ],
-  "da_dong": []
+  "da_dong": [
+   "❌ IDC – mua 12/11 giá 35.80, đã bán 33.29 ngày 28/12 (-7.6%)",
+   "❌ IDC – mua 13/11 giá 35.50, đã bán 33.29 ngày 28/12 (-6.8%)",
+   "❌ HUT – mua 23/12 giá 12.40, đã bán 11.73 ngày 28/12 (-6.0%)",
+   "❌ SAB – mua 24/12 giá 45.45, đã bán 43.69 ngày 28/12 (-4.5%)",
+   "❌ HUT – mua 24/12 giá 12.20, đã bán 11.73 ngày 28/12 (-4.5%)"
+  ]
  }
 }

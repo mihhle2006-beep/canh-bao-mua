@@ -173,8 +173,10 @@
   },
   "HAG": {
    "ngay": "2026-12-28",
-   "trang_thai": "CHỜ",
-   "da_bao": []
+   "trang_thai": "MUA",
+   "da_bao": [
+    "MUA"
+   ]
   },
   "REE": {
    "ngay": "2026-12-23",
@@ -203,7 +205,7 @@
   },
   "VJC": {
    "ngay": "2026-12-28",
-   "trang_thai": "CHỜ",
+   "trang_thai": "BỎ",
    "da_bao": []
   },
   "HDC": {
@@ -325,8 +327,10 @@
   },
   "SHB": {
    "ngay": "2026-12-28",
-   "trang_thai": "CHỜ",
-   "da_bao": []
+   "trang_thai": "MUA",
+   "da_bao": [
+    "MUA"
+   ]
   },
   "VPI": {
    "ngay": "2026-12-25",
@@ -347,7 +351,7 @@
     "Mã": "IDC",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
     "Vùng": "33.65–35.00",
-    "Giá": 33.4,
+    "Giá": 33.55,
     "Trạng thái": "BỎ",
     "Lý do": "chạm cắt lỗ 33.29 trong phiên – huỷ lệnh ATC vào trễ",
     "Giờ": "",
@@ -357,29 +361,29 @@
     "Mã": "SHB",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
     "Vùng": "10.05–10.30",
-    "Giá": 10.2,
-    "Trạng thái": "CHỜ",
-    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
-    "Giờ": "",
-    "Giá mua": null
+    "Giá": 10.1,
+    "Trạng thái": "MUA",
+    "Lý do": "vào trễ – lệnh ATC trong vùng",
+    "Giờ": "14:15",
+    "Giá mua": 10.1
    },
    {
     "Mã": "HAG",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
     "Vùng": "13.50–14.00",
     "Giá": 13.55,
-    "Trạng thái": "CHỜ",
-    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
-    "Giờ": "",
-    "Giá mua": null
+    "Trạng thái": "MUA",
+    "Lý do": "vào trễ – lệnh ATC trong vùng",
+    "Giờ": "14:15",
+    "Giá mua": 13.55
    },
    {
     "Mã": "VJC",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
     "Vùng": "135.50–141.00",
-    "Giá": 141.1,
-    "Trạng thái": "CHỜ",
-    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
+    "Giá": 141.3,
+    "Trạng thái": "BỎ",
+    "Lý do": "đóng cửa 141.30 ngoài vùng – không đặt ATC vào trễ",
     "Giờ": "",
     "Giá mua": null
    },
@@ -387,7 +391,7 @@
     "Mã": "HUT",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
     "Vùng": "12.00–12.55",
-    "Giá": 11.65,
+    "Giá": 11.5,
     "Trạng thái": "BỎ",
     "Lý do": "chạm cắt lỗ 11.73 trong phiên – huỷ lệnh ATC vào trễ",
     "Giờ": "",

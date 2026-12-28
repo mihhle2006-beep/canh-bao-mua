@@ -10,16 +10,6 @@
    "dat_gan_nhat": "2026-12-23",
    "loc_gan_nhat": "2026-12-23"
   },
-  "VSC": {
-   "ngay_them": "2026-12-14",
-   "het_han": "2026-12-25",
-   "chien_luoc": [
-    "quy_b"
-   ],
-   "dat_mua": "2026-12-14",
-   "dat_gan_nhat": "2026-12-21",
-   "loc_gan_nhat": "2026-12-21"
-  },
   "HVN": {
    "ngay_them": "2026-12-15",
    "het_han": "2026-12-29",
@@ -39,26 +29,6 @@
    "dat_mua": "2026-12-16",
    "dat_gan_nhat": "2026-12-22",
    "loc_gan_nhat": "2026-12-22"
-  },
-  "VIX": {
-   "ngay_them": "2026-12-16",
-   "het_han": "2026-12-25",
-   "chien_luoc": [
-    "quy_b"
-   ],
-   "dat_mua": "2026-12-16",
-   "dat_gan_nhat": "2026-12-21",
-   "loc_gan_nhat": "2026-12-21"
-  },
-  "VCG": {
-   "ngay_them": "2026-12-17",
-   "het_han": "2026-12-25",
-   "chien_luoc": [
-    "quy_b"
-   ],
-   "dat_mua": "2026-12-17",
-   "dat_gan_nhat": "2026-12-21",
-   "loc_gan_nhat": "2026-12-21"
   },
   "HDG": {
    "ngay_them": "2026-12-18",
@@ -92,13 +62,13 @@
   },
   "HAG": {
    "ngay_them": "2026-12-21",
-   "het_han": "2026-12-31",
+   "het_han": "2027-01-04",
    "chien_luoc": [
     "quy_b"
    ],
    "dat_mua": "2026-12-21",
-   "dat_gan_nhat": "2026-12-25",
-   "loc_gan_nhat": "2026-12-25"
+   "dat_gan_nhat": "2026-12-28",
+   "loc_gan_nhat": "2026-12-28"
   },
   "HUT": {
    "ngay_them": "2026-12-22",
@@ -111,5 +81,5 @@
    "loc_gan_nhat": "2026-12-25"
   }
  },
- "ngay_quet_da_nhan": "2026-12-25 15:04"
+ "ngay_quet_da_nhan": "2026-12-28 15:04"
 }
