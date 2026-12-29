@@ -92,9 +92,11 @@ LICH = [
     # repo kín gia_vang (25/11/2026): lịch GitHub 16:07 tới trễ 7–12 giờ → gọi đúng giờ (token DANH_MUC_TOKEN_GHI phải có
     # repo gia_vang, quyền Actions: Read and write; thiếu → cảnh báo, lượt lịch trễ vẫn chạy và tự ghi đúng ngày)
     ("gia_vang/gia_vang.yml", "7 16 * * 1-6", {}, 240),
-    # repo bang-thi-truong (13/11/2026): vòng bảng thị trường ~30 giây / lượt (bang_rieng/bang.yml) – sáng / chiều
-    ("bang-thi-truong/bang.yml", "50 8 * * 1-5", {}, 150),
-    ("bang-thi-truong/bang.yml", "50 12 * * 1-5", {}, 120),
+    # repo bang-thi-truong (13/11/2026): vòng bảng thị trường ~30 giây / lượt (bang_rieng/bang.yml) – sáng / chiều. 29/12/2026:
+    # gọi 08:35 / 12:35 (trước 08:50 / 12:50) – 22 & 25/12/2026 GitHub xếp hàng job chiều 23–25' mới chạy, bảng trống tới
+    # 13:15; job tới sớm thì chờ tới 09:00 / 13:00 (vong_bang.CUA_SO). Trễ tối đa giữ mốc cuối cũ 11:20 / 14:50.
+    ("bang-thi-truong/bang.yml", "35 8 * * 1-5", {}, 165),
+    ("bang-thi-truong/bang.yml", "35 12 * * 1-5", {}, 135),
 ]
 BO_NEU_DANG_CHAY = {"danh-muc/dnse_dong_bo.yml", "danh-muc/dat_lenh.yml",   # đang chạy / chờ máy Mac → không gọi thêm
                     "bang-thi-truong/bang.yml"}
