@@ -102,10 +102,7 @@ def test_workflow_goi_code_repo_nay_phai_checkout_repo_nay():
     """29/12/2026: kho_bctc.yml gọi `python -m thi_truong.ds_san` nhưng chỉ checkout danh-muc → ModuleNotFoundError, danh sách sàn
     vẫn đứng ngày cũ – chạy thử trên GitHub mới lộ. Job nào chạy gói Python / script của repo này thì phải checkout repo này."""
     import re
-    goc = os.path.dirname(os.path.dirname(THU_MUC))
-    goi = {d for d in os.listdir(goc) if d != "tests" and os.path.isdir(os.path.join(goc, d))
-           and glob.glob(os.path.join(goc, d, "*.py"))}
-    assert {"thi_truong", "bo_loc", "canh_bao", "cong_cu"} <= goi
+    goi = {"thi_truong", "bo_loc", "canh_bao", "cong_cu"}      # ghi rõ, không liệt kê thư mục: Kiem thu chép thêm ptcp của danh-muc vào đây
     sai, dem = [], 0
     for f in sorted(glob.glob(os.path.join(THU_MUC, "*.yml"))):
         for ten, job in (yaml.safe_load(open(f, encoding="utf-8")).get("jobs") or {}).items():
