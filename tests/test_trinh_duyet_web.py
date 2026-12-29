@@ -152,6 +152,11 @@ def test_trang_web_chay_khong_loi_js(tmp_path, monkeypatch):
         kq = json.loads(r.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
         pytest.fail(f"không chạy được trình duyệt: {r.stderr[-1500:]}")
+    lai = [x for x in r.stderr.splitlines() if x.startswith("THỬ LẠI")]
+    if lai:
+        import warnings
+        warnings.warn(f"{len(lai)} trang quá giờ lần đầu, mở lại thì được: {lai}", stacklevel=1)
+    assert len(lai) <= 3, f"quá nhiều trang phải mở lại: {lai}"           # khựng lẻ tẻ thì bỏ qua, chậm hàng loạt là trang có vấn đề
     loi = {f"{x['trang']} [{x['kho']}]": x["loi"] for x in kq if x["loi"]}
     assert not loi, "lỗi khi mở trang trong trình duyệt:\n" + json.dumps(loi, ensure_ascii=False, indent=1)
     assert len(kq) == 2 * len(TRANG)
