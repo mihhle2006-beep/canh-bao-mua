@@ -166,3 +166,25 @@ def test_workflow_goi_code_repo_nay_phai_checkout_repo_nay():
                 if not any("path" not in w and "danh-muc" not in str(w.get("repository", "")) for w in co):
                     sai.append(f"{os.path.basename(f)}:{ten} {sorted(dung)}")
     assert dem >= 6 and not sai, f"gọi code repo này mà không checkout repo này: {sai}"
+
+
+def test_ma_nguon_chay_duoc_ban_python_cua_workflow():
+    """29/12/2026: du_phong.py dùng f-string lồng cùng dấu nháy (chỉ Python ≥ 3.12 hiểu), máy viết code là 3.13, workflow là 3.11 → công cụ
+    sập, trang không đăng được. Biên dịch MỌI tệp .py bằng đúng bản Python của workflow (đang chạy bản đó, hoặc máy có cài sẵn)."""
+    import re
+    import shutil
+    import subprocess
+    import sys
+    goc = os.path.dirname(os.path.dirname(THU_MUC))
+    ban = {m for f in glob.glob(os.path.join(THU_MUC, "*.yml")) for m in re.findall(r'python-version: "([\d.]+)"', open(f, encoding="utf-8").read())}
+    assert ban == {"3.11"}, f"workflow dùng nhiều bản Python: {ban}"
+    may = sys.executable if sys.version_info[:2] == (3, 11) else shutil.which("python3.11")
+    if not may:
+        import pytest
+        pytest.skip("máy này không có Python 3.11 (Kiem thu trên GitHub vẫn kiểm)")
+    ma = ("import sys\nfor f in sys.stdin.read().split('\\n'):\n    try:\n        compile(open(f, encoding='utf-8').read(), f, 'exec')\n"
+          "    except SyntaxError as e:\n        print(f, e.lineno, e.msg)")
+    tep = [f for f in glob.glob(os.path.join(goc, "**", "*.py"), recursive=True)]
+    assert len(tep) > 100
+    r = subprocess.run([may, "-c", ma], input="\n".join(tep), capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0 and not r.stdout, f"không chạy được trên Python 3.11: {r.stdout}{r.stderr[-500:]}"
