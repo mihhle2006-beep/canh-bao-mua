@@ -226,7 +226,15 @@ jobs:
         id: chot
         continue-on-error: true          # lỗi ở đây chỉ chặn đăng trang Tra cứu, bảng thị trường vẫn đẩy
         if: steps.pages.outputs.bat == '1' && github.ref == 'refs/heads/main' && !inputs.chi_bang
-        run: python3 cong_cu/du_phong.py chot ${{ inputs.bo_qua_chot && '--ep' || '' }}
+        run: |
+          python3 cong_cu/du_phong.py chot ${{ inputs.bo_qua_chot && '--ep' || '' }} || echo "::warning::du_phong.py chot không chạy được"
+          if ! grep -q '^du=' "$GITHUB_OUTPUT"; then     # chính công cụ hỏng (29/12/2026: cú pháp Python 3.12) → đếm tệp thô, đừng khoá cả trang
+            dem() { find "docs/ma/du_lieu/$1" -maxdepth 1 -type f -size +0 2>/dev/null | wc -l; }
+            echo "Đếm thô: ma $(dem ma) · gia $(dem gia) · quant $(dem quant)"
+            if [ "$(dem ma)" -ge 1200 ] && [ "$(dem gia)" -ge 1200 ] && [ "$(dem quant)" -ge 650 ] && [ -s docs/ma/du_lieu/ds.json ]; then
+              echo "du=1" >> "$GITHUB_OUTPUT"
+            else echo "du=0" >> "$GITHUB_OUTPUT"; fi
+          fi
 
       - name: Gói trang
         if: steps.pages.outputs.bat == '1' && github.ref == 'refs/heads/main' && !inputs.chi_bang && steps.chot.outputs.du == '1'

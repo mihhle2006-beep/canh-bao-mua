@@ -408,7 +408,7 @@ def tuoi(repo, kho, bay_gio=None, doc=_json_web, goi=None, in_ra=print):
         if sl is not None:
             x = sl.get(f"{k['nen']}.tar.zst")
             g = _tuoi_gio(x["luc"], bay_gio) / 24 if x else 99.0
-            in_ra(f"  bản sao lưu: {'CHƯA CÓ' if not x else f'{g:.1f} ngày, {x['size'] / 1e6:.0f} MB'}")
+            in_ra("  bản sao lưu: " + (f"{g:.1f} ngày, {x['size'] / 1e6:.0f} MB" if x else "CHƯA CÓ"))
             if g > TUAN_NGAY + 2:
                 loi.append(f"{ten}: " + ("chưa có bản sao lưu" if not x else f"bản sao lưu {g:.0f} ngày"))
     return loi
