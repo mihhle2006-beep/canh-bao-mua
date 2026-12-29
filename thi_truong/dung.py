@@ -20,8 +20,7 @@ from . import tinh
 THU_MUC_CACHE = "cache_thi_truong"
 FILE_CB = os.path.join(THU_MUC_CACHE, "chuan_bi.json")
 FILE_RA = os.path.join("docs", "thi_truong", "du_lieu.json")
-TEN_CHI_SO = {"VNINDEX": "VN-Index", "VN30": "VN30", "HNXIndex": "HNX-Index", "HNX30": "HNX30",
-              "HNXUpcomIndex": "UPCoM-Index", "VN30F1M": "VN30F1M"}
+TEN_CHI_SO = {"VNINDEX": "VN-Index", "VN30": "VN30", "HNXUpcomIndex": "UPCoM-Index", "VN30F1M": "VN30F1M"}
 SAN = ("HSX", "HNX", "UPCOM")
 GT_UPCOM_TOI_THIEU = 0.3          # tỷ – mã UPCoM đưa vào lọc nếu GTGD phiên chuẩn bị ≥ mức này (còn lại quá kém thanh khoản)
 GT_DU_THANH_KHOAN = 2.0           # tỷ / phiên TB 20 phiên → "đủ thanh khoản"
@@ -123,7 +122,7 @@ def chuan_bi(ra=FILE_CB, luong=8, in_tien_do=print):
           "ho_so": _hoac_cu("hồ sơ thanh khoản (nến 1' VN-Index)", lambda: tinh.ho_so_thanh_khoan(
               nguon.nen("VNINDEX", "ONE_MINUTE", 6000, timeout=90), so_phien=30), cu.get("ho_so"), in_tien_do),
           "vni_ngay": _hoac_cu("VN-Index ngày", vni_ngay, cu.get("vni_ngay") or [], in_tien_do),
-          "nhom": _hoac_cu("nhóm VN30 / HNX30", lambda: {g: nguon.nhom(g) for g in ("VN30", "HNX30")},
+          "nhom": _hoac_cu("nhóm VN30", lambda: {g: nguon.nhom(g) for g in ("VN30",)},   # HNX30 ngừng 28/12/2026
                            cu.get("nhom") or {}, in_tien_do), "quy": quy}
     _ghi(cb, ra)
     in_tien_do(f"  xong: {ra} ({os.path.getsize(ra) / 1e6:.1f} MB)")
@@ -728,7 +727,9 @@ def chup_du_phong(cb, goc, luc, nen_ma=None, ra=None, lay=None):
     if not goc or not goc.get("chi_so"):
         raise ValueError("dự phòng DNSE: chưa có dữ liệu nền")
     lay = lay or nguon.nen_dnse
-    ma_cs = [x["ma"] for x in goc["chi_so"] if x.get("ma")]
+    goc = {**goc, "chi_so": [x for x in goc["chi_so"]                 # bỏ thẻ chỉ số đã ngừng (HNX-Index, HNX30)
+                             if x.get("ma") in nguon.CHI_SO or x.get("ma") == "VN30F1M"]}
+    ma_cs = [x["ma"] for x in goc["chi_so"]]
     nen = nguon.song_song(lay, ma_cs, 6)
     df, _ = _nen_phien_cuoi(nen.get("VNINDEX"))
     if not len(df):

@@ -60,7 +60,8 @@ def ro_hose_hnx():
 
 
 def _bang_san(ct):
-    """Bảng cách vào tách theo sàn (HOSE / HNX / khác – UPCoM, đã huỷ niêm yết) – để so, không dùng chọn."""
+    """Bảng cách vào tách theo sàn (HOSE / HNX / khác – UPCoM, đã huỷ niêm yết) – để so, không dùng chọn. "HNX" = mã HNX
+    cũ (chuyển sang HOSE 28/12/2026 – quá khứ backtest giao dịch ở HNX ±10%)."""
     try:
         from ptcp.san import doc_san, san_cua
     except ImportError:
@@ -69,7 +70,12 @@ def _bang_san(ct):
     if not len(ct):
         return None
     d = doc_san()
-    san = ct["Mã"].map(lambda m: san_cua(m, d) or "khác")
+    try:
+        from ptcp.san import hnx_cu
+        cu = hnx_cu(d)
+    except ImportError:                                 # ptcp cũ (trước 29/12/2026)
+        cu = set(d.get("HNX") or ())
+    san = ct["Mã"].map(lambda m: "HNX" if m in cu else san_cua(m, d) or "khác")
     out = {}
     for ten in ("HOSE", "HNX", "khác"):
         g = ct[san == ten]

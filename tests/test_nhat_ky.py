@@ -100,4 +100,6 @@ def test_san_cua_ma(monkeypatch):
     from canh_bao import nhat_ky as N
     from ptcp import san
     monkeypatch.setattr(san, "doc_san", lambda: {"HOSE": ["HPG"], "HNX": ["SHS"]})
-    assert (N.san_cua("SHS"), N.san_cua("HPG"), N.san_cua("ZZZ")) == ("HNX", "HOSE", "HOSE")
+    # file sàn cũ ghi SHS ở HNX: từ 28/12/2026 cổ phiếu HNX đã chuyển sang HOSE → sổ ghi HOSE (ptcp mới có hnx_cu)
+    shs = "HOSE" if hasattr(san, "hnx_cu") else "HNX"
+    assert (N.san_cua("SHS"), N.san_cua("HPG"), N.san_cua("ZZZ")) == (shs, "HOSE", "HOSE")

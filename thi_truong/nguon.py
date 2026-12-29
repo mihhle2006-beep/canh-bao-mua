@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 NGUỒN DỮ LIỆU bảng thị trường (dò 05/11/2026 – workflow "Chan doan nguon" --bang_thi_truong):
-  • Vietcap trading: bảng giá theo mã (≤ 400 mã / lần), chỉ số + độ rộng, nến 1' / ngày, nhóm VN30 / HNX30, tác động
+  • Vietcap trading: bảng giá theo mã (≤ 400 mã / lần), chỉ số + độ rộng, nến 1' / ngày, nhóm VN30, tác động
     lên chỉ số (top 10 kéo / đè), khớp theo bước giá có tách MUA / BÁN chủ động, danh sách mã (sàn, mã ngành ICB cấp 2).
   • Vietcap IQ: tên ngành ICB, lịch sử ngày (giá đã điều chỉnh, khối ngoại), tự doanh theo mã.
   • CafeF: khối ngoại & tự doanh cả sàn HOSE theo ngày.
@@ -20,7 +20,8 @@ CAFEF = "https://cafef.vn/du-lieu/Ajax/PageNew/DataHistory/{loai}.ashx?Symbol={m
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 "
                    "Safari/537.36", "Accept": "application/json, text/plain, */*",
      "Referer": "https://trading.vietcap.com.vn/", "Origin": "https://trading.vietcap.com.vn"}
-CHI_SO = ("VNINDEX", "VN30", "HNXIndex", "HNX30", "HNXUpcomIndex")
+CHI_SO = ("VNINDEX", "VN30", "HNXUpcomIndex")
+# 28/12/2026: 299 cổ phiếu HNX chuyển sang HOSE, HNX-Index / HNX30 ngừng tính (giữ giá 23/12) → bỏ khỏi bảng
 _LUONG = threading.local()
 _THE_HE = [0]                                 # tăng → mọi luồng tạo Session mới ở lần gọi sau (lam_moi_phien)
 
@@ -185,9 +186,9 @@ def cafef(loai, ma="VNINDEX", so=25):
 
 
 DNSE = "https://services.entrade.com.vn/chart-api/v2/ohlcs"
-# tên Vietcap → (loại, mã DNSE) – đo 29/12/2026: "HNXIndex" / "HNXUpcomIndex" DNSE trả HTTP 400, phải dùng "HNX" / "UPCOM"
-MA_DNSE = {"VNINDEX": ("index", "VNINDEX"), "VN30": ("index", "VN30"), "HNXIndex": ("index", "HNX"),
-           "HNX30": ("index", "HNX30"), "HNXUpcomIndex": ("index", "UPCOM"), "VN30F1M": ("derivative", "VN30F1M")}
+# tên Vietcap → (loại, mã DNSE) – đo 29/12/2026: "HNXUpcomIndex" DNSE trả HTTP 400, phải dùng "UPCOM"
+MA_DNSE = {"VNINDEX": ("index", "VNINDEX"), "VN30": ("index", "VN30"), "HNXUpcomIndex": ("index", "UPCOM"),
+           "VN30F1M": ("derivative", "VN30F1M")}
 
 
 def nen_dnse(ma, so_ngay=7, timeout=10, so_lan=2):

@@ -103,7 +103,8 @@ def _nen(ngay_gia):
 DNSE = {
     "VNINDEX": _nen([("2026-11-13 14:45", 1000.0), ("2026-11-16 09:15", 1005.0), ("2026-11-16 09:16", 1010.0)]),
     "VN30": _nen([("2026-11-13 14:45", 1100.0), ("2026-11-16 09:15", 1101.0), ("2026-11-16 09:16", 1111.0)]),
-    "HNXIndex": _nen([("2026-11-13 14:45", 245.72)]),                                      # HNX chưa giao dịch lại
+    "HNXUpcomIndex": _nen([("2026-11-13 14:45", 245.72)]),                                 # UPCoM chưa có nến hôm nay
+    "HNXIndex": _nen([("2026-11-16 09:16", 250.0)]),                                       # ngừng tính 28/12/2026
     "VN30F1M": _nen([("2026-11-13 14:45", 1098.0), ("2026-11-16 09:16", 1115.5)]),
 }
 COT = ["ma", "san", "nganh", "gia", "pt", "gt", "kl_x", "mcd", "nn", "nn5", "nn20", "chuoi", "tc", "tran", "san_gia", "cao",
@@ -123,7 +124,9 @@ def _goc(phien):
                         "tang": 200, "giam": 100, "dung": 50, "tran": 5, "san": 1, "t": [15], "c": [1003.0]},
                        {"ma": "VN30", "ten": "VN30", "gia": 1100.0, "tc": 1100.0, "td": 0, "pt": 0, "gt": 2000.0, "tang": 10,
                         "giam": 10, "dung": 10, "tran": 0, "san": 0, "t": [], "c": []},
-                       {"ma": "HNXIndex", "ten": "HNX-Index", "gia": 0.0, "tc": 245.72, "td": 0, "pt": 0, "gt": 0, "tang": 0,
+                       {"ma": "HNXUpcomIndex", "ten": "UPCoM-Index", "gia": 0.0, "tc": 245.72, "td": 0, "pt": 0, "gt": 0,
+                        "tang": 0, "giam": 0, "dung": 0, "tran": 0, "san": 0, "t": [], "c": []},
+                       {"ma": "HNXIndex", "ten": "HNX-Index", "gia": 250.0, "tc": 250.0, "td": 0, "pt": 0, "gt": 0, "tang": 0,
                         "giam": 0, "dung": 0, "tran": 0, "san": 0, "t": [], "c": []},
                        {"ma": "VN30F1M", "ten": "VN30F1M", "gia": 1100.0, "tc": 1098.0, "td": 2.0, "pt": 0.18, "basis": 0.0,
                         "t": [], "c": []}],
@@ -149,7 +152,8 @@ CB = {"ls": {"AAA": {"day_du": {"ngay": "2026-11-13", "c": [10000.0 + 10 * i for
 
 
 def test_du_phong_cung_phien(tmp_path, monkeypatch):
-    """Nền là lượt Vietcap cùng phiên: chỉ số / phái sinh theo DNSE (GT, độ rộng giữ), HNX không có nến hôm nay giữ thẻ cũ,
+    """Nền là lượt Vietcap cùng phiên: chỉ số / phái sinh theo DNSE (GT, độ rộng giữ), UPCoM không có nến hôm nay giữ thẻ
+    cũ, thẻ HNX-Index của nền cũ (ngừng tính 28/12/2026) bỏ,
     giá mã có nến DNSE vào bảng lọc + bản đồ nhiệt (tham chiếu, trần / sàn giữ), mã khác giữ nguyên; ghi du_phong."""
     monkeypatch.chdir(tmp_path)
     goc = _goc("2026-11-16")
@@ -160,7 +164,8 @@ def test_du_phong_cung_phien(tmp_path, monkeypatch):
     v = cs["VNINDEX"]
     assert (v["gia"], v["tc"], v["td"], v["pt"]) == (1010.0, 1000.0, 10.0, 1.0)
     assert (v["gt"], v["tang"], v["giam"]) == (5000.0, 200, 100) and v["t"] == [15, 16] and v["c"] == [1005.0, 1010.0]
-    assert cs["HNXIndex"] == goc["chi_so"][2]
+    assert cs["HNXUpcomIndex"] == goc["chi_so"][2] and "HNXIndex" not in cs
+    assert [x["ma"] for x in out["chi_so"]] == ["VNINDEX", "VN30", "HNXUpcomIndex", "VN30F1M"]
     f = cs["VN30F1M"]
     assert (f["gia"], f["tc"], f["basis"]) == (1115.5, 1098.0, 4.5) and "tang" not in f
     i = {k: j for j, k in enumerate(COT)}
@@ -320,3 +325,12 @@ def test_trang_khong_ghi_nguon():
     """Chủ quỹ 29/12/2026: trang không cần ghi đang dùng nguồn nào."""
     h = open("trang_bang/index.html", encoding="utf-8").read()
     assert "du_phong" not in h and "DNSE" not in h
+
+
+def test_bo_chi_so_va_loc_hnx_da_ngung():
+    """28/12/2026: cổ phiếu HNX chuyển hết sang HOSE, HNX-Index / HNX30 ngừng tính → bảng không lấy, trang không lọc."""
+    assert "HNXIndex" not in nguon.CHI_SO and "HNX30" not in nguon.CHI_SO and "HNXUpcomIndex" in nguon.CHI_SO
+    assert set(nguon.MA_DNSE) == set(nguon.CHI_SO) | {"VN30F1M"}
+    h = open("trang_bang/index.html", encoding="utf-8").read()
+    assert 'data-s="HNX"' not in h and 'data-s="HNX30"' not in h and 'data-s="UPCOM"' in h and 'data-s="VN30"' in h
+    assert 'if (ST.san === "HNX" || ST.san === "HNX30") ST.san = "";' in h          # lựa chọn cũ lưu ở trình duyệt
