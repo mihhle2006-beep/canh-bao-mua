@@ -3,6 +3,7 @@
 Chromium với dữ liệu mẫu (mã giả AAA / BBB – tests/mau_web + giá sinh bằng đúng hàm của workflow), khổ máy tính và điện
 thoại → không được có lỗi JavaScript / trang trắng. Test đọc mã nguồn (test_*_web.py) không bắt được lỗi chạy thật.
 Cần Node + Playwright (kiem_thu.yml cài; máy không có → bỏ qua)."""
+import gzip
 import json
 import os
 import shutil
@@ -80,6 +81,25 @@ def _du_lieu_bang(tmp_path, monkeypatch):
     return ra
 
 
+def _quant(ra):
+    """Mục Quant: file nén gzip + từ điển chữ như danh-muc ptcp/quant_web.py xuất (mã AAA; BBB chưa có bản quant)."""
+    ra.mkdir()
+    ky = ["2021A", "2022A", "2023A", "2024A", "2025A", "LTM 9T2026", "2026F", "2027F", "2028F", "2029F", "2030F"]
+    tt = {"gt": 22957.1, "thap": 16469, "cao": 26150.7, "gia": 17800, "kl": "RẺ", "tin": "Vừa: đọc từng cách", "loi": ["CĐKT: cân đối"], "ky": ky,
+          "so": [["Doanh thu thuần", "n1-", [100.5 + i for i in range(11)]], ["LNST công ty mẹ", "n1-", [10, -5, None, *range(12, 20)]],
+                 ["Biên lợi nhuận gộp", "p1-", [.1] * 11], ["ROE", "p1-", [.12, -.05, None, *[.15] * 8]], ["Altman Z''", "", ["An toàn"] * 11]],
+          "nhanh": [["Giá trị so với giá", .2897, "p1+", "ghi chú"], ["Kết luận", "RẺ", "n2", None]],
+          "cach": [["Chiết khấu dòng tiền", 21000, 25000, 30000, 0], ["P/B", 16000, 19000, 21000, .5], ["P/E", None, 24000, None, .5], ["RNAV", None, None, None, 0]],
+          "hoi": [["Lãi có thành tiền không?", "Có <b>.", "Vì sao."]], "dau": [["Lãi không thành tiền", 0, None], ["Beneish M vượt ngưỡng", 1, "Hỏi gì?"]],
+          "kb": [["Năm định giá", "", ["2027F"] * 3], ["P/E mục tiêu (lần)", "x2", [5.01, 10.02, 11.29]]]}
+    sh = [{"t": "KQKD", "w": [9, 60, 12, 12, 80], "r": [[4, "", "~0"], 0, [3, "", "Mã", "Chỉ tiêu", "2025A", "2026F", "Ghi chú"], [2, "", "A. DOANH THU"],
+                                                       [0, ["", "", "n1-", "p1-"], "01", "~1", 100.5, .25, "~2"], [1, "i0", None, "Năm", 2025]]}]
+    d = {"ma": "AAA", "ten": "A", "loai": "dn", "ngay": "2026-11-13", "ngay_gia": "2026-11-12", "tu": "tu_dn_0.json", "tt": tt, "sh": sh}
+    (ra / "AAA.json.gz").write_bytes(gzip.compress(json.dumps(d, ensure_ascii=False).encode()))
+    (ra / "tu_dn_0.json").write_text(json.dumps(["KẾT QUẢ KINH DOANH", "Doanh thu thuần", "Công thức: 01 − 02"], ensure_ascii=False), encoding="utf-8")
+    (ra / "ds.json").write_text(json.dumps({"ngay": "2026-11-13", "ngay_gia": "2026-11-12", "ma": {"AAA": ["dn", 17800]}}), encoding="utf-8")
+
+
 def _site(tmp_path, monkeypatch):
     site = tmp_path / "site"
     shutil.copytree(os.path.join(GOC, "docs", "ma"), site / "ma", ignore=shutil.ignore_patterns("du_lieu"))
@@ -88,6 +108,7 @@ def _site(tmp_path, monkeypatch):
     (dl / "gia").mkdir()
     for ma, g0, s in (("AAA", 25000.0, 1), ("BBB", 60000.0, 2)):
         (dl / "gia" / f"{ma}.json").write_text(json.dumps(_gia(ma, g0, seed=s)), encoding="utf-8")
+    _quant(dl / "quant")
     bang = _du_lieu_bang(tmp_path, monkeypatch)
     (site / "thi_truong").mkdir()
     shutil.copy(bang, site / "thi_truong" / "du_lieu.json")
@@ -113,6 +134,8 @@ TRANG = [
     "ma/index.html#AAA/co-dong|#noi-dung",
     "ma/index.html#AAA/tai-chinh|#noi-dung",
     "ma/index.html#AAA/dinh-gia|#dp-ctck",                     # tab Định giá: khối dự phóng CTCK · hệ thống · kết hợp
+    "ma/index.html#AAA/quant|[data-qs='KQKD']|click:[data-qs='KQKD'];click:.q-bang .q-i;cho:200",   # Quant: tóm tắt → sheet → ghi chú
+    "ma/index.html#BBB/quant|#noi-dung .trong",                 # mã chưa có bản quant
     "ma/index.html#AAA/lich-su|#noi-dung",
     "ma/index.html#bieu-do/AAA||cho:800",                       # biểu đồ toàn màn hình
     "ma/index.html#loc||cho:500",

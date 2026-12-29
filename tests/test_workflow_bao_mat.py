@@ -96,3 +96,25 @@ def test_khong_nuot_loi_lenh_python():
             if nuot and "::warning::" not in d and "::error::" not in d and "loi=" not in d:
                 sai.append(f"{os.path.basename(f)}:{i}")
     assert not sai, f"lệnh python hỏng mà không để lại cảnh báo: {sai}"
+
+
+def test_workflow_goi_code_repo_nay_phai_checkout_repo_nay():
+    """29/12/2026: kho_bctc.yml gọi `python -m thi_truong.ds_san` nhưng chỉ checkout danh-muc → ModuleNotFoundError, danh sách sàn
+    vẫn đứng ngày cũ – chạy thử trên GitHub mới lộ. Job nào chạy gói Python / script của repo này thì phải checkout repo này."""
+    import re
+    goc = os.path.dirname(os.path.dirname(THU_MUC))
+    goi = {d for d in os.listdir(goc) if d != "tests" and os.path.isdir(os.path.join(goc, d))
+           and glob.glob(os.path.join(goc, d, "*.py"))}
+    assert {"thi_truong", "bo_loc", "canh_bao", "cong_cu"} <= goi
+    sai, dem = [], 0
+    for f in sorted(glob.glob(os.path.join(THU_MUC, "*.yml"))):
+        for ten, job in (yaml.safe_load(open(f, encoding="utf-8")).get("jobs") or {}).items():
+            steps = job.get("steps") or []
+            lenh = "\n".join(d for s in steps for d in str(s.get("run") or "").splitlines() if not d.lstrip().startswith("#"))
+            dung = {m for m in re.findall(r"python3? (?:-m )?([a-z_]+)[./]", lenh) if m in goi}
+            if dung:
+                dem += 1
+                co = [s.get("with") or {} for s in steps if "actions/checkout" in str(s.get("uses") or "")]
+                if not any("path" not in w and "danh-muc" not in str(w.get("repository", "")) for w in co):
+                    sai.append(f"{os.path.basename(f)}:{ten} {sorted(dung)}")
+    assert dem >= 6 and not sai, f"gọi code repo này mà không checkout repo này: {sai}"

@@ -45,6 +45,7 @@ LICH = [
     ("loc_quy_b.yml", "7 6 * * 1-5", {}, 180),
     ("tra_cuu_web.yml", "41 6 * * 1-6", {}, 300),
     ("tra_cuu_web.yml", "45 15 * * 1-5", {"sau_phien": "true"}, 120),  # lượt nhẹ sau phiên: ghép nến ngày cho biểu đồ
+    ("quant_web.yml", "3 8 * * 1-6", {}, 600),                              # mục Quant trang Tra cứu – sau dữ liệu tra cứu sáng
     ("canh_bao.yml", "43 6 * * 1-5", {"vong": "sang"}, 240),          # vòng sáng tự gọi vòng chiều → danh mục → tổng kết
     ("canh_bao.yml", "53 10 * * 1-5", {"vong": "chieu"}, 200),        # dự phòng: xếp hàng sau vòng sáng
     ("canh_bao.yml", "20 15 * * 1-5", {"che_do": "tong_ket"}, 120),   # dự phòng: đã gửi thì không gửi lặp
@@ -104,7 +105,7 @@ BO_NEU_DANG_CHAY = {"danh-muc/dnse_dong_bo.yml", "danh-muc/dat_lenh.yml",   # đ
 # lỗi lần đầu → tự chạy lại job lỗi 1 lần (dựng dữ liệu / trang: lỗi hay do nguồn chập chờn, chạy lại không gửi tin trùng)
 CHAY_LAI = {"bang_thi_truong.yml", "tra_cuu_web.yml", "bctc_moi_dem.yml", "doc_bctn.yml", "loc_quy_b.yml",
             "kho_bctc.yml", "boi_so_nganh.yml", "ke_hoach_dhcd.yml", "tra_tai_lieu.yml", "tai_nen_15p.yml", "kho_quy.yml",
-            "bang.yml"}                                         # repo bang-thi-truong: vòng bảng chết giữa buổi → chạy lại
+            "quant_web.yml", "bang.yml"}                                         # repo bang-thi-truong: vòng bảng chết giữa buổi → chạy lại
 KHONG_BAO = {"dong_ho.yml", "kiem_thu.yml",                       # kiem_thu tự nhắn khi lỗi
              "doc_trang.yml", "chan_doan.yml", "dnse_kiem.yml",     # công cụ bấm tay – người bấm tự xem
              "du_phong_ctck.yml",
