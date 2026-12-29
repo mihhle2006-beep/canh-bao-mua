@@ -93,8 +93,9 @@ LICH = [
     # repo gia_vang, quyền Actions: Read and write; thiếu → cảnh báo, lượt lịch trễ vẫn chạy và tự ghi đúng ngày)
     ("gia_vang/gia_vang.yml", "7 16 * * 1-6", {}, 240),
     # repo bang-thi-truong (13/11/2026): vòng bảng thị trường ~30 giây / lượt (bang_rieng/bang.yml) – sáng / chiều. 29/12/2026:
-    # gọi 08:35 / 12:35 (trước 08:50 / 12:50) – 22 & 25/12/2026 GitHub xếp hàng job chiều 23–25' mới chạy, bảng trống tới
-    # 13:15; job tới sớm thì chờ tới 09:00 / 13:00 (vong_bang.CUA_SO). Trễ tối đa giữ mốc cuối cũ 11:20 / 14:50.
+    # gọi 08:35 / 12:35 (trước 08:50 / 12:50) – chừa giờ cho GitHub cấp máy trễ; job tới sớm thì chờ tới 09:00 / 13:00
+    # (vong_bang.CUA_SO). Trễ tối đa giữ mốc cuối cũ 11:20 / 14:50. (22 & 25/12/2026 bảng trống tới 13:15 KHÔNG phải do xếp
+    # hàng: máy chạy từ 12:50 nhưng Vietcap trả HTTP 400 suốt 10', job thoát rồi chạy lại 13:13–13:15.)
     ("bang-thi-truong/bang.yml", "35 8 * * 1-5", {}, 165),
     ("bang-thi-truong/bang.yml", "35 12 * * 1-5", {}, 135),
 ]
@@ -580,6 +581,7 @@ def nhan_tele(noi_dung, kenh="he_thong", im=None):
 
 
 REPO_KIN = "mihhle2006-beep/danh-muc"
+REPO_VANG = "mihhle2006-beep/gia_vang"
 WF_THU_QUYEN = "dnse_dong_bo.yml"
 
 
@@ -598,13 +600,14 @@ def _ma_http(token, phuong, duong):
 
 
 def kiem_quyen(token, repo=None, goi=None):
-    """Token repo kín đủ quyền chưa? → {"doc_code", "doc_actions", "ghi_actions": True / False / None (lỗi mạng)}.
+    """Token repo kín đủ quyền chưa? → {"doc_code", "doc_actions", "ghi_actions", "ghi_vang": True / False / None (lỗi mạng)}.
     Ghi Actions thử bằng PUT …/enable workflow vòng đồng bộ DNSE ĐANG bật (không đổi gì, cần Actions: Read and write)."""
     repo = repo or os.environ.get("DANH_MUC_REPO") or REPO_KIN
     goi = goi or (lambda ph, d: _ma_http(token, ph, d))
     thu = {"doc_code": ("GET", f"repos/{repo}/commits?per_page=1"),
            "doc_actions": ("GET", f"repos/{repo}/actions/workflows/{WF_THU_QUYEN}/runs?per_page=1"),
-           "ghi_actions": ("PUT", f"repos/{repo}/actions/workflows/{WF_THU_QUYEN}/enable")}
+           "ghi_actions": ("PUT", f"repos/{repo}/actions/workflows/{WF_THU_QUYEN}/enable"),
+           "ghi_vang": ("PUT", f"repos/{REPO_VANG}/actions/workflows/gia_vang.yml/enable")}
     out = {}
     for k, (ph, d) in thu.items():
         m = goi(ph, d)
@@ -613,7 +616,8 @@ def kiem_quyen(token, repo=None, goi=None):
 
 
 TEN_QUYEN = {"doc_code": "Contents (đọc / ghi danh mục)", "doc_actions": "Actions – đọc (tin 🩺 máy Mac)",
-             "ghi_actions": "Actions – ghi (đồng hồ bật vòng DNSE 08:35)"}
+             "ghi_actions": "Actions – ghi (đồng hồ bật vòng DNSE 08:35)",
+             "ghi_vang": "Actions – ghi repo gia_vang (đồng hồ gọi 16:07; token phải tích thêm repo này)"}
 
 
 def kiem_token(bay_gio, in_ra=print):
@@ -681,6 +685,7 @@ def main(argv=None):
     p.add_argument("--gac", default="", help="tên file workflow: job gac – in 'chay=true|false' (ghi vào GITHUB_OUTPUT)")
     p.add_argument("--lich", default="", help="với --gac: chuỗi cron GitHub của lần chạy (github.event.schedule)")
     p.add_argument("--kiem_quyen", action="store_true", help="thử quyền + hạn token DANH_MUC_TOKEN_GHI (chỉ in mã / kết quả)")
+    p.add_argument("--goi_vang", action="store_true", help="với --kiem_quyen: đủ quyền thì gọi luôn gia_vang.yml (chạy bù)")
     a = p.parse_args(argv)
     if a.kiem_quyen:
         tk = os.environ.get("DANH_MUC_TOKEN_GHI", "").strip()
@@ -692,6 +697,9 @@ def main(argv=None):
             print(f"{'✔' if v else '✘' if v is False else '?'} {TEN_QUYEN[k]}: {'OK' if v else 'THIẾU QUYỀN' if v is False else 'lỗi mạng'}")
         h = han_token(tk)
         print(f"Hạn token: {f'{h:%d/%m/%Y}' if h else 'không hạn / không đọc được'}")
+        if a.goi_vang and q.get("ghi_vang"):
+            GitHub(REPO_VANG, tk).goi("gia_vang.yml")
+            print("Đã gọi gia_vang.yml")
         return 0 if all(q.values()) else 1
     if a.gac:
         chay, ly_do = True, "không phải lịch → chạy"

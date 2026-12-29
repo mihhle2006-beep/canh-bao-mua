@@ -365,10 +365,16 @@ def test_kiem_quyen_token():
             goi_ds.append((ph, d))
             return ma_ghi if ph == "PUT" else 200
         return goi
-    assert dong_ho.kiem_quyen("x", "o/r", gia(204)) == {"doc_code": True, "doc_actions": True, "ghi_actions": True}
-    assert goi_ds[-1] == ("PUT", "repos/o/r/actions/workflows/dnse_dong_bo.yml/enable")
+    assert dong_ho.kiem_quyen("x", "o/r", gia(204)) == {"doc_code": True, "doc_actions": True, "ghi_actions": True,
+                                                              "ghi_vang": True}
+    assert goi_ds[-2:] == [("PUT", "repos/o/r/actions/workflows/dnse_dong_bo.yml/enable"),
+                           ("PUT", "repos/mihhle2006-beep/gia_vang/actions/workflows/gia_vang.yml/enable")]
+    # token chưa tích repo gia_vang → GitHub 404 (29/12/2026: lượt 16:07 không gọi được) → THIẾU đúng dòng đó
+    q = dong_ho.kiem_quyen("x", "o/r", lambda ph, d: 404 if "gia_vang" in d else 204)
+    assert q["ghi_vang"] is False and q["ghi_actions"] is True and set(q) == set(dong_ho.TEN_QUYEN)
     assert dong_ho.kiem_quyen("x", "o/r", gia(403))["ghi_actions"] is False
-    assert dong_ho.kiem_quyen("x", "o/r", lambda ph, d: None) == {"doc_code": None, "doc_actions": None, "ghi_actions": None}
+    assert dong_ho.kiem_quyen("x", "o/r", lambda ph, d: None) == {"doc_code": None, "doc_actions": None, "ghi_actions": None,
+                                                                         "ghi_vang": None}
 
 
 def test_kiem_token_canh_bao(monkeypatch):

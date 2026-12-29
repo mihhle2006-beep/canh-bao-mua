@@ -3,7 +3,7 @@
 VÒNG BẢNG THỊ TRƯỜNG – chạy ở repo bang-thi-truong (workflow bang.yml, bản gốc bang_rieng/bang.yml), người dùng
 13/11/2026: bảng cập nhật ≤ 1 phút, workflow chạy ở bang-thi-truong thay vì ~170 lượt / ngày ở canh-bao-mua.
   • 1 job / buổi (sáng 08:35–11:36, chiều 12:35–15:12 – đồng hồ canh-bao-mua gọi; 29/12/2026: gọi sớm 25' trước giờ mở
-    phiên – 22 & 25/12/2026 GitHub xếp hàng job chiều 23–25' mới chạy): nạp chuan_bi.json 1 lần (nhánh
+    phiên, chừa giờ GitHub cấp máy trễ): nạp chuan_bi.json 1 lần (nhánh
     chuan-bi – canh-bao-mua đẩy sau lượt chuẩn bị 19:07), rồi mỗi CHU_KY giây trong giờ giao dịch: dung.chup() → nhánh
     "nhanh" p/<yyyymmdd>/<ô>.json (ô = giây trong ngày giờ VN // CHU_KY, mốc lúc chụp).
   • raw.githubusercontent.com cache 5' THEO ĐƯỜNG DẪN (bỏ qua ?t=) và cache cả 404 ~1' (đo 13/11/2026) → mỗi lượt 1 TÊN
