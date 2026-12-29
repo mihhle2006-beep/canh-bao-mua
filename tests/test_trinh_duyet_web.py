@@ -97,7 +97,7 @@ def _quant(ra):
     d = {"ma": "AAA", "ten": "A", "loai": "dn", "ngay": "2026-11-13", "ngay_gia": "2026-11-12", "tu": "tu_dn_0.json", "tt": tt, "sh": sh}
     (ra / "AAA.json.gz").write_bytes(gzip.compress(json.dumps(d, ensure_ascii=False).encode()))
     (ra / "tu_dn_0.json").write_text(json.dumps(["KẾT QUẢ KINH DOANH", "Doanh thu thuần", "Công thức: 01 − 02"], ensure_ascii=False), encoding="utf-8")
-    (ra / "ds.json").write_text(json.dumps({"ngay": "2026-11-13", "ngay_gia": "2026-11-12", "ma": {"AAA": ["dn", 17800]}}), encoding="utf-8")
+    (ra / "ds.json").write_text(json.dumps({"ngay": "2026-11-13", "ngay_gia": "2026-11-12", "ma": {"AAA": ["dn", 17800, 22957, 16469, 26151, "RẺ", 12, 13]}}), encoding="utf-8")
 
 
 def _site(tmp_path, monkeypatch):
@@ -134,6 +134,7 @@ TRANG = [
     "ma/index.html#AAA/co-dong|#noi-dung",
     "ma/index.html#AAA/tai-chinh|#noi-dung",
     "ma/index.html#AAA/dinh-gia|#dp-ctck",                     # tab Định giá: khối dự phóng CTCK · hệ thống · kết hợp
+    "ma/index.html#AAA/dinh-gia|#dg-chung|click:.tab2 a[href$='/quant'];click:[data-qs='KQKD'];click:.ma-dau .tab a[href$='/ho-so'];click:.tab2 a[href$='/he-thong']",   # định giá chung → mục con → đổi nhóm
     "ma/index.html#AAA/quant|[data-qs='KQKD']|click:[data-qs='KQKD'];click:.q-bang .q-i;cho:200",   # Quant: tóm tắt → sheet → ghi chú
     "ma/index.html#BBB/quant|#noi-dung .trong",                 # mã chưa có bản quant
     "ma/index.html#AAA/lich-su|#noi-dung",
