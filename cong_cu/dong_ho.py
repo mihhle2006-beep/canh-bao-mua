@@ -93,8 +93,9 @@ LICH = [
     # repo gia_vang, quyền Actions: Read and write; thiếu → cảnh báo, lượt lịch trễ vẫn chạy và tự ghi đúng ngày)
     ("gia_vang/gia_vang.yml", "7 16 * * 1-6", {}, 240),
     # repo bang-thi-truong (13/11/2026): vòng bảng thị trường ~30 giây / lượt (bang_rieng/bang.yml) – sáng / chiều. 29/12/2026:
-    # gọi 08:35 / 12:35 (trước 08:50 / 12:50) – 22 & 25/12/2026 GitHub xếp hàng job chiều 23–25' mới chạy, bảng trống tới
-    # 13:15; job tới sớm thì chờ tới 09:00 / 13:00 (vong_bang.CUA_SO). Trễ tối đa giữ mốc cuối cũ 11:20 / 14:50.
+    # gọi 08:35 / 12:35 (trước 08:50 / 12:50) – chừa giờ cho GitHub cấp máy trễ; job tới sớm thì chờ tới 09:00 / 13:00
+    # (vong_bang.CUA_SO). Trễ tối đa giữ mốc cuối cũ 11:20 / 14:50. (22 & 25/12/2026 bảng trống tới 13:15 KHÔNG phải do xếp
+    # hàng: máy chạy từ 12:50 nhưng Vietcap trả HTTP 400 suốt 10', job thoát rồi chạy lại 13:13–13:15.)
     ("bang-thi-truong/bang.yml", "35 8 * * 1-5", {}, 165),
     ("bang-thi-truong/bang.yml", "35 12 * * 1-5", {}, 135),
 ]
@@ -113,9 +114,13 @@ KHONG_BAO = {"dong_ho.yml", "kiem_thu.yml",                       # kiem_thu t�
 LOI = ("failure", "timed_out", "startup_failure")
 # việc LẶP 10' / lần (máy Mac): 1 lượt lỗi lẻ (Mac ngủ đúng lúc job đang chạy, DNSE chập chờn) mà lượt SAU chạy ổn → tự hồi,
 # không nhắn; lượt sau cũng lỗi, hoặc quá TU_HOI_CHO phút chưa có lượt nào xong → nhắn như thường (25/11/2026)
-TU_HOI = {"dnse_dong_bo.yml"}
+# 29/12/2026 (tin gọn): thêm bang_thi_truong.yml (15–30' / lượt, Vietcap từ chối máy này máy khác) – tự chạy lại trước, vẫn lỗi
+# mà lượt sau ổn → không nhắn
+TU_HOI = {"dnse_dong_bo.yml", "bang_thi_truong.yml"}
 TU_HOI_CHO = 40
 GIAM_SAT_GIAY = 300
+QUAN_TRONG = {"canh_bao.yml", "danh_muc.yml", "dat_lenh.yml", "dnse_dong_bo.yml"}   # ảnh hưởng lệnh / danh mục → tin có chuông;
+                                                                    # workflow khác lỗi → tin im lặng (không kêu / rung)
 MAC_CHO_PHUT = 10                                                   # job chờ máy Mac quá ngần này → nhắn
 # NGÀY NGHỈ LỄ (sở không giao dịch): cong_cu/ngay_nghi.json – job lich_nghi (Tong ket tuan, thứ Sáu) cập nhật hằng tuần
 # (ngay_nghi.py: thư viện holidays mới nhất + cau_hinh + phiên thật VNINDEX + quét tin). Ngày lễ: không gọi việc trong
@@ -125,7 +130,8 @@ NGHI_LE = frozenset(NN.doc())
 NGHI_LE_BO = {"danh-muc/dnse_dong_bo.yml", "danh-muc/dat_lenh.yml", "bang-thi-truong/bang.yml"}
 MAC_GIO = (("08:30", "11:40"), ("12:45", "15:10"))                 # T2–T6 giờ VN: đồng bộ DNSE 10' / lần, lệnh, đo trong
                                                                     # phiên – nghỉ trưa không báo (Mac ngủ trưa; lượt sáng cuối 11:45)
-BANG_TRE_PHUT = 4                                                   # bảng thị trường không có lượt mới quá ngần này → nhắn
+BANG_TRE_PHUT = 15                                                  # bảng thị trường không có lượt mới quá ngần này → nhắn
+                                                                    # (29/12/2026: 4 → 15 – 15/22 tin kỹ thuật là bảng đứng)
 BANG_GIO = (("09:20", "11:30"), ("13:05", "15:03"))                 # T2–T6 giờ VN: vòng bảng phải đang đẩy lượt 30 giây
 KIEM_TOKEN = "5 20 * * *"                                           # giờ VN kiểm hạn token
 TOKEN_CON_NGAY = 14
@@ -343,6 +349,7 @@ class GiamSat:
 
     def __init__(self, gh, tu, gui=None, in_ra=print, nhan=""):
         self.gh, self.tu, self.gui, self.in_ra, self.nhan = gh, tu, gui or nhan_tele, in_ra, nhan   # nhan: "[repo] "
+        self.gui_to = gui or (lambda t: nhan_tele(t, im=False))      # QUAN_TRONG: có chuông
         self.da = set()
 
     def _ly_do_huy(self, r):
@@ -365,7 +372,7 @@ class GiamSat:
     def buoc(self, bay_gio=None):
         bay_gio = bay_gio or datetime.now(timezone.utc)
         ds = [r for r in self.gh._goi("actions/runs?branch=main&per_page=60").get("workflow_runs") or [] if _tren_main(r)]
-        tin = []
+        tin, to = [], False
         for r in sorted(ds, key=lambda r: r.get("updated_at") or ""):
             wf = (r.get("path") or "").split("/")[-1]
             if r.get("status") != "completed" or wf in KHONG_BAO or not r.get("updated_at"):
@@ -382,7 +389,7 @@ class GiamSat:
             if luc < self.tu or (r.get("id"), lan) in self.da:
                 continue
             sau_loi = False
-            if wf in TU_HOI:
+            if wf in TU_HOI and not (wf in CHAY_LAI and lan == 1):      # việc tự chạy lại được: chạy lại ngay, không chờ
                 sau = [x for x in ds if x.get("path") == r.get("path") and x.get("status") == "completed"
                        and (x.get("created_at") or "") > (r.get("created_at") or "")]
                 if any(x.get("conclusion") == "success" for x in sau):
@@ -408,10 +415,12 @@ class GiamSat:
                 except Exception as e:
                     them = f" – không tự chạy lại được ({type(e).__name__})"
             self.in_ra(f"giám sát: {wf} lỗi {luc:%H:%M}{them} → nhắn Telegram")
+            to = to or wf in QUAN_TRONG
             tin.append(f"❌ {self.nhan}{r.get('name') or wf} lỗi lúc {luc:%H:%M}{them}\n{r.get('html_url', '')}")
         if tin:
-            self.gui("🚨 Workflow lỗi (đồng hồ báo ngay):\n" + "\n".join(tin)
-                     + "\n→ bấm link xem log · chạy lại: nút Re-run jobs trên trang đó")
+            (self.gui_to if to else self.gui)(
+                "🚨 Workflow lỗi (đồng hồ báo ngay):\n" + "\n".join(tin)
+                + "\n→ bấm link xem log · chạy lại: nút Re-run jobs trên trang đó")
         return tin
 
 
@@ -481,7 +490,8 @@ class MayMac:
 
 class BangTre:
     """Trong giờ giao dịch (T2–T6 BANG_GIO): vòng bảng thị trường repo bang-thi-truong (bang.yml – mỗi lượt 30 giây 1 commit
-    nhánh "nhanh") không có lượt mới > BANG_TRE_PHUT phút → 1 tin / đợt (kênh hệ thống), có lượt mới lại → 1 tin "chạy lại".
+    nhánh "nhanh") không có lượt mới > BANG_TRE_PHUT phút → 1 tin / đợt (kênh hệ thống), có lượt mới lại → chỉ ghi log
+    (29/12/2026 – tin gọn: bỏ tin "chạy lại").
     Ngày nghỉ (vòng ghi commit "Nghỉ <ngày>") → im. Log công khai: chỉ phút."""
 
     def __init__(self, gh, gui=None, in_ra=print, tre=BANG_TRE_PHUT):
@@ -506,7 +516,8 @@ class BangTre:
             if tuoi > 2:
                 return None
             self.dot = None
-            tin = f"Bảng thị trường chạy lại – lượt mới lúc {luc.astimezone(VN):%H:%M}"
+            self.in_ra(f"bảng thị trường: chạy lại {luc.astimezone(VN):%H:%M}")
+            return None
         elif tuoi >= self.tre:
             self.dot = luc
             tin = (f"Bảng thị trường ĐỨNG – lượt 30 giây cuối lúc {luc.astimezone(VN):%H:%M} ({int(tuoi)} phút trước). Vòng "
@@ -514,7 +525,7 @@ class BangTre:
                    f"https://github.com/{self.gh.repo}/actions")
         else:
             return None
-        self.in_ra(f"bảng thị trường: {'chạy lại' if self.dot is None else f'đứng {int(tuoi)} phút'} → nhắn Telegram")
+        self.in_ra(f"bảng thị trường: đứng {int(tuoi)} phút → nhắn Telegram")
         self.gui(tin)
         return tin
 
@@ -550,15 +561,18 @@ def doc_han(h):
     return None
 
 
-def nhan_tele(noi_dung, kenh="he_thong"):
+def nhan_tele(noi_dung, kenh="he_thong", im=None):
     """kenh "he_thong" (workflow lỗi, token – kênh hệ thống & giả lập TELEGRAM_*_HE_THONG; chưa đặt → bot chính) · "chinh"
-    (bot chính – máy Mac chưa nhận việc: ảnh hưởng lệnh / cắt lỗ trong phiên)."""
+    (bot chính – máy Mac chưa nhận việc: ảnh hưởng lệnh / cắt lỗ trong phiên). im = tin im lặng (vẫn vào Telegram, điện
+    thoại không kêu / rung); None → im với kênh hệ thống và tin "✅ đã ổn lại" (29/12/2026)."""
+    im = (kenh == "he_thong" or noi_dung.startswith("✅")) if im is None else im
     tk, chat = os.environ.get("TELEGRAM_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
     if kenh == "he_thong" and os.environ.get("TELEGRAM_TOKEN_HE_THONG") and os.environ.get("TELEGRAM_CHAT_ID_HE_THONG"):
         tk, chat = os.environ["TELEGRAM_TOKEN_HE_THONG"], os.environ["TELEGRAM_CHAT_ID_HE_THONG"]
     if not tk or not chat:
         return False
-    du_lieu = urllib.parse.urlencode({"chat_id": chat, "text": noi_dung}).encode()
+    du_lieu = urllib.parse.urlencode({"chat_id": chat, "text": noi_dung,
+                                      **({"disable_notification": "true"} if im else {})}).encode()
     try:
         urllib.request.urlopen(f"https://api.telegram.org/bot{tk}/sendMessage", data=du_lieu, timeout=30).read()
         return True
@@ -567,6 +581,7 @@ def nhan_tele(noi_dung, kenh="he_thong"):
 
 
 REPO_KIN = "mihhle2006-beep/danh-muc"
+REPO_VANG = "mihhle2006-beep/gia_vang"
 WF_THU_QUYEN = "dnse_dong_bo.yml"
 
 
@@ -585,13 +600,14 @@ def _ma_http(token, phuong, duong):
 
 
 def kiem_quyen(token, repo=None, goi=None):
-    """Token repo kín đủ quyền chưa? → {"doc_code", "doc_actions", "ghi_actions": True / False / None (lỗi mạng)}.
+    """Token repo kín đủ quyền chưa? → {"doc_code", "doc_actions", "ghi_actions", "ghi_vang": True / False / None (lỗi mạng)}.
     Ghi Actions thử bằng PUT …/enable workflow vòng đồng bộ DNSE ĐANG bật (không đổi gì, cần Actions: Read and write)."""
     repo = repo or os.environ.get("DANH_MUC_REPO") or REPO_KIN
     goi = goi or (lambda ph, d: _ma_http(token, ph, d))
     thu = {"doc_code": ("GET", f"repos/{repo}/commits?per_page=1"),
            "doc_actions": ("GET", f"repos/{repo}/actions/workflows/{WF_THU_QUYEN}/runs?per_page=1"),
-           "ghi_actions": ("PUT", f"repos/{repo}/actions/workflows/{WF_THU_QUYEN}/enable")}
+           "ghi_actions": ("PUT", f"repos/{repo}/actions/workflows/{WF_THU_QUYEN}/enable"),
+           "ghi_vang": ("PUT", f"repos/{REPO_VANG}/actions/workflows/gia_vang.yml/enable")}
     out = {}
     for k, (ph, d) in thu.items():
         m = goi(ph, d)
@@ -600,7 +616,8 @@ def kiem_quyen(token, repo=None, goi=None):
 
 
 TEN_QUYEN = {"doc_code": "Contents (đọc / ghi danh mục)", "doc_actions": "Actions – đọc (tin 🩺 máy Mac)",
-             "ghi_actions": "Actions – ghi (đồng hồ bật vòng DNSE 08:35)"}
+             "ghi_actions": "Actions – ghi (đồng hồ bật vòng DNSE 08:35)",
+             "ghi_vang": "Actions – ghi repo gia_vang (đồng hồ gọi 16:07; token phải tích thêm repo này)"}
 
 
 def kiem_token(bay_gio, in_ra=print):
@@ -668,6 +685,7 @@ def main(argv=None):
     p.add_argument("--gac", default="", help="tên file workflow: job gac – in 'chay=true|false' (ghi vào GITHUB_OUTPUT)")
     p.add_argument("--lich", default="", help="với --gac: chuỗi cron GitHub của lần chạy (github.event.schedule)")
     p.add_argument("--kiem_quyen", action="store_true", help="thử quyền + hạn token DANH_MUC_TOKEN_GHI (chỉ in mã / kết quả)")
+    p.add_argument("--goi_vang", action="store_true", help="với --kiem_quyen: đủ quyền thì gọi luôn gia_vang.yml (chạy bù)")
     a = p.parse_args(argv)
     if a.kiem_quyen:
         tk = os.environ.get("DANH_MUC_TOKEN_GHI", "").strip()
@@ -679,6 +697,9 @@ def main(argv=None):
             print(f"{'✔' if v else '✘' if v is False else '?'} {TEN_QUYEN[k]}: {'OK' if v else 'THIẾU QUYỀN' if v is False else 'lỗi mạng'}")
         h = han_token(tk)
         print(f"Hạn token: {f'{h:%d/%m/%Y}' if h else 'không hạn / không đọc được'}")
+        if a.goi_vang and q.get("ghi_vang"):
+            GitHub(REPO_VANG, tk).goi("gia_vang.yml")
+            print("Đã gọi gia_vang.yml")
         return 0 if all(q.values()) else 1
     if a.gac:
         chay, ly_do = True, "không phải lịch → chạy"

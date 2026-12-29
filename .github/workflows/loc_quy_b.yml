@@ -93,7 +93,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 60                # rổ HOSE + HNX ~700 mã (trước ~420: 40')
         run: |
-          python -m ptcp.lich_su_ma > /dev/null 2>&1; echo "Lịch sử mã – mã thoát $?"
+          python -m ptcp.lich_su_ma > /dev/null 2>&1 && echo "Lịch sử mã xong" || echo "::warning::Lịch sử mã lỗi (mã thoát $?) – dùng file cũ"
 
       - name: Lưu
         env:

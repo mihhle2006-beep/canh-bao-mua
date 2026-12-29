@@ -5,6 +5,11 @@ name: Kiem quyen token
 
 on:
   workflow_dispatch:
+    inputs:
+      goi_vang:
+        description: "Đủ quyền thì gọi luôn Gia vang (chạy bù lượt 16:07)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,4 +26,4 @@ jobs:
       - name: Thử quyền DANH_MUC_TOKEN_GHI
         env:
           DANH_MUC_TOKEN_GHI: ${{ secrets.DANH_MUC_TOKEN_GHI }}
-        run: python3 cong_cu/dong_ho.py --kiem_quyen
+        run: python3 cong_cu/dong_ho.py --kiem_quyen ${{ inputs.goi_vang && '--goi_vang' || '' }}

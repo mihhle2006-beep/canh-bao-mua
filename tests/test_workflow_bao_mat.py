@@ -77,3 +77,22 @@ def test_workflow_ghi_danh_muc_dua_file_that_ra_ngoai_vung_lam_viec():
                                   for x in xoa):
                 thieu.append(f"{os.path.basename(f)}:{ten}")
     assert not thieu, f"job đẩy lên danh-muc chưa đưa tệp thật ra ngoài vùng làm việc: {thieu}"
+
+
+# lỗi của lệnh python được phép bỏ qua êm: vòng nhận tin (tự thử lại) · bấm tay (người bấm tự xem log)
+NUOT_DUOC = ("canh_bao/lenh_tele.py", "thu_kenh_tele.yml", "tra_tai_lieu.yml", "con=$(python")
+
+
+def test_khong_nuot_loi_lenh_python():
+    """29/12/2026: `python -m ptcp.san || echo "…dùng file cũ"` → job xanh, danh sách sàn đứng 09/11 → 29/12 không ai biết.
+    Lệnh python hỏng mà cho qua thì phải `|| echo "::warning::…"` – tin sức khoẻ (gia_lap/suc_khoe.py) gom các cảnh báo này."""
+    import re
+    sai = []
+    for f in sorted(glob.glob(os.path.join(THU_MUC, "*.yml"))):
+        for i, d in enumerate(open(f, encoding="utf-8"), 1):
+            if d.lstrip().startswith("#") or any(x in d or x == os.path.basename(f) for x in NUOT_DUOC):
+                continue
+            nuot = re.search(r"\bpython3? .*\|\| *(true\b|:|echo\b|\{[^}]*echo)", d) or re.search(r"\bpython3? .*; *echo\b.*\$\?", d)
+            if nuot and "::warning::" not in d and "::error::" not in d and "loi=" not in d:
+                sai.append(f"{os.path.basename(f)}:{i}")
+    assert not sai, f"lệnh python hỏng mà không để lại cảnh báo: {sai}"
