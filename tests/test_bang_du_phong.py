@@ -334,3 +334,27 @@ def test_bo_chi_so_va_loc_hnx_da_ngung():
     h = open("trang_bang/index.html", encoding="utf-8").read()
     assert 'data-s="HNX"' not in h and 'data-s="HNX30"' not in h and 'data-s="UPCOM"' in h and 'data-s="VN30"' in h
     assert 'if (ST.san === "HNX" || ST.san === "HNX30") ST.san = "";' in h          # lựa chọn cũ lưu ở trình duyệt
+
+
+def test_ds_san_vietcap_ghi_file(monkeypatch, tmp_path):
+    """Lượt đêm Kho BCTC: danh sách sàn từ Vietcap → danh-muc ptcp/san_niem_yet.json (giữ HNX_CU); Vietcap lỗi → giữ file."""
+    san = pytest.importorskip("ptcp.san")
+    if not hasattr(san, "ghi_san"):
+        pytest.skip("ptcp cũ (chưa có ghi_san)")
+    from thi_truong import ds_san
+    f = tmp_path / "san.json"
+    f.write_text(json.dumps({"ngay": "2026-11-09", "HOSE": ["HPG"], "HNX": ["SHS"], "UPCOM": ["ACV"]}), encoding="utf-8")
+    monkeypatch.setattr(san, "FILE", str(f))
+    ma = [f"A{i:02d}" for i in range(120)]
+    vc = [{"symbol": m, "board": "HSX", "type": "STOCK"} for m in ma + ["SHS", "AMY"]] \
+        + [{"symbol": m.replace("A", "U"), "board": "UPCOM", "type": "STOCK"} for m in ma] \
+        + [{"symbol": "CHPG2601", "board": "HSX", "type": "CW"}]
+    assert ds_san.main(lambda: vc) == 0
+    d = json.loads(f.read_text(encoding="utf-8"))
+    assert "AMY" in d["HOSE"] and "SHS" in d["HOSE"] and d["HNX"] == [] and d["HNX_CU"] == ["SHS"] and "Vietcap" in d["nguon"]
+
+    def loi():
+        raise ValueError("Read timed out")
+    assert ds_san.main(loi) == 1 and json.loads(f.read_text(encoding="utf-8"))["HOSE"] == d["HOSE"]
+    y = open(".github/workflows/kho_bctc.yml", encoding="utf-8").read()
+    assert "python -m thi_truong.ds_san) || python -m ptcp.san" in y
