@@ -184,7 +184,9 @@ def test_ma_nguon_chay_duoc_ban_python_cua_workflow():
         pytest.skip("máy này không có Python 3.11 (Kiem thu trên GitHub vẫn kiểm)")
     ma = ("import sys\nfor f in sys.stdin.read().split('\\n'):\n    try:\n        compile(open(f, encoding='utf-8').read(), f, 'exec')\n"
           "    except SyntaxError as e:\n        print(f, e.lineno, e.msg)")
-    tep = [f for f in glob.glob(os.path.join(goc, "**", "*.py"), recursive=True)]
-    assert len(tep) > 100
+    # Kiem thu đặt danh-muc / gia_lap cạnh code repo này: danh-muc có test riêng cùng loại (tests/test_ma_nguon.py)
+    ngoai = tuple(os.path.join(goc, x) + os.sep for x in ("danh-muc", "gia_lap", "ptcp", "bt_quy_b", "dmuc", "node_modules"))
+    tep = [f for f in glob.glob(os.path.join(goc, "**", "*.py"), recursive=True) if not f.startswith(ngoai)]
+    assert len(tep) > 40
     r = subprocess.run([may, "-c", ma], input="\n".join(tep), capture_output=True, text=True, timeout=120)
     assert r.returncode == 0 and not r.stdout, f"không chạy được trên Python 3.11: {r.stdout}{r.stderr[-500:]}"

@@ -29,7 +29,7 @@ const KHO = {"máy tính": {viewport: {width: 1366, height: 900}}, "điện tho�
 const kq = [];
 for (const t of trang) {
   const [duong, cho, thao_tac] = t.split("|");
-  for (const [kho, cau_hinh] of Object.entries(KHO)) {
+  for (const [kho, cau_hinh] of Object.entries(KHO)) for (let lan = 1; lan <= 2; lan++) {   // máy GitHub thỉnh thoảng khựng: quá giờ lần đầu → mở lại trang 1 lần, lần 2 vẫn hỏng mới tính là lỗi
     const ctx = await br.newContext({...cau_hinh, serviceWorkers: "block"});
     const pg = await ctx.newPage();
     const loi = [];
@@ -114,10 +114,14 @@ for (const t of trang) {
       const chu = (await pg.evaluate(() => document.body.innerText || "")).trim();
       if (chu.length < 40) loi.push(`trang gần như trắng (${chu.length} ký tự)`);
     } catch (e) {
-      loi.push("tải / thao tác: " + String(e.message).split("\n")[0]);
+      loi.push("tải / thao tác: " + String(e.message).split("\n").slice(0, 14).join(" | ").slice(0, 900));
+    }
+    if (lan === 1 && loi.length === 1 && /Timeout \d+ms exceeded/.test(loi[0])) {
+      console.error(`THỬ LẠI ${t} [${kho}]: ${loi[0]}`);
+      await ctx.close(); continue;
     }
     kq.push({trang: t, kho, loi});
-    await ctx.close();
+    await ctx.close(); break;
   }
 }
 await br.close();
