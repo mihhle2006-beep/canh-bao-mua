@@ -105,6 +105,14 @@ jobs:
           key: gia-${{ github.run_id }}
           restore-keys: gia-
 
+      # cache mất → lấy bản sao lưu (đã mã hoá) ở repo kín, nhánh sao-luu (29/12/2026: nhật ký bán riêng trước chỉ nằm trong cache)
+      - name: Mất cache → lấy lại trạng thái riêng từ bản sao lưu
+        continue-on-error: true
+        env:
+          TOKEN: ${{ secrets.DANH_MUC_TOKEN_GHI }}
+          REPO_KIN: ${{ vars.DANH_MUC_REPO }}
+        run: python3 cong_cu/du_phong.py rieng_lay --tep cache_ptcp/rieng.enc
+
       # khoá mã hoá CỐ ĐỊNH (CACHE_KEY, không có thì token bot Telegram – không hết hạn), KHÔNG theo token GitHub: gia hạn /
       # tạo lại DANH_MUC_TOKEN_GHI không làm mất trạng thái (mất → báo bán lặp). KHOA_CU: cache cũ (trước 11/2026)
       - name: Giải mã trạng thái riêng (cache công khai chỉ giữ bản mã hoá)
@@ -246,6 +254,14 @@ jobs:
             cache_gia
             cache_ptcp
           key: gia-${{ github.run_id }}
+
+      - name: Sao lưu trạng thái riêng (bản mã hoá) → repo kín, nhánh sao-luu
+        if: always() && inputs.chi_thu != true && inputs.gio == '' && inputs.ma == '' && inputs.thu_nut != true
+        continue-on-error: true
+        env:
+          TOKEN: ${{ secrets.DANH_MUC_TOKEN_GHI }}
+          REPO_KIN: ${{ vars.DANH_MUC_REPO }}
+        run: python3 cong_cu/du_phong.py rieng_luu --tep cache_ptcp/rieng.enc
 
       - name: Tải file Excel độ chính xác (chế độ lịch sử)
         if: always() && hashFiles('danh_gia_tin_hieu.xlsx') != ''

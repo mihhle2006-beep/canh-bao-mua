@@ -62,6 +62,7 @@ LICH = [
     ("gia_lap.yml", "30 17 * * 1-5", {}, 50),
     ("gia_lap.yml", "53 18 * * 1-5", {}, 60),
     ("suc_khoe.yml", "55 19 * * 1-5", {}, 240),
+    ("kiem_du_lieu.yml", "17 20 * * *", {}, 200),                          # dữ liệu trang + bản sao lưu còn mới không (tự gọi lại)
     ("kho_quy.yml", "41 20 * * *", {}, 240),                              # NAV quỹ mở (lịch GitHub hay tới 03–05 giờ sáng)
     ("tong_ket_tuan.yml", "17 20 * * 5", {}, 240),
     ("bctc_moi_dem.yml", "13 22 * * *", {}, 300),
@@ -105,7 +106,12 @@ BO_NEU_DANG_CHAY = {"danh-muc/dnse_dong_bo.yml", "danh-muc/dat_lenh.yml",   # đ
 # lỗi lần đầu → tự chạy lại job lỗi 1 lần (dựng dữ liệu / trang: lỗi hay do nguồn chập chờn, chạy lại không gửi tin trùng)
 CHAY_LAI = {"bang_thi_truong.yml", "tra_cuu_web.yml", "bctc_moi_dem.yml", "doc_bctn.yml", "loc_quy_b.yml",
             "kho_bctc.yml", "boi_so_nganh.yml", "ke_hoach_dhcd.yml", "tra_tai_lieu.yml", "tai_nen_15p.yml", "kho_quy.yml",
-            "quant_web.yml", "bang.yml"}                                         # repo bang-thi-truong: vòng bảng chết giữa buổi → chạy lại
+            "quant_web.yml", "vi_mo.yml", "bang.yml"}                            # repo bang-thi-truong: vòng bảng chết giữa buổi → chạy lại
+# 29/12/2026 (chủ quỹ: "làm chữa lỗi trước"): việc chỉ dựng dữ liệu, lần 2 vẫn lỗi (nguồn chết lâu hơn vài phút) → chờ CHO_LAN_2
+# phút, chạy lại lần nữa rồi mới nhắn
+CHAY_LAI_2 = {"tra_cuu_web.yml", "quant_web.yml", "vi_mo.yml", "kho_bctc.yml", "kho_quy.yml", "bctc_moi_dem.yml", "doc_bctn.yml",
+              "boi_so_nganh.yml", "ke_hoach_dhcd.yml", "tra_tai_lieu.yml"}
+CHO_LAN_2 = 30
 KHONG_BAO = {"dong_ho.yml", "kiem_thu.yml",                       # kiem_thu tự nhắn khi lỗi
              "doc_trang.yml", "chan_doan.yml", "dnse_kiem.yml",     # công cụ bấm tay – người bấm tự xem
              "du_phong_ctck.yml",
@@ -133,6 +139,9 @@ MAC_GIO = (("08:30", "11:40"), ("12:45", "15:10"))                 # T2–T6 gi�
                                                                     # phiên – nghỉ trưa không báo (Mac ngủ trưa; lượt sáng cuối 11:45)
 BANG_TRE_PHUT = 15                                                  # bảng thị trường không có lượt mới quá ngần này → nhắn
                                                                     # (29/12/2026: 4 → 15 – 15/22 tin kỹ thuật là bảng đứng)
+# TỰ CỨU (29/12/2026): đứng BANG_CUU_PHUT phút → máy đang chạy bị kẹt thì huỷ, gọi máy mới (địa chỉ mạng khác – Vietcap hay từ
+# chối riêng 1 máy); máy vừa lên chưa đủ BANG_CUU_CACH phút thì chờ; tối đa BANG_CUU_LAN lần / đợt đứng
+BANG_CUU_PHUT, BANG_CUU_CACH, BANG_CUU_LAN = 5, 8, 4
 BANG_GIO = (("09:20", "11:30"), ("13:05", "15:03"))                 # T2–T6 giờ VN: vòng bảng phải đang đẩy lượt 30 giây
 KIEM_TOKEN = "5 20 * * *"                                           # giờ VN kiểm hạn token
 TOKEN_CON_NGAY = 14
@@ -387,8 +396,17 @@ class GiamSat:
                 continue
             luc = _thoi_diem(r["updated_at"])
             lan = int(r.get("run_attempt") or 1)
-            if luc < self.tu or (r.get("id"), lan) in self.da:
+            cho_2 = wf in CHAY_LAI_2 and lan == 2 and not huy
+            # đồng hồ đổi lượt đúng lúc đang chờ chạy lại lần 2 → lượt mới xét tiếp (đã chạy lại rồi thì lan = 3)
+            if luc < self.tu - timedelta(minutes=CHO_LAN_2 + 10 if cho_2 else 0) or (r.get("id"), lan) in self.da:
                 continue
+            if cho_2:
+                if any(x.get("path") == r.get("path") and x.get("conclusion") == "success"
+                       and (x.get("created_at") or "") > (r.get("created_at") or "") for x in ds):
+                    self.da.add((r.get("id"), lan))                 # lượt sau đã ổn → dữ liệu đã mới
+                    continue
+                if bay_gio - luc < timedelta(minutes=CHO_LAN_2):
+                    continue
             sau_loi = False
             if wf in TU_HOI and not (wf in CHAY_LAI and lan == 1):      # việc tự chạy lại được: chạy lại ngay, không chờ
                 sau = [x for x in ds if x.get("path") == r.get("path") and x.get("status") == "completed"
@@ -407,8 +425,8 @@ class GiamSat:
                 continue
             luc = luc.astimezone(VN)
             them = ((" (quá giờ – vượt thời gian chạy tối đa)" if ly_do == "qua_gio" else " (bị huỷ – quá giờ?)" if huy else "")
-                    + (" – đã tự chạy lại 1 lần, vẫn lỗi" if lan > 1 else "") + (" – lượt sau cũng lỗi" if sau_loi else ""))
-            if wf in CHAY_LAI and lan == 1:
+                    + (f" – đã tự chạy lại {lan - 1} lần, vẫn lỗi" if lan > 1 else "") + (" – lượt sau cũng lỗi" if sau_loi else ""))
+            if wf in CHAY_LAI and lan == 1 or cho_2:
                 try:
                     self.gh._goi(f"actions/runs/{r['id']}/{'rerun' if huy else 'rerun-failed-jobs'}", {}, "POST")
                     self.in_ra(f"giám sát: {wf} {'bị huỷ' if huy else 'lỗi'} {luc:%H:%M} → tự chạy lại")
@@ -498,11 +516,27 @@ class BangTre:
     def __init__(self, gh, gui=None, in_ra=print, tre=BANG_TRE_PHUT):
         self.gh, self.gui, self.in_ra, self.tre = gh, gui or nhan_tele, in_ra, tre
         self.dot = None                                             # lượt cuối lúc bắt đầu đợt đứng
+        self.cuu, self.luc_cuu = 0, None                            # số lần / lúc tự gọi máy mới trong đợt đứng này
 
     @staticmethod
     def trong_gio(bay_gio):
         t = bay_gio.astimezone(VN)
         return t.isoweekday() <= 5 and not nghi_le(t) and any(a <= f"{t:%H:%M}" < b for a, b in BANG_GIO)
+
+    def _cuu(self, bay_gio):
+        """Bảng đang đứng: không máy nào chạy → gọi; máy chạy quá BANG_CUU_CACH phút mà bảng vẫn đứng → huỷ, gọi máy mới."""
+        cach = timedelta(minutes=BANG_CUU_CACH)
+        if self.cuu >= BANG_CUU_LAN or (self.luc_cuu and bay_gio - self.luc_cuu < cach):
+            return
+        ds = [r for r in self.gh._goi("actions/workflows/bang.yml/runs?per_page=10").get("workflow_runs") or []
+              if r.get("status") != "completed"]
+        if any(bay_gio - _thoi_diem(r.get("run_started_at") or r["created_at"]) < cach for r in ds):
+            return                                                  # máy vừa lên – chờ
+        for r in ds:
+            self.gh._goi(f"actions/runs/{r['id']}/cancel", {}, "POST")
+        self.gh.goi("bang.yml")
+        self.cuu, self.luc_cuu = self.cuu + 1, bay_gio
+        self.in_ra(f"bảng thị trường: đứng → {'huỷ máy kẹt, ' if ds else ''}gọi máy mới (lần {self.cuu})")
 
     def buoc(self, bay_gio):
         """→ tin đã gửi | None."""
@@ -513,6 +547,13 @@ class BangTre:
         if str(c.get("message") or "").startswith("Nghỉ") and f"{bay_gio.astimezone(VN):%Y-%m-%d}" in c["message"]:
             return None
         tuoi = (bay_gio - luc).total_seconds() / 60
+        if tuoi <= 2:
+            self.cuu, self.luc_cuu = 0, None
+        elif tuoi >= BANG_CUU_PHUT:
+            try:
+                self._cuu(bay_gio)
+            except Exception as e:                                  # noqa: BLE001 – không cứu được vẫn phải nhắn đúng hạn
+                self.in_ra(f"bảng thị trường: không tự gọi lại được ({type(e).__name__} {str(e)[:80]})")
         if self.dot is not None:
             if tuoi > 2:
                 return None
@@ -521,8 +562,9 @@ class BangTre:
             return None
         elif tuoi >= self.tre:
             self.dot = luc
-            tin = (f"Bảng thị trường ĐỨNG – lượt 30 giây cuối lúc {luc.astimezone(VN):%H:%M} ({int(tuoi)} phút trước). Vòng "
-                   f"ở repo {self.gh.repo} không chạy? Trang tạm dùng bản Pages (cũ ≤ 15'). Xem: "
+            tin = (f"Bảng thị trường ĐỨNG – lượt 30 giây cuối lúc {luc.astimezone(VN):%H:%M} ({int(tuoi)} phút trước)"
+                   + (f", đã tự gọi máy mới {self.cuu} lần chưa được" if self.cuu else "")
+                   + f". Vòng ở repo {self.gh.repo} không chạy? Trang tạm dùng bản Pages (cũ ≤ 15'). Xem: "
                    f"https://github.com/{self.gh.repo}/actions")
         else:
             return None

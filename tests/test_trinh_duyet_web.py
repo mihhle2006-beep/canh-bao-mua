@@ -155,3 +155,18 @@ def test_trang_web_chay_khong_loi_js(tmp_path, monkeypatch):
     loi = {f"{x['trang']} [{x['kho']}]": x["loi"] for x in kq if x["loi"]}
     assert not loi, "lỗi khi mở trang trong trình duyệt:\n" + json.dumps(loi, ensure_ascii=False, indent=1)
     assert len(kq) == 2 * len(TRANG)
+
+
+def test_may_chu_mat_du_lieu_trang_van_hien_ban_da_xem(tmp_path, monkeypatch):
+    """29/12/2026 (chủ quỹ: "để ko bị mất"): đã xem 1 lần rồi máy chủ trả 404 / 503 cho mọi tệp dữ liệu → mở lại vẫn hiện đủ như cũ; mạng chập
+    chờn 1 nhịp → tự thử lại. Đối chứng: trình duyệt chưa từng xem thì không có gì để hiện (chứng tỏ máy chủ mất dữ liệu thật)."""
+    site = _site(tmp_path, monkeypatch)
+    r = subprocess.run(["node", os.path.join(GOC, "tests", "du_phong_web.mjs"), str(site)], capture_output=True, text=True, timeout=300, cwd=GOC)
+    assert r.returncode == 0, r.stderr[-1500:]
+    kq = json.loads(r.stdout.strip().splitlines()[-1])
+    assert set(kq) == {"quant", "dinh_gia", "bang"}
+    for ten, x in kq.items():
+        assert x.get("chap", 1), f"{ten}: mạng chập chờn 1 nhịp là hỏng {x}"
+        print(ten, x)
+        assert x["tot"] and x["mat"] and x["mat"] > 0.95 * x["tot"], f"{ten}: máy chủ mất dữ liệu → trang trống {x}"
+        assert not x["moi_tinh"], f"{ten}: đối chứng sai {x}"

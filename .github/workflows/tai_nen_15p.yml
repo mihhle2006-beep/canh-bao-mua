@@ -71,9 +71,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls cache_gia/*_15_lich_su.csv >/dev/null 2>&1 && { echo "Cache còn nến 15'"; exit 0; }
-          gh release download nen-15p -p nen_15p.tar.gz -R "$GITHUB_REPOSITORY" 2>/dev/null \
-            && tar -xzf nen_15p.tar.gz && rm -f nen_15p.tar.gz && echo "Đã lấy lại nến 15' từ Release" \
-            || echo "Chưa có Release nen-15p"
+          # tải lỗi (mạng) → job đỏ, đồng hồ chạy lại – không đi tiếp như kho trống (29/12/2026)
+          python3 cong_cu/du_phong.py lay_tep --tag nen-15p --tep nen_15p.tar.gz
+          [ ! -f nen_15p.tar.gz ] || { tar -xzf nen_15p.tar.gz && rm -f nen_15p.tar.gz && echo "Đã lấy lại nến 15' từ Release"; }
 
       - name: Tải phần nến 15' mới
         timeout-minutes: 100
@@ -96,6 +96,5 @@ jobs:
           ls cache_gia/*_15_lich_su.csv >/dev/null 2>&1 || { echo "Không có nến 15' – bỏ qua"; exit 0; }
           tar -czf nen_15p.tar.gz cache_gia/*_15_lich_su.csv
           ls -lh nen_15p.tar.gz
-          gh release view nen-15p -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create nen-15p -R "$GITHUB_REPOSITORY" \
-            --title "Nến 15' toàn sàn (tự cập nhật hằng tuần)" --notes "Tải nen_15p.tar.gz – giải nén ra cache_gia/<MÃ>_15_lich_su.csv"
-          gh release upload nen-15p nen_15p.tar.gz --clobber -R "$GITHUB_REPOSITORY"
+          # tên tạm → đủ dung lượng → đổi tên, giữ 1 đời trước; nhỏ hơn 90 % bản đang giữ → từ chối (cong_cu/du_phong.py)
+          python3 cong_cu/du_phong.py day --tag nen-15p --tep nen_15p.tar.gz --nguong 0.9

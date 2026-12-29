@@ -15,9 +15,9 @@
 #     khai: biểu đồ Tra cứu mã đủ phiên ngay chiều hôm đó (27/11/2026: VIC nhảy 23 → 27 vì chưa tới lượt xoay vòng)
 #   • bấm tay khi cần
 # SAO LƯU (19/11/2026): cache Actions không vĩnh viễn (7 ngày không dùng / repo > 10 GB → xoá) – mất thì phải tải lại mọi
-# mã vài giờ, Vietcap IQ dễ chặn. Lượt thứ Bảy (hoặc bấm tay sao_luu) nén docs/ma/du_lieu (dữ liệu CÔNG KHAI, đã đăng
-# trên Pages) → tài sản du_lieu.tar.zst của bản phát hành "sao-luu-tra-cuu" (ghi đè, không phình lịch sử git); lượt nào
-# không lấy được cache thì khôi phục từ bản sao lưu trước khi chạy.
+# mã vài giờ, Vietcap IQ dễ chặn. Mỗi ngày 1 lần (29/12/2026, trước: thứ Bảy; hoặc bấm tay sao_luu) nén docs/ma/du_lieu (dữ
+# liệu CÔNG KHAI, đã đăng trên Pages) → tài sản du_lieu.tar.zst của bản phát hành "sao-luu-tra-cuu", giữ 3 đời (mới nhất, hôm
+# trước, tuần trước); mất cache / tệp cụt → bù từ đó; dựng xong mà thiếu so với đầu lượt → không lưu (cong_cu/du_phong.py).
 name: Du lieu tra cuu
 
 on:
@@ -41,7 +41,7 @@ on:
         type: boolean
         default: false
       sao_luu:
-        description: "Sao lưu dữ liệu lên bản phát hành sao-luu-tra-cuu ngay (thường tự làm lượt thứ Bảy)"
+        description: "Sao lưu dữ liệu lên bản phát hành sao-luu-tra-cuu ngay (thường tự làm mỗi ngày 1 lần)"
         type: boolean
         default: false
 
@@ -70,7 +70,7 @@ jobs:
       run:
         working-directory: danh-muc
     permissions:
-      contents: write              # tạo / ghi đè tài sản bản phát hành sao-luu-tra-cuu (sao lưu tuần)
+      contents: write              # tạo / ghi đè tài sản bản phát hành sao-luu-tra-cuu (sao lưu hằng ngày)
       actions: write               # gọi bang_thi_truong.yml triển khai trang
     env:
       CONG_KHAI: "1"
@@ -113,18 +113,11 @@ jobs:
           key: tra-cuu-${{ github.run_id }}
           restore-keys: tra-cuu-
 
-      - name: Mất cache → khôi phục từ bản sao lưu tuần (bản phát hành sao-luu-tra-cuu)
-        if: steps.kho.outputs.cache-matched-key == ''
+      - name: Mất cache / tệp cụt → bù từ bản sao lưu (cong_cu/du_phong.py)
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release download sao-luu-tra-cuu -p du_lieu.tar.zst -D "$RUNNER_TEMP" -R "$GITHUB_REPOSITORY"; then
-            mkdir -p docs/ma && tar --zstd -xf "$RUNNER_TEMP/du_lieu.tar.zst" -C docs/ma
-            echo "::warning::Không có cache tra-cuu – đã khôi phục bản sao lưu tuần ($(du -sh docs/ma/du_lieu | cut -f1))"
-          else
-            echo "::warning::Không có cache tra-cuu và chưa có bản sao lưu – tải lại từ đầu"
-          fi
+        run: python3 cong_cu/du_phong.py lay --kho tra-cuu
 
       - name: Dựng dữ liệu tra cứu (BCTC, định giá, kế hoạch, bất thường, chiến lược)
         if: env.SAU_PHIEN != 'true'
@@ -233,28 +226,26 @@ jobs:
         working-directory: .
         run: node thi_truong/thong_ke_mau.js docs/ma/du_lieu danh-muc/ptcp/loc_quy_b.json 100 || echo "::warning::Thống kê mẫu lỗi – trang giữ dữ liệu cũ"
 
+      # nguồn trả thiếu / tệp cụt → bù từ bản sao lưu; vẫn thiếu → job đỏ, KHÔNG lưu (trang và cache giữ bản cũ, đồng hồ chạy lại)
+      - name: Kiểm đủ dữ liệu trước khi lưu
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 cong_cu/du_phong.py kiem --kho tra-cuu
+
       - name: Lưu dữ liệu (cache cho Bang thi truong)
         uses: actions/cache/save@v5
         with:
           path: docs/ma/du_lieu
           key: tra-cuu-${{ github.run_id }}
 
-      - name: Sao lưu tuần (thứ Bảy / bấm tay) → bản phát hành sao-luu-tra-cuu
+      - name: Sao lưu hằng ngày → bản phát hành sao-luu-tra-cuu (giữ 3 đời)
         if: github.ref == 'refs/heads/main'
         working-directory: .
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          SAO_LUU: ${{ inputs.sao_luu }}
-        run: |
-          [ "$(TZ=Asia/Ho_Chi_Minh date +%u)" = 6 ] || [ "$SAO_LUU" = true ] || { echo "Không phải lượt sao lưu"; exit 0; }
-          [ -d docs/ma/du_lieu ] && [ -f docs/ma/du_lieu/ds.json ] || { echo "::warning::Thiếu dữ liệu – không sao lưu"; exit 0; }
-          tar --zstd -cf "$RUNNER_TEMP/du_lieu.tar.zst" -C docs/ma du_lieu
-          gh release view sao-luu-tra-cuu -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 || gh release create sao-luu-tra-cuu \
-            -R "$GITHUB_REPOSITORY" --latest=false --title "Sao lưu dữ liệu Tra cứu mã" \
-            --notes "Bản nén docs/ma/du_lieu (dữ liệu công khai của trang Tra cứu mã) – workflow Du lieu tra cuu ghi đè mỗi thứ Bảy; dùng khi mất cache Actions."
-          gh release upload sao-luu-tra-cuu "$RUNNER_TEMP/du_lieu.tar.zst" --clobber -R "$GITHUB_REPOSITORY"
-          echo "Đã sao lưu $(du -h "$RUNNER_TEMP/du_lieu.tar.zst" | cut -f1) ($(find docs/ma/du_lieu -type f | wc -l) tệp)"
+        run: python3 cong_cu/du_phong.py sao_luu --kho tra-cuu ${{ inputs.sao_luu && '--ep' || '' }}
 
       - name: Triển khai trang (gọi Bang thi truong)
         if: github.ref == 'refs/heads/main'

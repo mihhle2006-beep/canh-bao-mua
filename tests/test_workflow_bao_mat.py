@@ -98,6 +98,57 @@ def test_khong_nuot_loi_lenh_python():
     assert not sai, f"lệnh python hỏng mà không để lại cảnh báo: {sai}"
 
 
+def test_workflow_goi_dung_module_va_dung_co():
+    """29/12/2026 (chủ quỹ: "làm chữa lỗi trước"): mọi `python -m gói.mô_đun --cờ` / `python tệp.py --cờ` trong workflow phải trỏ tới tệp
+    CÓ THẬT và cờ phải có trong mã nguồn – đổi tên hàm / bỏ cờ mà quên workflow thì test đỏ, không đợi tới 1 giờ sáng mới hỏng."""
+    import re
+    goc = os.path.dirname(os.path.dirname(THU_MUC))
+    noi = [goc, os.path.join(goc, "danh-muc"), *os.environ.get("PYTHONPATH", "").split(os.pathsep)]
+    noi = [x for x in noi if x and os.path.isdir(x)]
+    co_dm = any(os.path.isfile(os.path.join(x, "ptcp", "cau_hinh.py")) for x in noi)
+    sai, dem = [], 0
+    for f in sorted(glob.glob(os.path.join(THU_MUC, "*.yml")) + glob.glob(os.path.join(goc, "bang_rieng", "*.yml"))):
+        for job in (yaml.safe_load(open(f, encoding="utf-8")).get("jobs") or {}).values():
+            for s in job.get("steps") or []:
+                lenh = re.sub(r"\\\s*\n\s*", " ", str(s.get("run", "")))
+                for m in re.finditer(r"python3? (?:-m ([a-z_]+(?:\.[a-z_0-9]+)*)|((?:cong_cu|thi_truong|canh_bao|bo_loc)/[a-z_0-9/]+\.py))([^\n|;&]*)", lenh):
+                    mo, tep, duoi = m.groups()
+                    if mo in ("pip", "pytest", "venv") or (mo and mo.split(".")[0] in ("ptcp", "bt_quy_b", "dmuc") and not co_dm):
+                        continue
+                    ds = [tep] if tep else [mo.replace(".", "/") + ".py", mo.replace(".", "/") + "/__main__.py"]
+                    p = next((os.path.join(x, d) for x in noi for d in ds if os.path.isfile(os.path.join(x, d))), None)
+                    noi_goi = f"{os.path.basename(f)}: {mo or tep}"
+                    if not p:
+                        if not mo or os.path.isdir(os.path.join(goc, mo.split(".")[0])) or mo.split(".")[0] in ("ptcp",):
+                            sai.append(noi_goi + " – không có tệp")
+                        continue
+                    dem += 1
+                    ma_nguon = open(p, encoding="utf-8").read()
+                    sai += [f"{noi_goi} – không có cờ {c}" for c in re.findall(r"(?<![\w-])(--[a-z_]+)", re.sub(r"\$\{\{.*?\}\}", "", duoi))
+                            if f'"{c}"' not in ma_nguon and f"'{c}'" not in ma_nguon]
+    assert dem >= 30 and not sai, f"workflow gọi sai: {sai}"
+
+
+def test_moi_buoc_luu_cache_dung_cho_trang_deu_kiem_truoc():
+    """Kho dữ liệu của trang (tra-cuu / quant-web / vi-mo): lưu cache phải đứng SAU bước `du_phong.py kiem`, và phải có sao lưu –
+    thêm kho mới mà quên thì mất cache là mất dữ liệu."""
+    for f, kho, khoa in (("tra_cuu_web.yml", "tra-cuu", "tra-cuu-"), ("quant_web.yml", "quant", "quant-web-"), ("vi_mo.yml", "vi-mo", "vi-mo-")):
+        d = yaml.safe_load(open(os.path.join(THU_MUC, f), encoding="utf-8"))
+        st = d["jobs"]["dung"]["steps"]
+        o = {v: [i for i, s in enumerate(st) if f"du_phong.py {v} --kho {kho}" in str(s.get("run", ""))] for v in ("kiem", "sao_luu")}
+        luu = [i for i, s in enumerate(st) if "cache/save" in str(s.get("uses", "")) and str(s["with"]["key"]).startswith(khoa)]
+        assert len(luu) == 1 and o["kiem"] and o["sao_luu"] and o["kiem"][0] < luu[0] < o["sao_luu"][0], f
+        assert d["jobs"]["dung"]["permissions"]["contents"] == "write", f"{f}: thiếu quyền đẩy bản sao lưu"
+    d = yaml.safe_load(open(os.path.join(THU_MUC, "bang_thi_truong.yml"), encoding="utf-8"))["jobs"]
+    ten = [str(s.get("name") or s.get("uses")) for s in d["dung"]["steps"]]
+    lay = next(i for i, x in enumerate(ten) if "bù từ bản sao lưu" in x)
+    chot = next(i for i, x in enumerate(ten) if x.startswith("Chốt"))
+    assert max(i for i, x in enumerate(ten) if x.startswith("Lấy ")) < lay < chot < ten.index("Gói trang")
+    goi = [s for s in d["dung"]["steps"] if s.get("name") == "Gói trang" or "upload-pages" in str(s.get("uses"))]
+    assert len(goi) == 2 and all("steps.chot.outputs.du == '1'" in s["if"] for s in goi)
+    assert "du != '1'" in d["trien_khai"]["steps"][0]["if"] and "exit 1" in d["trien_khai"]["steps"][0]["run"]
+
+
 def test_workflow_goi_code_repo_nay_phai_checkout_repo_nay():
     """29/12/2026: kho_bctc.yml gọi `python -m thi_truong.ds_san` nhưng chỉ checkout danh-muc → ModuleNotFoundError, danh sách sàn
     vẫn đứng ngày cũ – chạy thử trên GitHub mới lộ. Job nào chạy gói Python / script của repo này thì phải checkout repo này."""

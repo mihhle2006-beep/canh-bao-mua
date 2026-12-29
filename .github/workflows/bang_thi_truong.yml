@@ -29,6 +29,10 @@ on:
         description: "Chỉ dựng bảng → trang riêng bang-thi-truong (bỏ nến phút / bước giá / triển khai Pages canh-bao-mua)"
         type: boolean
         default: false
+      bo_qua_chot:
+        description: "Vẫn đăng dù dữ liệu ít hơn trang đang chạy (chủ ý bớt mã / bớt mục)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -56,6 +60,7 @@ jobs:
       contents: write              # chỉ dùng khi ghi_nhanh (nhánh thử nghiệm)
     outputs:
       pages: ${{ steps.pages.outputs.bat }}
+      du: ${{ steps.chot.outputs.du }}
     steps:
       - uses: actions/checkout@v5
 
@@ -168,6 +173,24 @@ jobs:
           key: quant-web-${{ github.run_id }}
           restore-keys: quant-web-
 
+      - name: Lấy dữ liệu tab Vĩ mô (workflow "Vi mo" – cache mới nhất)
+        if: steps.pages.outputs.bat == '1' && github.ref == 'refs/heads/main' && !inputs.chi_bang
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: docs/vi_mo
+          key: vi-mo-${{ github.run_id }}
+          restore-keys: vi-mo-
+
+      # 29/12/2026 DỰ PHÒNG (cong_cu/du_phong.py): cache mất / cụt → bù từ bản sao lưu trên Release; bước "Chốt" bên dưới so với trang
+      # đang chạy, thiếu quá 20 % → KHÔNG đăng (trước: mất cache là đăng trang trắng dữ liệu, đè bản đang tốt).
+      - name: Mất cache / tệp cụt → bù từ bản sao lưu
+        if: steps.pages.outputs.bat == '1' && github.ref == 'refs/heads/main' && !inputs.chi_bang
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 cong_cu/du_phong.py lay --kho tra-cuu,quant,vi-mo
+
       # Nến 1' / 5' HÔM NAY cho trang Biểu đồ (trong giờ giao dịch, mỗi lần chạy): nối nến mới vào bản dựng sáng của "Du lieu tra cuu"
       # cho ~60 mã thanh khoản cao nhất + mã đang giữ + mã bot đang khuyến nghị / bộ lọc. Chỉ vào bản triển khai (không lưu cache).
       - name: Nến phút hôm nay (trang Biểu đồ)
@@ -199,24 +222,21 @@ jobs:
         continue-on-error: true
         run: python -m thi_truong.chung_quyen_web --ra docs/ma/du_lieu
 
-      - name: Lấy dữ liệu tab Vĩ mô (workflow "Vi mo" – cache mới nhất)
+      - name: Chốt – đủ dữ liệu so với trang đang chạy mới đăng
+        id: chot
+        continue-on-error: true          # lỗi ở đây chỉ chặn đăng trang Tra cứu, bảng thị trường vẫn đẩy
         if: steps.pages.outputs.bat == '1' && github.ref == 'refs/heads/main' && !inputs.chi_bang
-        continue-on-error: true
-        uses: actions/cache/restore@v5
-        with:
-          path: docs/vi_mo
-          key: vi-mo-${{ github.run_id }}
-          restore-keys: vi-mo-
+        run: python3 cong_cu/du_phong.py chot ${{ inputs.bo_qua_chot && '--ep' || '' }}
 
       - name: Gói trang
-        if: steps.pages.outputs.bat == '1' && github.ref == 'refs/heads/main' && !inputs.chi_bang
+        if: steps.pages.outputs.bat == '1' && github.ref == 'refs/heads/main' && !inputs.chi_bang && steps.chot.outputs.du == '1'
         run: |
           mkdir -p _site && cp -r docs/. _site/
           # mã bản = băm CODE từng trang (không đổi khi chỉ dữ liệu đổi) → trang đang mở tự tải lại khi có bản mới
           sed -i "s/__BAN__/$(cat docs/ma/index.html docs/ma/*.js | sha1sum | cut -c1-10)/" _site/ma/index.html
 
       - uses: actions/upload-pages-artifact@v5
-        if: steps.pages.outputs.bat == '1' && github.ref == 'refs/heads/main' && !inputs.chi_bang
+        if: steps.pages.outputs.bat == '1' && github.ref == 'refs/heads/main' && !inputs.chi_bang && steps.chot.outputs.du == '1'
         with:
           path: _site
 
@@ -303,7 +323,7 @@ jobs:
     needs: dung
     if: ${{ !cancelled() && needs.dung.result == 'success' && needs.dung.outputs.pages == '1' && github.ref == 'refs/heads/main' && !inputs.chi_bang }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15                # deploy-pages chờ tối đa 10' (giới hạn của action) + tải bản dựng
+    timeout-minutes: 25                # deploy-pages chờ tối đa 10' (giới hạn của action) × 2 lần
     concurrency:
       group: bang-thi-truong-trien-khai
       cancel-in-progress: false
@@ -312,10 +332,24 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.dp.outputs.page_url }}thi_truong/
+      url: ${{ steps.dp.outputs.page_url || steps.dp2.outputs.page_url }}thi_truong/
     steps:
+      - name: Dữ liệu thiếu → không đăng (trang cũ giữ nguyên)
+        if: needs.dung.outputs.du != '1'
+        run: |
+          echo "::error::Dữ liệu ít hơn trang đang chạy, bản sao lưu cũng không bù đủ → không đăng. Xem bước Chốt của job dung."
+          exit 1
+      # deploy-pages thỉnh thoảng lỗi chập chờn phía GitHub (12/11/2026: 2/25 lượt ở bang-thi-truong) → chờ 20 giây, thử lại 1 lần
       - id: dp
         uses: actions/deploy-pages@v5
+        continue-on-error: true
         with:
           timeout: 600000              # 10 phút = mức tối đa action cho phép (đặt cao hơn → bị hạ về 10' + cảnh báo
                                        # mỗi lượt) – kẹt hẳn thì đồng hồ chạy lại / commit sau triển khai
+      - if: steps.dp.outcome == 'failure'
+        run: sleep 20
+      - id: dp2
+        if: steps.dp.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        with:
+          timeout: 600000

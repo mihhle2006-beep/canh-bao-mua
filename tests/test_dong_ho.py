@@ -330,9 +330,19 @@ def test_giam_sat_loi_tu_chay_lai_hoac_bao_ngay():
     assert len(tin) == 1 and "danh_muc lỗi lúc 15:06" in tin[0] and len(gui) == 1
     assert all("tra_cuu_web" not in x for x in gui)
     assert gs.buoc() == [] and len(gui) == 1                  # đã xét → không nhắn / chạy lại lặp
-    gh.runs = [r(1, "tra_cuu_web.yml", 30, lan=2)]            # chạy lại vẫn lỗi → nhắn
+    gh.runs = [r(1, "tra_cuu_web.yml", 30, lan=2)]            # chạy lại vẫn lỗi (nguồn chết lâu) → chờ 30' chạy lại lần nữa, chưa nhắn
+    assert gs.buoc(tu + timedelta(minutes=59)) == [] and len(gh.post) == 1
+    assert gs.buoc(tu + timedelta(minutes=61)) == [] and gh.post == ["actions/runs/1/rerun-failed-jobs"] * 2
+    gh.runs = [r(1, "tra_cuu_web.yml", 80, lan=3)]            # vẫn lỗi → nhắn
     tin = gs.buoc()
-    assert len(tin) == 1 and "đã tự chạy lại 1 lần, vẫn lỗi" in tin[0] and gh.post == ["actions/runs/1/rerun-failed-jobs"]
+    assert len(tin) == 1 and "đã tự chạy lại 2 lần, vẫn lỗi" in tin[0] and len(gh.post) == 2
+    gh.runs = [r(9, "vi_mo.yml", 30, lan=2), r(10, "vi_mo.yml", 45, "success")]   # lượt sau đã ổn → thôi
+    assert gs.buoc(tu + timedelta(minutes=90)) == [] and len(gh.post) == 2
+    # đồng hồ đổi lượt đúng lúc đang chờ: lượt mới (bắt đầu 25' sau khi lỗi) vẫn chạy lại lần 2
+    gs2 = dong_ho.GiamSat(gh, tu + timedelta(minutes=55), gui=gui.append, in_ra=log.append)
+    gh.runs = [r(11, "quant_web.yml", 30, lan=2)]
+    assert gs2.buoc(tu + timedelta(minutes=62)) == [] and gh.post[-1] == "actions/runs/11/rerun-failed-jobs"
+    assert dong_ho.CHAY_LAI_2 <= dong_ho.CHAY_LAI
     assert not any("http" in x for x in log)                  # log công khai: chỉ tên workflow
     # bị huỷ KHÔNG có lần mới hơn (deploy Pages quá 10' – 05/11/2026) → coi là lỗi: CHAY_LAI chạy lại cả lần chạy
     gh.runs = [r(20, "bang_thi_truong.yml", 40, "cancelled")]
@@ -542,6 +552,54 @@ def test_bang_tre_bao_dung_va_chay_lai():
     assert bt.buoc(t("2026-11-16 12:00")) is None and bt.buoc(t("2026-11-14 10:30")) is None   # trưa / thứ Bảy
     gh.c["commit"] = {"committer": {"date": "2026-11-16T02:20:00Z"}, "message": "Nghỉ 2026-11-16"}
     assert bt.buoc(t("2026-11-16 10:30")) is None and len(tin) == 2
+
+
+def test_bang_tre_tu_goi_may_moi():
+    """29/12/2026: bảng đứng ≥ 5 phút → tự gọi máy mới (huỷ máy kẹt), không đợi người; máy vừa lên thì chờ; tối đa 4 lần / đợt; tin nhắn
+    15 phút ghi rõ đã thử mấy lần; bảng chạy lại → đếm lại từ đầu."""
+    class Gh:
+        repo = "chu/bang-thi-truong"
+
+        def __init__(self):
+            self.cuoi, self.runs, self.post = "2026-11-16T03:00:00Z", [], []
+
+        def _goi(self, duong, du_lieu=None, phuong=None):
+            if phuong == "POST":
+                self.post.append(duong)
+                return {}
+            if duong.startswith("actions/workflows/bang.yml/runs"):
+                return {"workflow_runs": self.runs}
+            return {"commit": {"committer": {"date": self.cuoi}, "message": "Bảng"}}
+
+        def goi(self, wf):
+            self.post.append(wf)
+    gh, tin = Gh(), []
+    bt = dong_ho.BangTre(gh, gui=tin.append, in_ra=lambda *_: None)
+    t = lambda s: datetime.fromisoformat("2026-11-16 " + s).replace(tzinfo=VN)         # noqa: E731
+    chay = lambda id_, luc: {"id": id_, "status": "in_progress", "created_at": luc, "run_started_at": luc}   # noqa: E731
+    gh.runs = [chay(7, "2026-11-16T01:35:00Z"), {"id": 6, "status": "completed", "created_at": "2026-11-13T01:35:00Z"}]
+    bt.buoc(t("10:04"))
+    assert gh.post == []                                                              # mới đứng 4 phút
+    bt.buoc(t("10:05"))
+    assert gh.post == ["actions/runs/7/cancel", "bang.yml"]                           # máy kẹt → huỷ, gọi máy mới
+    gh.runs = [chay(8, "2026-11-16T03:05:30Z")]
+    bt.buoc(t("10:08"))
+    bt.buoc(t("10:13"))
+    assert len(gh.post) == 2                                                          # máy mới chưa đủ 8 phút → chờ
+    gh.runs = []
+    bt.buoc(t("10:14"))
+    assert gh.post[2:] == ["bang.yml"]                                                # không máy nào chạy → gọi luôn
+    assert "đã tự gọi máy mới 2 lần" in bt.buoc(t("10:15")) and len(tin) == 1
+    bt.buoc(t("10:23")), bt.buoc(t("10:32")), bt.buoc(t("10:41")), bt.buoc(t("10:50"))
+    assert gh.post.count("bang.yml") == 4                                             # tối đa 4 lần / đợt
+    gh.cuoi = "2026-11-16T03:51:00Z"
+    bt.buoc(t("10:52"))
+    bt.buoc(t("10:56"))
+    assert gh.post.count("bang.yml") == 5 and len(tin) == 1                           # đợt mới → đếm lại
+    gh.cuoi = "2026-11-16T03:00:00Z"
+    gh.goi = lambda wf: 1 / 0                                                         # không gọi được → vẫn nhắn đúng hạn
+    bt2 = dong_ho.BangTre(gh, gui=tin.append, in_ra=lambda *_: None)
+    assert "ĐỨNG" in bt2.buoc(t("10:20"))
 
 
 def test_giam_sat_ghi_ten_repo():

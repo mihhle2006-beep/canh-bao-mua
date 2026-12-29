@@ -776,9 +776,15 @@ const trung_vi = a => { const x = a.filter(v => v != null && isFinite(v)).sort((
 const W_RONG = () => innerWidth < 700 ? 400 : Math.max(640, Math.min(innerWidth >= 1600 ? 1340 : 1100, innerWidth - 140));   // biểu đồ hết khung
 const MAU = ["#2E7D32", "#1f6feb", "#e8710a", "#9b3fd1", "#0e9fb3", "#d1342b", "#7a8494"];
 
+async function tai_lai(u, o) {                           // mạng chập chờn / máy chủ 5xx → thử lại 1 lần sau 0,8 giây (404 thì thôi)
+  for (let i = 0; ; i++) {
+    try { const r = await fetch(u, o); if (r.status < 500 || i) return r; } catch (e) { if (i) throw e; }
+    await new Promise(x => setTimeout(x, 800));
+  }
+}
 async function lay(u, bat_buoc = true) {
   try {
-    const r = await fetch(u + (u.includes("?") ? "&" : "?") + "t=" + Math.floor(Date.now() / 300000), {cache: "no-store"});
+    const r = await tai_lai(u + (u.includes("?") ? "&" : "?") + "t=" + Math.floor(Date.now() / 300000), {cache: "no-store"});
     if (!r.ok) throw new Error(r.status + " " + u);
     return await r.json();
   } catch (e) { if (bat_buoc) throw e; return null; }
@@ -4734,7 +4740,7 @@ function xlsx_chi_so(ma, k) {
 let Q_DS = null;
 const Q_KHO = {}, Q_TU = {};
 async function lay_gz(u) {
-  const r = await fetch(u);
+  const r = await tai_lai(u);
   if (!r.ok) throw new Error(r.status + " " + u);
   const b = await r.arrayBuffer(), d = new Uint8Array(b, 0, Math.min(2, b.byteLength));
   return d[0] === 0x1f && d[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).json()
@@ -4745,7 +4751,7 @@ async function q_tai(ma) {
   if (!Q_DS?.ma?.[ma]) return null;
   if (!Q_KHO[ma]) {
     const d = await lay_gz(`${DL}quant/${ma}.json.gz?v=${encodeURIComponent(Q_DS.ngay || "")}`);
-    Q_TU[d.tu] = Q_TU[d.tu] || await (await fetch(DL + "quant/" + encodeURIComponent(d.tu))).json();
+    Q_TU[d.tu] = Q_TU[d.tu] || await lay(DL + "quant/" + encodeURIComponent(d.tu));
     Q_KHO[ma] = d;
   }
   return Q_KHO[ma];

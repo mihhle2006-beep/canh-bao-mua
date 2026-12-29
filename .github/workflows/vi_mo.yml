@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45            # lần đầu tải TPCP HNX từ 2013 (~3.400 ngày) – sau đó đệm, chỉ tải 10 ngày gần nhất
     permissions:
-      contents: read
+      contents: write              # sao lưu lên bản phát hành sao-luu-tra-cuu
       actions: write               # gọi bang_thi_truong.yml triển khai trang
     steps:
       - uses: actions/checkout@v5
@@ -70,12 +70,24 @@ jobs:
         with:
           path: cache_du_lieu/vi_mo
           key: vimo-dem-${{ github.run_id }}
+      # tệp cụt / thiếu → bù từ bản sao lưu; vẫn thiếu → job đỏ, KHÔNG lưu (trang và cache giữ bản cũ, đồng hồ chạy lại)
+      - name: Kiểm đủ dữ liệu trước khi lưu
+        if: ${{ !inputs.thu_nguon }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 cong_cu/du_phong.py kiem --kho vi-mo
       - name: Lưu dữ liệu cho trang (bang_thi_truong.yml lấy bản mới nhất)
         if: github.ref == 'refs/heads/main' && !inputs.thu_nguon          # cache nhánh khác main không dùng được ở main
         uses: actions/cache/save@v5
         with:
           path: docs/vi_mo
           key: vi-mo-${{ github.run_id }}
+      - name: Sao lưu hằng ngày → bản phát hành sao-luu-tra-cuu (giữ 3 đời)
+        if: github.ref == 'refs/heads/main' && !inputs.thu_nguon
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 cong_cu/du_phong.py sao_luu --kho vi-mo
       - name: Triển khai trang
         if: github.ref == 'refs/heads/main' && !inputs.thu_nguon
         env:

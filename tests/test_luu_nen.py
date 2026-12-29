@@ -6,6 +6,8 @@ import json
 import os
 from datetime import datetime
 
+import pytest
+
 from thi_truong import luu_nen as L
 from thi_truong import phut_web
 
@@ -68,7 +70,35 @@ def test_luu_lan_dau_tai_lui_roi_gop(tmp_path):
     with gzip.open(kho.tai_ve("nen1_2026-11.jsonl.gz"), "rt") as f:
         dong = [json.loads(x) for x in f]
     assert [(d["ngay"], d["ma"]) for d in dong] == sorted((d["ngay"], d["ma"]) for d in dong)   # sắp ngày rồi mã
-    assert L.doc_thang(str(tmp_path / "khong.gz")) == {}
+
+
+def test_file_thang_hong_khong_coi_la_thang_trong(tmp_path):
+    """File tháng tải về hỏng / cụt → lỗi, KHÔNG ghi đè tháng cũ bằng riêng nến hôm nay (nguồn chỉ giữ ~3 tháng)."""
+    kho = Kho(tmp_path / "kho", ["nen1_2026-11.jsonl.gz"])
+    with open(os.path.join(kho.d, "rl_nen1_2026-11.jsonl.gz"), "wb") as f:
+        f.write(gzip.compress(b'{"ngay":"2026-11-12","ma":"AAA"}\n' * 500)[:-30])
+    t = _ts("2026-11-13 10:00")
+    with pytest.raises((OSError, EOFError)):
+        L.luu(["AAA"], kho, datetime(2026, 11, 13, 15, 12, tzinfo=VN), tai=lambda *a: [[t], [1.0], [1.0], [1.0], [1.0], [1]], in_ra=lambda *_: None)
+    assert kho.len == []
+
+
+def test_ngay_can_tai_bu_buoi_loi_va_ngay_hut():
+    n = lambda ng, so: [(ng, str(i)) for i in range(so)]                              # noqa: E731
+    d = L.date
+    assert L.ngay_can_tai([]) is None
+    assert L.ngay_can_tai(n("2026-12-22", 600) + n("2026-12-23", 590)) == d(2026, 12, 24)          # đủ → từ hôm sau
+    assert L.ngay_can_tai(n("2026-12-22", 600) + n("2026-12-23", 610) + n("2026-12-24", 421) + n("2026-12-25", 438)
+                          + n("2026-12-28", 600) + n("2026-12-29", 605)) == d(2026, 12, 24)        # hụt giữa chừng → từ ngày hụt
+
+
+def test_buoi_truoc_loi_thi_buoi_sau_tai_bu(tmp_path):
+    kho, goi = Kho(tmp_path / "kho"), []
+    tai = lambda m, tu, den: goi.append(tu) or [[den - 3600], [1.0], [1.0], [1.0], [1.0], [1]]     # noqa: E731
+    im = lambda *_: None                                                                          # noqa: E731
+    L.luu(["AAA"], kho, datetime(2026, 11, 13, 15, 12, tzinfo=VN), tai=tai, in_ra=im)              # thứ Sáu
+    L.luu(["AAA"], kho, datetime(2026, 11, 18, 15, 12, tzinfo=VN), tai=tai, in_ra=im)              # T2, T3 lỗi không lưu → thứ Tư
+    assert goi[-1] == _ts("2026-11-14 00:00")
 
 
 def test_main_chi_chay_sau_phien(monkeypatch, capsys):
