@@ -242,6 +242,8 @@ jobs:
           mkdir -p _site && cp -r docs/. _site/
           # mã bản = băm CODE từng trang (không đổi khi chỉ dữ liệu đổi) → trang đang mở tự tải lại khi có bản mới
           sed -i "s/__BAN__/$(cat docs/ma/index.html docs/ma/*.js | sha1sum | cut -c1-10)/" _site/ma/index.html
+          # tách JavaScript ra trang.js (giữ trong máy người xem theo mã bản) – không tách được thì đưa lên trang một file như cũ
+          python cong_cu/goi_trang.py _site/ma || echo "::warning::Đưa lên trang một file (chưa tách)"
 
       - uses: actions/upload-pages-artifact@v5
         if: steps.pages.outputs.bat == '1' && github.ref == 'refs/heads/main' && !inputs.chi_bang && steps.chot.outputs.du == '1'
