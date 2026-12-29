@@ -47,6 +47,9 @@ jobs:
       CONG_KHAI: "1"
     timeout-minutes: 150
     steps:
+      - uses: actions/checkout@v5                   # repo này: lượt đêm gọi thi_truong.ds_san (thiếu bước này → ModuleNotFoundError, chạy thử 29/12/2026)
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v5
         with:
           repository: ${{ vars.DANH_MUC_REPO || 'mihhle2006-beep/danh-muc' }}

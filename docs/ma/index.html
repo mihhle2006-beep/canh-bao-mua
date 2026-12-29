@@ -307,6 +307,13 @@ tr.c1 td{font-weight:650;background:#fafbfd}
 .bctc td:first-child,.bctc th:first-child{position:sticky;left:0;background:inherit;z-index:1;min-width:220px;max-width:340px;white-space:normal}
 .bctc tr{background:var(--the)}.bctc tr.c1{background:#fafbfd}
 .sort th{cursor:pointer;user-select:none}
+/* mục Quant: bảng từng sheet của mô hình */
+.q-bang tr.q-muc td{background:var(--nhan-nen);text-align:left;white-space:normal;position:static;max-width:none}.q-bang small,.dong small{color:var(--mo);font-weight:400}
+.q-bang tr.q-dau td{font-weight:650;color:var(--chu2);background:#f3f6f4}.bctc .q-f{background:#f6f9ff}
+.q-i{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--luoi);color:var(--chu2);font:600 10px/1 inherit;cursor:help;vertical-align:1px}
+.q-gy{white-space:normal;width:max-content;max-width:min(320px,80vw)}
+.q-bang td.q-gc{white-space:normal;text-align:left;min-width:260px;color:var(--chu2);font-size:12px}
+.q-chu{padding:8px 14px 0;color:var(--chu2);font-size:12.5px}.q-chu p{margin:0 0 4px}.bt p.q-tl{color:var(--chu)}
 .sort th[aria-sort]::after{content:" ▾";color:var(--nhan)}
 .sort th[aria-sort=ascending]::after{content:" ▴"}
 tbody tr.bam{cursor:pointer}tbody tr.bam:hover{background:#f7f9fc}
@@ -714,7 +721,7 @@ const CONG_CU = [["#bieu-do", "Biểu đồ", "nến · chỉ báo · công cụ
   ["#rrg", "RRG", "mã nào đang mạnh lên", "#0e9fb3", '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>'],
   ["#danh-muc", "Danh mục của tôi", "lãi lỗ · rủi ro · tỷ trọng", "#b88a00", '<path d="M3 7h18v13H3zM8 7V4h8v3"/>']];
 const TAB = [["tong-quan", "Tổng quan"], ["tin", "Tin tức"], ["ho-so", "Hồ sơ"], ["lanh-dao", "Lãnh đạo"], ["co-dong", "Cổ đông"],
-  ["co-tuc", "Cổ tức"], ["tai-chinh", "Tài chính"], ["phan-tich", "Phân tích"], ["ky-thuat", "Kỹ thuật"], ["chi-so", "Chỉ số"], ["dinh-gia", "Định giá"], ["lich-su", "Lịch sử giá"],
+  ["co-tuc", "Cổ tức"], ["tai-chinh", "Tài chính"], ["phan-tich", "Phân tích"], ["ky-thuat", "Kỹ thuật"], ["chi-so", "Chỉ số"], ["dinh-gia", "Định giá"], ["quant", "Quant"], ["lich-su", "Lịch sử giá"],
   ["bao-cao", "Báo cáo CTCK"], ["tai-lieu", "Tài liệu"], ["he-thong", "Hệ thống"]];
 let DS = null, META = {}, NG = null, MKT = null, LIVE = {}, BOT = {}, GIU = new Set(), CT_BCTC = null, TEN_CT = null, TEN_VND = null;
 // danh sách theo dõi CÁ NHÂN – chỉ lưu trong trình duyệt này (localStorage), không gửi đi đâu
@@ -1032,7 +1039,7 @@ function ve_ket_hop(nhan, cot, duong, o = {}) {      // cột (≤ 3 chuỗi, tr
   nhan.forEach((t, i) => {
     cot.forEach((ser, j) => { const v = ser.v[i]; if (v == null) return;
       const x = L + i * gw + gw * .13 + j * bw, y0 = Y(Math.max(v, 0)), h = Math.max(1, Math.abs(Y(v) - Y(0)));
-      s += `<rect x="${x}" y="${y0}" width="${bw - 1}" height="${h}" rx="2" fill="${v < 0 && ser.am ? ser.am : ser.mau}"><title>${esc(ser.ten)} ${esc(t)}: ${ty(v)}</title></rect>`; });
+      s += `<rect x="${x}" y="${y0}" width="${bw - 1}" height="${h}" rx="2" fill="${v < 0 && ser.am ? ser.am : ser.mau}"${o.mo?.(i) ? ' opacity=".5"' : ""}><title>${esc(ser.ten)} ${esc(t)}: ${ty(v)}</title></rect>`; });
     if (i % Math.ceil(n / (W < 500 ? 7 : 12)) === 0) s += `<text x="${L + i * gw + gw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#7a8494">${esc(t)}</text>`;
   });
   if (duong) {
@@ -4721,6 +4728,104 @@ function xlsx_chi_so(ma, k) {
     don_vi: "% · lần (x) · ngày · tỷ đồng – theo từng chỉ số", nhom, phan, chu_thich: "Nguồn: Vietcap (chỉ số tài chính)"});
 }
 
+// ---------------------------------------------------------------- QUANT (29/12/2026): mô hình BCTC + định giá của danh-muc ptcp/quant,
+// tính sẵn mỗi ngày (ptcp/quant_web.py, workflow quant_web.yml) → du_lieu/quant/<MÃ>.json.gz: tt = tóm tắt, sh = từng sheet
+// (dòng = [kiểu, định dạng, ô…]; ô "~12" = chữ thứ 12 của từ điển mẫu). Chỉ số đã tính, không có công thức.
+let Q_DS = null;
+const Q_KHO = {}, Q_TU = {};
+async function lay_gz(u) {
+  const r = await fetch(u);
+  if (!r.ok) throw new Error(r.status + " " + u);
+  const b = await r.arrayBuffer(), d = new Uint8Array(b, 0, Math.min(2, b.byteLength));
+  return d[0] === 0x1f && d[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).json()
+    : JSON.parse(new TextDecoder().decode(b));                                 // máy chủ đã tự giải nén
+}
+async function q_tai(ma) {
+  Q_DS = Q_DS || await lay(DL + "quant/ds.json", false);
+  if (!Q_DS?.ma?.[ma]) return null;
+  if (!Q_KHO[ma]) {
+    const d = await lay_gz(`${DL}quant/${ma}.json.gz?v=${encodeURIComponent(Q_DS.ngay || "")}`);
+    Q_TU[d.tu] = Q_TU[d.tu] || await (await fetch(DL + "quant/" + encodeURIComponent(d.tu))).json();
+    Q_KHO[ma] = d;
+  }
+  return Q_KHO[ma];
+}
+function q_so(v, f) {                                    // định dạng: p phần trăm · x lần · i số nguyên không tách nghìn · n số; "+" ghi dấu, "-" số 0 = gạch
+  if (typeof v !== "number") return v == null ? "" : esc(v);
+  const k = f?.[0] || "n", d = +(f?.[1] ?? 1);
+  if (v === 0 && f?.includes("-")) return "–";
+  const w = k === "p" ? v * 100 : v, le = k === "n" && Math.abs(w) >= 100 ? 0 : d, dau = f?.includes("+") && w > 0 ? "+" : "";
+  return k === "i" ? String(+v.toFixed(d)) : dau + so(w, le) + (k === "p" ? "%" : k === "x" ? "×" : "");
+}
+function q_san(t, gia) {                                 // các cách định giá: thanh thấp – cao, vạch giữa; mờ = ngành này không dùng để kết luận
+  const ds = [...t.cach.filter(c => c[2] > 0), ...(t.gt > 0 ? [["Tổng hợp", t.thap, t.gt, t.cao, 2]] : [])];
+  if (!ds.length) return `<div class="trong">Chưa có số liệu</div>`;
+  const W = innerWidth < 700 ? 400 : 1000, L = W < 500 ? 128 : 260, R = 58, h = 27, T = 24, H = T + ds.length * h + 6;
+  const mx = Math.max(gia || 0, ...ds.flatMap(c => [c[2], c[3] || 0])) * 1.04, X = v => L + v / mx * (W - L - R);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Giá trị theo từng cách">`;
+  ds.forEach(([ten, a, g, b, w], i) => { const y = T + i * h, mau_c = w === 2 ? "#1f6feb" : w > 0 ? "#2E7D32" : "#a9b2bd", lo = a > 0 ? a : g, hi = b > 0 ? b : g;
+    const gy = `<b>${esc(ten)}</b><br>${lo !== hi ? `${so(lo / 1000, 1)} – ${so(hi / 1000, 1)}, giữa ` : ""}<b>${so(g / 1000, 1)}</b>${w === 0 ? "<br>ngành này không dùng để kết luận" : w < 1 ? `<br>trọng số ${pt(w, 0, false)}` : ""}`;
+    s += `<text x="${L - 8}" y="${y + 17}" text-anchor="end" font-size="11.5" fill="${w ? "#2b3440" : "#8a94a0"}"${w === 2 ? ' font-weight="700"' : ""}>${esc(W < 500 && ten.length > 20 ? ten.slice(0, 19) + "…" : ten)}</text>
+      <rect x="${X(lo)}" y="${y + 7}" width="${Math.max(3, X(hi) - X(lo))}" height="13" rx="4" fill="${mau_c}" opacity="${w ? .35 : .22}"/><rect x="${X(g) - 1.5}" y="${y + 4}" width="3" height="19" rx="1.5" fill="${mau_c}"/>
+      <text x="${W - R + 6}" y="${y + 17}" font-size="11.5" fill="${w ? "#2b3440" : "#8a94a0"}"${w === 2 ? ' font-weight="700"' : ""}>${so(g / 1000, 1)}</text><rect x="0" y="${y}" width="${W}" height="${h}" fill="transparent" data-gy="${esc(gy)}"/>`; });
+  if (gia) s += `<line x1="${X(gia)}" x2="${X(gia)}" y1="${T - 4}" y2="${H - 4}" stroke="#d1342b" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${Math.min(X(gia), W - R - 20)}" y="13" text-anchor="middle" font-size="11.5" font-weight="700" fill="#d1342b">Giá ${so(gia / 1000, 2)}</text>`;
+  return s + "</svg>";
+}
+function q_tom_tat(d, gn, r) {
+  const t = d.tt, gia = gn.gia ? gn.gia * 1000 : t.gia, ch = t.gt > 0 && gia ? t.gt / gia - 1 : null, chua = /CHƯA/.test(t.kl || "");
+  const tim = re => (t.so || []).find(x => re.test(x[0])), ky = t.ky || [], n1 = ky.findIndex(x => /F$/.test(x));
+  const ln = tim(/^LNST/), dt = tim(/^(Doanh thu thuần|Tổng thu nhập hoạt động|Tổng doanh thu hoạt động|Phí bảo hiểm thuần)/), roe = tim(/^ROE/), bien = tim(/^(Biên lợi nhuận gộp|NIM|Lợi suất cho vay|Tỷ lệ kết hợp)/);
+  const o = (n, v, c) => o_so(n, v, c), dh = r?.gia_tri && gia ? r.gia_tri / gia - 1 : null, nhan_he = dh == null ? "" : dh >= .2 ? "RẺ" : dh <= -.2 ? "ĐẮT" : "HỢP LÝ";
+  let h = the("Quant", `tính ngày ${ngay_vn(d.ngay)} · giá ngày ${ngay_vn(d.ngay_gia)}`, `<div class="luoi-so">` +
+    o(chua ? "Giá trị mô hình (chưa kết luận)" : "Giá trị mô hình", t.gt > 0 ? so(t.gt / 1000, 2) : "–", t.thap > 0 && t.cao > 0 ? `khoảng ${so(t.thap / 1000, 1)} – ${so(t.cao / 1000, 1)}` : "") +
+    o("So giá hiện tại", ch == null || chua ? "–" : `<span class="${mau(ch)}">${pt(ch)}</span>`, gia ? "giá " + so(gia / 1000, 2) : "") +
+    (t.kl ? o("Kết luận", esc(t.kl[0] + t.kl.slice(1).toLowerCase()), t.tin ? "tin cậy: " + esc(t.tin[0].toLowerCase() + t.tin.slice(1)) : "") : "") +
+    (ln && n1 > 0 ? o(`LNST ${esc(ky[n1].replace("F", ""))} dự phóng`, ty(ln[2][n1]) + " tỷ", ln[2][n1 - 2] > 0 ? `${pt(ln[2][n1] / ln[2][n1 - 2] - 1)} so ${esc(ky[n1 - 2].replace("A", ""))}` : "") +
+      o(`LNST ${esc(ky[n1 + 1].replace("F", ""))} dự phóng`, ty(ln[2][n1 + 1]) + " tỷ", ln[2][n1] > 0 ? `${pt(ln[2][n1 + 1] / ln[2][n1] - 1)} so ${esc(ky[n1].replace("F", ""))}` : "") : "") +
+    (t.dau?.length ? o("Dấu hiệu rủi ro", `${t.dau.filter(x => x[1]).length}/${t.dau.length}`, t.nam_dau ? "năm " + esc(t.nam_dau.replace("A", "")) : "") : "") + `</div>` +
+    (nhan_he && t.kl && !chua && nhan_he !== t.kl ? `<p class="nhan-xet">Nhãn ${nhan_he} ở đầu trang lấy từ mục Định giá (bội số theo ngành), Quant tính theo mô hình riêng nên ra khác.</p>` : "") +
+    (t.loi?.length ? `<p class="nhan-xet">Mô hình tự kiểm tra còn lệch ở: ${t.loi.map(x => esc(x)).join("; ")}. Đọc các số liên quan thận trọng.</p>` : ""));
+  h += the("Giá trị theo từng cách", "nghìn đồng / cổ phiếu", `<div class="bieu" style="padding:6px 8px">${q_san(t, gia)}</div>${chu_giai([["Dùng để kết luận", "#2E7D32", 1], ["Chỉ tham khảo", "#a9b2bd", 1], ["Tổng hợp", "#1f6feb", 1]])}`);
+  const i_ve = ky.map((_, i) => i).filter(i => !/^LTM/.test(ky[i])), nhan = i_ve.map(i => ky[i].replace("A", "")), mo = i => /F$/.test(nhan[i]);
+  const bd = (c, d2, m) => c ? the(esc(c[0]), "tỷ đồng · cột nhạt là dự phóng", `<div class="bieu" style="padding:6px 8px">${ve_ket_hop(nhan, [{ten: c[0], v: i_ve.map(i => c[2][i]), mau: m, am: "#c62828"}],
+    d2 ? {ten: d2[0], v: i_ve.map(i => d2[2][i]), mau: "#e8a400", fmt: v => pt(v, 1, false)} : null, {ten: c[0], mo})}</div>${chu_giai([[c[0], m, 1], ...(d2 ? [[d2[0] + " (%)", "#e8a400"]] : [])])}`) : "";
+  h += `<div class="hai">${bd(dt, bien, "#1f6feb")}${bd(ln, roe, "#2E7D32")}</div>`;
+  if (t.hoi?.length) h += the(`Đọc doanh nghiệp qua ${["", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"][t.hoi.length] || t.hoi.length} câu hỏi`, "câu trả lời tự viết theo số liệu", t.hoi.map(([hoi, tl, vs]) => `<div class="bt"><b>${esc(hoi)}</b><p class="q-tl">${esc(tl || "")}</p>${vs ? `<p>${esc(vs)}</p>` : ""}</div>`).join(""));
+  if (t.dau?.length) h += the("Điều gì có thể sai", "dấu hiệu đang có xếp trước", [...t.dau].sort((a, b) => b[1] - a[1]).map(([ten, co, hoi]) =>
+    `<div class="bt"><span class="muc ${co ? "rr" : "ok"}">${co ? "Có" : "Không"}</span>${co ? `<b>${esc(ten)}</b>` : esc(ten)}${co && hoi ? `<p>${esc(hoi)}</p>` : ""}</div>`).join(""));
+  if (t.kb?.length) h += the("Ba kịch bản", "", `<div class="bang-boc"><table class="bctc"><thead><tr><th class="trai">Chỉ tiêu</th><th>Xấu</th><th>Cơ sở</th><th>Tốt</th></tr></thead><tbody>${
+    t.kb.map(([ten, f, v]) => `<tr><td class="trai">${esc(ten)}</td>${v.map(x => `<td>${q_so(x, f)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+  if (t.nhanh?.length) h += the("Đọc nhanh", "", t.nhanh.filter(x => x[1] != null).map(([ten, v, f, gc]) => `<div class="dong"><span class="n">${esc(ten)}${gc ? `<br><small>${esc(gc)}</small>` : ""}</span><span class="v">${q_so(v, f)}</span></div>`).join(""));
+  if (t.so?.length) h += the("Số chính", "tỷ đồng · chữ F là dự phóng", `<div class="bang-boc"><table class="bctc"><thead><tr><th class="trai">Chỉ tiêu</th>${ky.map(x => `<th${/F$/.test(x) ? ' class="q-f"' : ""}>${esc(x)}</th>`).join("")}</tr></thead><tbody>${
+    t.so.map(([ten, f, v]) => `<tr><td class="trai">${esc(ten)}</td>${ky.map((x, i) => `<td${/F$/.test(x) ? ' class="q-f"' : ""}>${q_so(v[i], f)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+  return h;
+}
+function q_sheet(d, sh) {                                // một sheet của mô hình: nhãn = cột A (mã số) + B, chữ dài = ghi chú
+  const tu = Q_TU[d.tu] || [], chu = v => typeof v === "string" && /^~\d+$/.test(v) ? tu[+v.slice(1)] ?? "" : v;
+  const dai = sh.w.map((w, i) => i > 1 && w >= 40), cot = sh.w.map((_, i) => i).filter(i => i > 1 && !dai[i]);     // cột rộng = ghi chú → nút i
+  let h = "", dau = "";
+  for (const r of sh.r) {
+    if (!r) continue;
+    const [kieu, f, ...o] = r, c = o.map(chu), fm = i => Array.isArray(f) ? f[i] : f;
+    if (kieu === 4) { dau += `<p>${esc(c.filter(v => v != null).join(" "))}</p>`; continue; }
+    if (kieu === 2) { const x = c.filter(v => typeof v === "string"); h += `<tr class="q-muc"><td class="trai" colspan="${cot.length + 1}"><b>${esc(x[0] || "")}</b>${x.length > 1 ? ` <small>${x.slice(1).map(esc).join(" · ")}</small>` : ""}</td></tr>`; continue; }
+    const ten = typeof c[1] === "number" ? q_so(c[1], fm(1)) : esc(c[1] ?? ""), ma_so = c[0] == null ? "" : `<small>${typeof c[0] === "number" ? q_so(c[0], fm(0)) : esc(c[0])}</small> `;
+    const gc = kieu === 3 ? [] : c.filter((v, i) => dai[i] && v != null).map(v => typeof v === "number" ? so(v, 2) : v);
+    h += `<tr class="${kieu === 3 ? "q-dau" : kieu === 1 ? "c1" : ""}"><td class="trai">${ma_so}${ten}${gc.length ? ` <span class="q-i" data-gy="${esc(`<div class="q-gy">${gc.map(esc).join("<br>")}</div>`)}">i</span>` : ""}</td>`;
+    for (const i of cot) { const v = c[i]; h += `<td${typeof v === "string" && v.length > 28 ? ' class="q-gc"' : ""}>${q_so(v, fm(i))}</td>`; }
+    h += "</tr>";
+  }
+  return `<div class="q-chu">${dau}</div><div class="bang-boc"><table class="bctc q-bang"><tbody>${h}</tbody></table></div>`;
+}
+async function quant(ma, k) {
+  let d = null;
+  try { d = await q_tai(ma); } catch (e) { return the("Quant", "", `<div class="trong">Không tải được bản quant của ${esc(ma)} – thử tải lại trang.</div>`); }
+  if (!d) return the("Quant", "", `<div class="trong">${Q_DS?.ma ? "Chưa có bản quant cho mã này. Hệ làm mọi mã HOSE, HNX và mã UPCoM vốn hoá từ 1.000 tỷ, đã có báo cáo tài chính." : "Bản quant chưa dựng xong, quay lại sau."}</div>`);
+  const i = d.sh.findIndex(x => x.t === ST.qs), chon = i >= 0 ? d.sh[i].t : "";
+  return `<div class="sub">${nut([["", "Tóm tắt"], ...d.sh.map(x => [x.t, x.t])], chon, "qs")}</div>` +
+    (chon ? the(esc(chon), `mô hình ${esc(ma)} · tính ngày ${ngay_vn(d.ngay)} · tỷ đồng nếu không ghi khác`, q_sheet(d, d.sh[i])) : q_tom_tat(d, gia_nay(ma, k), k.r));
+}
+
 // ---------------------------------------------------------------- điều hướng
 async function hien_ma(ma, tab) {
   const nd = $("#noi-dung");
@@ -4734,7 +4839,7 @@ async function hien_ma(ma, tab) {
   them_vx(ma);
   document.title = `${ma} – ${TAB.find(t => t[0] === tab)?.[1] || ""} – Tra cứu mã`;
   const ve = {"tong-quan": tong_quan, "tin": tin, "ho-so": ho_so, "lanh-dao": lanh_dao, "co-dong": co_dong, "co-tuc": co_tuc, "tai-chinh": tai_chinh, "phan-tich": phan_tich, "ky-thuat": ky_thuat,
-    "chi-so": chi_so, "dinh-gia": dinh_gia, "lich-su": lich_su, "bao-cao": bao_cao, "tai-lieu": tai_lieu, "he-thong": he_thong}[tab] || tong_quan;
+    "chi-so": chi_so, "dinh-gia": dinh_gia, "quant": quant, "lich-su": lich_su, "bao-cao": bao_cao, "tai-lieu": tai_lieu, "he-thong": he_thong}[tab] || tong_quan;
   const than = await ve(ma, k);
   nd.innerHTML = dau_ma(ma, k, tab) + than;
   dinh_ma(ma);
@@ -4760,6 +4865,7 @@ function gan_su_kien(ma, k, tab) {
   if ($("#ls-them")) $("#ls-them").onclick = () => { ST.ls_n += 30; ve_lai(); };
   document.querySelectorAll("[data-khung]").forEach(b => b.onclick = () => { ST.khung = b.dataset.khung; ve_lai(); });
   document.querySelectorAll("[data-duoi]").forEach(b => b.onclick = () => { ST.duoi = b.dataset.duoi; ve_lai(); });
+  document.querySelectorAll("[data-qs]").forEach(b => b.onclick = () => { ST.qs = b.dataset.qs; ve_lai(); });
   document.querySelectorAll("[data-ptc-di]").forEach(a => a.onclick = () => { ST.pt = a.dataset.ptcDi; });
   document.querySelectorAll("[data-ptc]").forEach(b => b.onclick = () => { ST.pt = b.dataset.ptc; ve_lai(); });
   document.querySelectorAll("[data-dp6]").forEach(b => b.onclick = () => { ST.dp6 = b.dataset.dp6 === "6"; ve_lai(); });

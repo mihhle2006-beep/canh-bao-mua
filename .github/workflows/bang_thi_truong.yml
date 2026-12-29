@@ -159,6 +159,15 @@ jobs:
           key: tra-cuu-${{ github.run_id }}
           restore-keys: tra-cuu-
 
+      - name: Lấy bản Quant từng mã (workflow "Quant web" – cache mới nhất)
+        if: steps.pages.outputs.bat == '1' && github.ref == 'refs/heads/main' && !inputs.chi_bang
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          path: docs/ma/du_lieu/quant
+          key: quant-web-${{ github.run_id }}
+          restore-keys: quant-web-
+
       # Nến 1' / 5' HÔM NAY cho trang Biểu đồ (trong giờ giao dịch, mỗi lần chạy): nối nến mới vào bản dựng sáng của "Du lieu tra cuu"
       # cho ~60 mã thanh khoản cao nhất + mã đang giữ + mã bot đang khuyến nghị / bộ lọc. Chỉ vào bản triển khai (không lưu cache).
       - name: Nến phút hôm nay (trang Biểu đồ)
