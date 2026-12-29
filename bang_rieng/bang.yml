@@ -1,8 +1,10 @@
 # REPO bang-thi-truong – VÒNG CẬP NHẬT BẢNG THỊ TRƯỜNG trong phiên, ~30 giây / lượt (người dùng 13/11/2026: ≤ 1 phút, chạy
 # ở repo này thay vì ~170 lượt / ngày ở canh-bao-mua). Bản gốc: canh-bao-mua/bang_rieng/bang.yml – canh-bao-mua tự đồng bộ
 # sang nhánh main repo này. Code: canh-bao-mua thi_truong/vong_bang.py (repo công khai – checkout không cần token).
-#   • 1 job / buổi: sáng 08:50–11:36, chiều 12:50–15:12 (đồng hồ canh-bao-mua gọi; lịch dưới dự phòng – job ngoài khung tự
-#     thoát, lượt trùng xếp hàng rồi thoát)
+#   • 1 job / buổi: sáng 08:35–11:36, chiều 12:35–15:12 (đồng hồ canh-bao-mua gọi 08:35 / 12:35 – GitHub hay xếp hàng job
+#     chiều tới 25'; lịch dưới dự phòng – job ngoài khung tự thoát, lượt trùng xếp hàng rồi thoát)
+#   • Vietcap chậm / lỗi (29/12/2026): mỗi lượt có hạn chót, lượt lỗi dùng dự phòng DNSE (chỉ số + giá mã chính); quá 10' không
+#     có lượt Vietcap → job thoát lỗi, đồng hồ chạy lại 1 lần trên máy khác (GITHUB_RUN_ATTEMPT 2: không thoát nữa)
 #   • mỗi lượt → nhánh "nhanh" p/<ngày>/<ô>.json (trang đọc qua raw.githubusercontent.com) + nến 1' hôm nay
 #     n/<ngày>/<ô>/<MÃ>.json (Tra cứu mã khung phút); 10' / lần + cuối buổi → nhánh du-lieu + trien_khai.yml (Pages)
 #   • cuối job chiều: kho nến 1' lâu dài – Release nen-1p (thi_truong/luu_nen.py)
@@ -33,7 +35,7 @@ concurrency:
 jobs:
   vong:
     runs-on: ubuntu-24.04
-    timeout-minutes: 200           # sáng 166', chiều 142'
+    timeout-minutes: 200           # sáng 181', chiều 157'
     steps:
       - uses: actions/checkout@v5
         with:

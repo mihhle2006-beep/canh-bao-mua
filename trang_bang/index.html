@@ -365,8 +365,7 @@ tbody tr:hover td{background:#f3f8f4}
     <div class="loc-dau">
       <div class="nut" id="loc-san" style="margin-left:0">
         <button data-s="" aria-pressed="true">Toàn thị trường</button><button data-s="HSX" aria-pressed="false">HSX</button>
-        <button data-s="HNX" aria-pressed="false">HNX</button><button data-s="UPCOM" aria-pressed="false">UPCoM</button>
-        <button data-s="VN30" aria-pressed="false">VN30</button><button data-s="HNX30" aria-pressed="false">HNX30</button>
+        <button data-s="UPCOM" aria-pressed="false">UPCoM</button><button data-s="VN30" aria-pressed="false">VN30</button>
       </div>
       <select id="loc-nganh" aria-label="Ngành"><option value="">Mọi ngành</option></select>
       <button class="bat" id="loc-tk" aria-pressed="true" title="GTGD trung bình 20 phiên ≥ 2 tỷ">Đủ thanh khoản</button>
@@ -494,6 +493,7 @@ let DTN_HET = false, QUY_HET = false;
 const ST = Object.assign({tab: "tq", cs: "VNINDEX", khung: "1D", kich: "vh", san: "", nganh: "", du_tk: true, tim: "",
   nhom: "gt_lon", sap: null, chieu: -1, so_dong: 100}, doc_st());
 ST.so_dong = SO_DONG();
+if (ST.san === "HNX" || ST.san === "HNX30") ST.san = "";      // 28/12/2026: cổ phiếu HNX chuyển hết sang HOSE, HNX30 ngừng tính
 
 function doc_st() { try { return JSON.parse(localStorage.getItem("bang_tt") || "{}"); } catch (e) { return {}; } }
 // THEO DÕI: danh sách mã chỉ lưu trong trình duyệt này (localStorage) – trang công khai không chứa danh mục của ai.
@@ -1081,7 +1081,7 @@ function dung_loc() {
 }
 function loc_nen() {
   const nh = D.nhom || {}, s = ST.san, tim = bo_dau(ST.tim.trim());
-  return L.filter(r => (!s || (s === "VN30" || s === "HNX30" ? (nh[s] || []).includes(r.ma) : r.san === s))
+  return L.filter(r => (!s || (s === "VN30" ? (nh[s] || []).includes(r.ma) : r.san === s))
     && (ST.nganh === "" || r.nganh === +ST.nganh) && (!ST.du_tk || (r.gt20 ?? r.gt) >= D.loc.du_tk || tim)
     && (!tim || r.tim.includes(tim)));
 }

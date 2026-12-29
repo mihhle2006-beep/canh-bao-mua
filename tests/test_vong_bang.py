@@ -22,8 +22,9 @@ def test_o_va_ten_file():
 
 
 def test_khung_gio():
-    assert V.cua_so(T("2026-11-16 08:49")) is None and V.cua_so(T("2026-11-16 08:50")) is not None
-    assert V.cua_so(T("2026-11-16 11:36")) is None and V.cua_so(T("2026-11-16 12:50")) is not None
+    assert V.cua_so(T("2026-11-16 08:34")) is None and V.cua_so(T("2026-11-16 08:35")) is not None   # 29/12/2026: sớm 15'
+    assert V.cua_so(T("2026-11-16 11:36")) is None and V.cua_so(T("2026-11-16 12:34")) is None
+    assert V.cua_so(T("2026-11-16 12:35")) is not None
     assert V.cua_so(T("2026-11-16 15:12")) is None and V.cua_so(T("2026-11-14 10:00")) is None   # thứ Bảy
     assert not V.dang_gd(T("2026-11-16 08:59")) and V.dang_gd(T("2026-11-16 09:00")) and V.dang_gd(T("2026-11-16 11:30"))
     assert not V.dang_gd(T("2026-11-16 11:31")) and not V.dang_gd(T("2026-11-16 12:59")) and V.dang_gd(T("2026-11-16 15:04"))
@@ -149,7 +150,12 @@ def test_workflow_bang_rieng():
     import sys
     sys.path.insert(0, "cong_cu")
     import dong_ho
-    assert [x[1] for x in dong_ho.LICH if x[0] == "bang-thi-truong/bang.yml"] == ["50 8 * * 1-5", "50 12 * * 1-5"]
+    bang = [x for x in dong_ho.LICH if x[0] == "bang-thi-truong/bang.yml"]
+    assert [x[1] for x in bang] == ["35 8 * * 1-5", "35 12 * * 1-5"]                 # 29/12/2026: gọi sớm 08:35 / 12:35
+    assert [x[3] for x in bang] == [165, 135]                                         # trễ tối đa vẫn tới 11:20 / 14:50
+    for x in bang:                                                                    # mốc gọi nằm trong khung chạy của vòng
+        h, m = int(x[1].split()[1]), int(x[1].split()[0])
+        assert V.cua_so(T(f"2026-11-16 {h:02d}:{m:02d}")) is not None
     b = yaml.safe_load(open(".github/workflows/bang_thi_truong.yml", encoding="utf-8"))
     tb = json.dumps(b, ensure_ascii=False)
     assert "bang_rieng/*.yml" in tb and "chuan-bi" in tb and "du-lieu-nhanh" not in tb and "nhanh" not in b["jobs"]
@@ -203,18 +209,42 @@ def test_vong_ngay_le_dung_va_ghi_nghi(tmp_path):
 
 def test_vong_loi_lien_tuc_lam_moi_ket_noi_roi_thoat(tmp_path, monkeypatch):
     """17/12/2026: 1 máy chạy bị Vietcap trả HTTP 400 cả buổi (77 lượt) – vòng cứ thử, bảng đứng. Lỗi liên tục: mỗi
-    LOI_LAM_MOI lượt mở kết nối mới; LOI_THOAT lượt → LoiLienTuc (đồng hồ chạy lại job trên máy khác)."""
+    LOI_LAM_MOI lượt mở kết nối mới; 29/12/2026: HAN_THOAT giây (10') không có lượt Vietcap nào thành công → LoiLienTuc
+    (đồng hồ chạy lại job trên máy khác) – theo THỜI GIAN, không theo số lượt (lượt lỗi chậm 3,5' làm 20 lượt thành 70')."""
     import pytest
     dh, x, log, moi = DongHo("2026-11-16 08:59:50"), Xuat(), [], []
     monkeypatch.setattr(V.nguon, "lam_moi_phien", lambda: moi.append(dh.t))
 
     def chup(cb, f, luc=None, in_tien_do=None):
         raise ValueError("https://trading.vietcap.com.vn/api/price/marketIndex/getList: HTTP 400")
-    with pytest.raises(V.LoiLienTuc, match=f"{V.LOI_THOAT} lượt lỗi liên tục"):
+    with pytest.raises(V.LoiLienTuc, match="10 phút không có lượt Vietcap nào thành công, 22 lượt lỗi liên tục"):
         V.vong({}, x, str(tmp_path / "du_lieu.json"), luc_fn=dh.luc, ngu=dh.ngu, chup=chup, in_ra=log.append,
                nen_fn=lambda ds, luc: {})
-    assert len(moi) == V.LOI_THOAT // V.LOI_LAM_MOI - 1 and x.o == []          # mở lại ở lượt 5 · 10 · 15, lượt 20 thoát
-    assert sum("mở kết nối mới" in d for d in log) == len(moi) and dh.t < T("2026-11-16 09:11")   # ~10 phút
+    assert len(moi) == 4 and x.o == []                                         # mở lại ở lượt 5 · 10 · 15 · 20
+    assert sum("mở kết nối mới" in d for d in log) == len(moi)                 # lượt đầu 09:00:50 → thoát lượt 09:11:01
+    assert T("2026-11-16 09:10:50") <= dh.t < T("2026-11-16 09:11:30")
+    dh, x, log = DongHo("2026-11-16 08:59:50"), Xuat(), []                      # lượt lỗi CHẬM (3,5'): vẫn thoát sau ~10'
+
+    def cham(cb, f, luc=None, in_tien_do=None):
+        dh.t += pd.Timedelta(seconds=185)
+        raise ValueError("Read timed out")
+    with pytest.raises(V.LoiLienTuc, match="4 lượt lỗi liên tục"):
+        V.vong({}, x, str(tmp_path / "du_lieu.json"), luc_fn=dh.luc, ngu=dh.ngu, chup=cham, in_ra=log.append,
+               nen_fn=lambda ds, luc: {})
+    assert dh.t < T("2026-11-16 09:15")                                         # trước: 20 lượt × 3,5' = 70'
+
+
+def test_vong_lan_chay_lai_khong_thoat(tmp_path):
+    """Lần chạy lại (GITHUB_RUN_ATTEMPT ≥ 2 – đồng hồ đã đổi máy 1 lần): Vietcap vẫn lỗi → không thoát, thử tới hết buổi
+    (29/12/2026 mọi máy GitHub cùng chậm); báo 1 lần."""
+    dh, x, log = DongHo("2026-11-16 10:50:00"), Xuat(), []
+
+    def chup(cb, f, luc=None, in_tien_do=None):
+        raise ValueError("Read timed out")
+    luot, loi = V.vong({}, x, str(tmp_path / "du_lieu.json"), luc_fn=dh.luc, ngu=dh.ngu, chup=chup, in_ra=log.append,
+                       nen_fn=lambda ds, luc: {}, lan_chay=2)
+    assert luot == 0 and loi == 82 and dh.t >= T("2026-11-16 11:36")            # 10:50 … 11:30:30 – mọi lượt
+    assert sum("lần chạy lại thứ 2: không thoát" in d for d in log) == 1
 
 
 def test_vong_loi_xen_ke_khong_thoat(tmp_path, monkeypatch):

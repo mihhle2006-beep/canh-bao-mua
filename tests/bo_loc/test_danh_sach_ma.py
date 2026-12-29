@@ -13,3 +13,5 @@ def test_hnx_tu_ptcp(monkeypatch):
     from ptcp import san
     monkeypatch.setattr(san, "doc_san", lambda: {"HOSE": ["HPG"], "HNX": ["SHS", "CEO"]})
     assert D.lay_danh_sach_hnx() == ["SHS", "CEO"]
+    monkeypatch.setattr(san, "doc_san", lambda: {"HOSE": ["HPG", "SHS"], "HNX": [], "HNX_CU": ["SHS", "PVS"]})
+    assert D.lay_danh_sach_hnx() == ["SHS", "PVS"]          # file sau 28/12/2026: HNX rỗng → mã HNX cũ (đã sang HOSE)

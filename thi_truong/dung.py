@@ -20,8 +20,7 @@ from . import tinh
 THU_MUC_CACHE = "cache_thi_truong"
 FILE_CB = os.path.join(THU_MUC_CACHE, "chuan_bi.json")
 FILE_RA = os.path.join("docs", "thi_truong", "du_lieu.json")
-TEN_CHI_SO = {"VNINDEX": "VN-Index", "VN30": "VN30", "HNXIndex": "HNX-Index", "HNX30": "HNX30",
-              "HNXUpcomIndex": "UPCoM-Index", "VN30F1M": "VN30F1M"}
+TEN_CHI_SO = {"VNINDEX": "VN-Index", "VN30": "VN30", "HNXUpcomIndex": "UPCoM-Index", "VN30F1M": "VN30F1M"}
 SAN = ("HSX", "HNX", "UPCOM")
 GT_UPCOM_TOI_THIEU = 0.3          # tỷ – mã UPCoM đưa vào lọc nếu GTGD phiên chuẩn bị ≥ mức này (còn lại quá kém thanh khoản)
 GT_DU_THANH_KHOAN = 2.0           # tỷ / phiên TB 20 phiên → "đủ thanh khoản"
@@ -123,7 +122,7 @@ def chuan_bi(ra=FILE_CB, luong=8, in_tien_do=print):
           "ho_so": _hoac_cu("hồ sơ thanh khoản (nến 1' VN-Index)", lambda: tinh.ho_so_thanh_khoan(
               nguon.nen("VNINDEX", "ONE_MINUTE", 6000, timeout=90), so_phien=30), cu.get("ho_so"), in_tien_do),
           "vni_ngay": _hoac_cu("VN-Index ngày", vni_ngay, cu.get("vni_ngay") or [], in_tien_do),
-          "nhom": _hoac_cu("nhóm VN30 / HNX30", lambda: {g: nguon.nhom(g) for g in ("VN30", "HNX30")},
+          "nhom": _hoac_cu("nhóm VN30", lambda: {g: nguon.nhom(g) for g in ("VN30",)},   # HNX30 ngừng 28/12/2026
                            cu.get("nhom") or {}, in_tien_do), "quy": quy}
     _ghi(cb, ra)
     in_tien_do(f"  xong: {ra} ({os.path.getsize(ra) / 1e6:.1f} MB)")
@@ -593,6 +592,180 @@ def chup(cb, ra=FILE_RA, luc=None, in_tien_do=print):
         _ghi(cb["quy"]["ls"], os.path.join(os.path.dirname(ra), "quy_ls.json"))
     in_tien_do(f"  xong: {ra} ({os.path.getsize(ra) / 1e3:.0f} KB) · khớp {khop:,.0f} / tổng {tong:,.0f} tỷ · "
                f"NN {nn_nay:+,.0f} tỷ · {len(dong)} mã lọc · {len(hm)} ô bản đồ")
+    return out
+
+
+# ---------- DỰ PHÒNG khi Vietcap lỗi (vòng bảng – 29/12/2026) ----------
+# 29/12/2026: Vietcap trả lời quá chậm với mọi máy GitHub 09:00–13:30 (vòng bảng 3 lượt / buổi sáng, workflow dữ liệu
+# canh-bao-mua quá 25' mọi lượt) → bảng đứng 20–60 phút. DNSE chart-api vẫn nhanh: chỉ số / phái sinh (nguon.nen_dnse) +
+# nến 1' hôm nay ~60 mã (vong_bang.nen_hom_nay – vốn đã lấy từ DNSE) → cập nhật giá trên nền lượt Vietcap gần nhất. Đo
+# 29/12/2026: giá / cao / thấp / tham chiếu khớp Vietcap, GTGD lệch < 0,2 %.
+GIU_THE = ("gt", "tang", "giam", "dung", "tran", "san")      # DNSE không có → giữ của lượt Vietcap cùng phiên
+COT_PHIEN = ("pt", "gt", "kl_x", "mcd", "nn", "nn5", "nn10", "nn20", "chuoi", "tran", "san_gia", "cao", "thap", "rsi",
+             "p5", "p10", "p20")                          # nền là phiên trước: số của phiên đó → bỏ trống (mã DNSE điền lại)
+
+
+def _nen_phien_cuoi(nen):
+    """Nến 1' (dict t, c…) → (DataFrame phiên cuối – tinh.nen_phien, giá đóng cửa phiên liền trước | None)."""
+    if not nen or not nen.get("t"):
+        return pd.DataFrame(), None
+    t = pd.to_datetime([int(float(x)) for x in nen["t"]], unit="s") + tinh.LECH_GIO
+    c = pd.Series(pd.to_numeric(pd.Series(nen["c"]), errors="coerce").to_numpy(), index=t)
+    c = c[~c.index.duplicated(keep="last")].sort_index().dropna()
+    if not len(c):
+        return pd.DataFrame(), None
+    ph = c.index[-1].normalize()
+    truoc = c[c.index.normalize() < ph]
+    return tinh.nen_phien(nen, ph), (float(truoc.iloc[-1]) if len(truoc) else None)
+
+
+def the_du_phong(ma, nen, cu=None, ps=None, cung=False):
+    """Thẻ chỉ số từ nến 1' DNSE: giá cuối, tham chiếu = đóng cửa phiên trước, đường trong phiên. cung = nền cùng phiên
+    → giữ GT / độ rộng của thẻ cũ (cu), không thì bỏ trống. DNSE không có nến phiên ps (VD HNX chưa giao dịch lại
+    26–29/12/2026) → None (giữ thẻ cũ)."""
+    df, tc = _nen_phien_cuoi(nen)
+    if not len(df) or (ps and f"{df.index[-1]:%Y-%m-%d}" != ps):
+        return None
+    nd = 1 if ma == "VN30F1M" else 2
+    gia = float(df["c"].iloc[-1])
+    the = {"ma": ma, "ten": TEN_CHI_SO.get(ma, ma), "gia": _r(gia, nd), "tc": _r(tc, nd),
+           "td": _r(gia - tc, nd) if tc else None, "pt": _r((gia / tc - 1) * 100) if tc else None}
+    if ma != "VN30F1M":
+        the.update({k: (cu or {}).get(k) if cung else None for k in GIU_THE})
+    return {**the, **_duong(df)}
+
+
+def _gia_dnse(nen_ma, ps):
+    """{MÃ: (giá, cao, thấp, GTGD tỷ)} từ nến 1' hôm nay (dict gọn phut_web.ma_hoa – giá nghìn đồng), chỉ nến phiên ps."""
+    from . import phut_web
+    out = {}
+    for m, d in (nen_ma or {}).items():
+        try:
+            t, _o, h, l_, c, v = phut_web.giai_ma(d)
+        except (KeyError, TypeError, ValueError, IndexError):
+            continue
+        if not c or not c[-1] or c[-1] <= 0:
+            continue
+        ngay = [f"{pd.Timestamp(int(x), unit='s') + tinh.LECH_GIO:%Y-%m-%d}" for x in t]
+        k = [j for j, x in enumerate(ngay) if x == ps]
+        if not k:
+            continue
+        out[m] = (c[k[-1]], max(h[j] for j in k), min(l_[j] for j in k), sum(c[j] * (v[j] or 0) for j in k) / 1e6)
+    return out
+
+
+def _cap_nhat_ma(out, nen_ma, cb, ps, cung):
+    """Giá các mã có nến DNSE vào bảng lọc + bản đồ nhiệt (tại chỗ). Nền là phiên trước (cung False): mọi mã bỏ trống số
+    của phiên đó (COT_PHIEN), tham chiếu = giá cuối phiên đó. → số mã cập nhật."""
+    loc = out.get("loc") or {}
+    i = {k: j for j, k in enumerate(loc.get("cot") or [])}
+    if not {"ma", "gia", "pt", "tc"} <= set(i):
+        return 0
+    moi = _gia_dnse(nen_ma, ps)
+    doi = {}
+    for r in loc.get("dong") or []:
+        if not cung:
+            r[i["tc"]] = r[i["gia"]]
+            for k in COT_PHIEN:
+                if k in i:
+                    r[i[k]] = None
+            for k, v in (("tt", 0), ("co_gd", 0), ("bit", 0)):
+                if k in i:
+                    r[i[k]] = v
+        x = moi.get(r[0])
+        if not x:
+            continue
+        gia, cao, thap, gt = x
+        cu_gia, tc = r[i["gia"]], r[i["tc"]]
+        r[i["gia"]], r[i["pt"]] = _r(gia, 2), (_r((gia / tc - 1) * 100) if tc else None)
+        for k, v in (("cao", _r(cao, 2)), ("thap", _r(thap, 2)), ("gt", _r(gt)), ("co_gd", 1)):
+            if k in i:
+                r[i[k]] = v
+        tran, san = r[i["tran"]] if "tran" in i else None, r[i["san_gia"]] if "san_gia" in i else None
+        tt = 1 if tran and gia >= tran else -1 if san and gia <= san else 0
+        if "tt" in i:
+            r[i["tt"]] = tt
+        ls = _ls_truoc(cb or {}, r[0], ps)
+        kt = tinh.ky_thuat(ls, gia * 1000)                            # lịch sử IQ đơn vị đồng
+        if "bit" in i:
+            r[i["bit"]] = sum(v for k, v in BIT.items() if kt.get(k))
+        if "rsi" in i:
+            r[i["rsi"]] = kt.get("rsi")
+        for n in SO_PHIEN_DT:
+            if f"p{n}" in i:
+                r[i[f"p{n}"]] = _r(doi_n_phien((ls or {}).get("c"), gia * 1000, n))
+        doi[r[0]] = (gia, cu_gia, r[i["pt"]], tt, r[i["gt"]] if "gt" in i else None)
+    bd = out.get("ban_do") or {}
+    j = {k: n for n, k in enumerate(bd.get("cot") or [])}
+    if "ma" in j:
+        for r in bd.get("dong") or []:
+            if not cung:
+                for k in ("pt", "gt", "nn"):
+                    if k in j:
+                        r[j[k]] = None
+                if "tt" in j:
+                    r[j["tt"]] = 0
+            x = doi.get(r[j["ma"]])
+            if not x:
+                continue
+            gia, cu_gia, pt, tt, gt = x
+            if "vh" in j and cu_gia and r[j["vh"]]:
+                r[j["vh"]] = _r(r[j["vh"]] * gia / cu_gia, 0)
+            for k, v in (("pt", pt), ("tt", tt), ("gt", gt)):
+                if k in j:
+                    r[j[k]] = v
+    return len(doi)
+
+
+def chup_du_phong(cb, goc, luc, nen_ma=None, ra=None, lay=None):
+    """Lượt DỰ PHÒNG (Vietcap lỗi): goc = du_lieu lượt Vietcap gần nhất (lượt trước của vòng / bản Pages – có thể là
+    phiên trước) → bản sao cập nhật chỉ số + phái sinh (DNSE) và giá mã có nến 1' hôm nay (nen_ma); phần khác giữ của
+    goc, ghi "du_phong": {"goc" (lúc lượt Vietcap của số còn lại), "phien_goc", "so_ma", "so_cs"} (nối lượt dự phòng sau;
+    trang không hiện – chủ quỹ 29/12/2026: không cần ghi nguồn).
+    Nền là phiên trước: bỏ trống số của phiên đó (thanh khoản, khối ngoại hôm nay, tác động, % mã không có nến DNSE).
+    DNSE không có VN-Index / không có nền → ValueError."""
+    if not goc or not goc.get("chi_so"):
+        raise ValueError("dự phòng DNSE: chưa có dữ liệu nền")
+    lay = lay or nguon.nen_dnse
+    goc = {**goc, "chi_so": [x for x in goc["chi_so"]                 # bỏ thẻ chỉ số đã ngừng (HNX-Index, HNX30)
+                             if x.get("ma") in nguon.CHI_SO or x.get("ma") == "VN30F1M"]}
+    ma_cs = [x["ma"] for x in goc["chi_so"]]
+    nen = nguon.song_song(lay, ma_cs, 6)
+    df, _ = _nen_phien_cuoi(nen.get("VNINDEX"))
+    if not len(df):
+        raise ValueError("dự phòng DNSE: không có nến VN-Index")
+    ps = f"{df.index[-1]:%Y-%m-%d}"
+    cung = goc.get("phien") == ps
+    out = json.loads(json.dumps(goc, default=_mac_dinh))             # bản sao sâu
+    the, so_cs = [], 0
+    for cu in out["chi_so"]:
+        x = the_du_phong(cu["ma"], nen.get(cu["ma"]), cu, ps, cung)
+        so_cs += x is not None
+        the.append(x or cu)
+    vn30 = next((x.get("gia") for x in the if x.get("ma") == "VN30"), None)
+    for x in the:
+        if x.get("ma") == "VN30F1M" and x.get("gia") is not None:
+            x["basis"] = _r(x["gia"] - vn30, 1) if vn30 else None
+    out["chi_so"] = the
+    vni = next((x.get("gia") for x in the if x.get("ma") == "VNINDEX"), None)
+    if vni is not None:
+        out["vni_ngay"] = [x for x in out.get("vni_ngay") or [] if x[0] < ps] + [[ps, vni]]
+        out["vni_tuan"] = _tuan(nen.get("VNINDEX"))
+    if not cung:
+        tk = out.get("thanh_khoan") or {}
+        out["thanh_khoan"] = {**{k: None for k in tk}, "tb20": tk.get("tb20")}
+        kn = out.get("khoi_ngoai") or {}
+        out["khoi_ngoai"] = {**kn, "hom_nay": None, "chuoi": None, "tong20": None}
+        out["tac_dong"] = {"rong": None, "len": [], "xuong": [], "n": {}}
+    so_ma = _cap_nhat_ma(out, nen_ma, cb, ps, cung)
+    dp = goc.get("du_phong") or {}
+    out.update({"cap_nhat": f"{luc:%Y-%m-%d %H:%M:%S}", "phien": ps,
+                "dang_gd": bool(ps == f"{luc:%Y-%m-%d}" and luc.hour * 60 + luc.minute < 15 * 60 + 5),
+                "tin_hieu": tin_hieu_bot(), "danh_muc": ma_dang_giu(),
+                "du_phong": {"goc": dp.get("goc") or goc.get("cap_nhat"),
+                             "phien_goc": dp.get("phien_goc") or goc.get("phien"), "so_ma": so_ma, "so_cs": so_cs}})
+    if ra:
+        _ghi(out, ra)
     return out
 
 

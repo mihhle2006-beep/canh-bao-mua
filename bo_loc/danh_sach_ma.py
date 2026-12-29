@@ -108,10 +108,12 @@ def lay_danh_sach_hose():
 
 
 def lay_danh_sach_hnx():
-    """Mã HNX đang niêm yết: ptcp/san_niem_yet.json (cập nhật python -m ptcp.san); thiếu → VNDirect; lỗi → []."""
+    """Mã HNX của rổ hose_hnx: ptcp/san_niem_yet.json (cập nhật python -m ptcp.san) – mã HNX đang niêm yết + mã HNX cũ
+    đã chuyển sang HOSE 28/12/2026 (danh sách HOSE online / file cũ có thể chưa có chúng); thiếu → VNDirect; lỗi → []."""
     try:
         from ptcp.san import doc_san
-        ds = doc_san()["HNX"]
+        d = doc_san()
+        ds = list(dict.fromkeys(list(d["HNX"]) + list(d.get("HNX_CU") or ())))
         if ds:
             return ds
     except ImportError:
@@ -150,7 +152,7 @@ def lay_danh_sach_ma(ma=None, file_ma=None, nhom="tat_ca"):
     if nhom == "hose_hnx":                  # 17/10/2026: Quỹ Bứt Phá mua cả HNX (rổ HOSE + HNX – ptcp QUY_RO)
         ds = lay_danh_sach_ma(nhom="hose")
         hnx = lay_danh_sach_hnx()
-        print(f"  Danh sách HNX (ptcp/san_niem_yet.json): {len(hnx)} mã")
+        print(f"  Danh sách HNX + HNX cũ đã chuyển HOSE (ptcp/san_niem_yet.json): {len(hnx)} mã")
         return list(dict.fromkeys(ds + hnx))
     if nhom not in NHOM_MA:
         raise SystemExit(f"Không có nhóm '{nhom}'. Chọn một trong: {', '.join(NHOM_MA)}, hose, hose_hnx")

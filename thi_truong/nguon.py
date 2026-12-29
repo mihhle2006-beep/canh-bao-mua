@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """
 NGUỒN DỮ LIỆU bảng thị trường (dò 05/11/2026 – workflow "Chan doan nguon" --bang_thi_truong):
-  • Vietcap trading: bảng giá theo mã (≤ 400 mã / lần), chỉ số + độ rộng, nến 1' / ngày, nhóm VN30 / HNX30, tác động
+  • Vietcap trading: bảng giá theo mã (≤ 400 mã / lần), chỉ số + độ rộng, nến 1' / ngày, nhóm VN30, tác động
     lên chỉ số (top 10 kéo / đè), khớp theo bước giá có tách MUA / BÁN chủ động, danh sách mã (sàn, mã ngành ICB cấp 2).
   • Vietcap IQ: tên ngành ICB, lịch sử ngày (giá đã điều chỉnh, khối ngoại), tự doanh theo mã.
   • CafeF: khối ngoại & tự doanh cả sàn HOSE theo ngày.
+  • DNSE chart-api (DỰ PHÒNG vòng bảng, 29/12/2026): nến 1' chỉ số / phái sinh khi Vietcap lỗi (nen_dnse).
 Đơn vị gốc: giá ĐỒNG; GTGD bảng giá / chỉ số TRIỆU đồng; giá trị khối ngoại / tự doanh ĐỒNG.
 """
 import threading
@@ -19,7 +20,8 @@ CAFEF = "https://cafef.vn/du-lieu/Ajax/PageNew/DataHistory/{loai}.ashx?Symbol={m
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 "
                    "Safari/537.36", "Accept": "application/json, text/plain, */*",
      "Referer": "https://trading.vietcap.com.vn/", "Origin": "https://trading.vietcap.com.vn"}
-CHI_SO = ("VNINDEX", "VN30", "HNXIndex", "HNX30", "HNXUpcomIndex")
+CHI_SO = ("VNINDEX", "VN30", "HNXUpcomIndex")
+# 28/12/2026: 299 cổ phiếu HNX chuyển sang HOSE, HNX-Index / HNX30 ngừng tính (giữ giá 23/12) → bỏ khỏi bảng
 _LUONG = threading.local()
 _THE_HE = [0]                                 # tăng → mọi luồng tạo Session mới ở lần gọi sau (lam_moi_phien)
 
@@ -40,14 +42,41 @@ def lam_moi_phien():
     _THE_HE[0] += 1
 
 
+_GIOI_HAN = {"cho": None, "han": None}       # vòng bảng: giây chờ tối đa mỗi lần gọi · hạn chót lượt (time.monotonic)
+
+
+def gioi_han(cho=None, han=None):
+    """Vòng bảng (29/12/2026: Vietcap trả lời quá chậm với máy GitHub 09:00–13:30 – mỗi lần gọi chờ 30 giây × 3 lần, 1 lượt
+    lỗi mất ~3,5 phút, lượt "thành công" mất tới 23 phút → bảng đứng 20–60 phút): cho = giây chờ tối đa mỗi lần gọi (thay
+    timeout 30–60 của từng hàm), han = số giây còn lại của lượt – hết hạn thì lần gọi sau lỗi ngay, không thử lại. Gọi
+    không tham số = bỏ giới hạn (mặc định – việc khác ngoài vòng bảng như cũ). Áp cho mọi luồng."""
+    _GIOI_HAN["cho"] = cho
+    _GIOI_HAN["han"] = None if han is None else time.monotonic() + han
+
+
+def _cho(timeout):
+    """Giây chờ của lần gọi này theo gioi_han | None (hết hạn lượt)."""
+    t = timeout if _GIOI_HAN["cho"] is None else min(timeout, _GIOI_HAN["cho"])
+    if _GIOI_HAN["han"] is not None:
+        con = _GIOI_HAN["han"] - time.monotonic()
+        if con < 1:
+            return None
+        t = min(t, con)
+    return t
+
+
 def goi(url, body=None, so_lan=3, timeout=30, headers=None):
-    """GET (body None) / POST JSON → JSON; thử lại khi lỗi mạng / 5xx / 429."""
+    """GET (body None) / POST JSON → JSON; thử lại khi lỗi mạng / 5xx / 429 (trong giới hạn gioi_han nếu có)."""
     loi = None
     for k in range(so_lan):
+        t = _cho(timeout)
+        if t is None:
+            loi = loi or ValueError("hết hạn lượt")
+            break
         try:
             h = {**H, **(headers or {})}
-            r = (_phien().post(url, json=body, headers=h, timeout=timeout) if body is not None
-                 else _phien().get(url, headers=h, timeout=timeout))
+            r = (_phien().post(url, json=body, headers=h, timeout=t) if body is not None
+                 else _phien().get(url, headers=h, timeout=t))
             if r.status_code != 200:
                 raise ValueError(f"HTTP {r.status_code}")
             return r.json() if r.content else None
@@ -96,6 +125,9 @@ def bang_gia(ds_ma, lo=400):
     lo_ma = [ds_ma[i:i + lo] for i in range(0, len(ds_ma), lo)]
     kq = song_song(lambda i: _ds(goi(f"{TV}/price/symbols/getList", {"symbols": lo_ma[i]}, timeout=60)),
                    range(len(lo_ma)), luong=4)
+    if _GIOI_HAN["han"] is not None and len(kq) < len(lo_ma):
+        # vòng bảng (có hạn chót lượt): thiếu lô = bảng mất ~1/4 số mã mà vẫn "thành công" → lượt lỗi, lượt dự phòng giữ đủ
+        raise ValueError(f"bảng giá thiếu {len(lo_ma) - len(kq)}/{len(lo_ma)} lô")
     return [x for i in sorted(kq) for x in kq[i]]
 
 
@@ -151,3 +183,31 @@ def cafef(loai, ma="VNINDEX", so=25):
     if isinstance(x, dict):
         x = x.get("ListDataTudoanh") or []
     return x or []
+
+
+DNSE = "https://services.entrade.com.vn/chart-api/v2/ohlcs"
+# tên Vietcap → (loại, mã DNSE) – đo 29/12/2026: "HNXUpcomIndex" DNSE trả HTTP 400, phải dùng "UPCOM"
+MA_DNSE = {"VNINDEX": ("index", "VNINDEX"), "VN30": ("index", "VN30"), "HNXUpcomIndex": ("index", "UPCOM"),
+           "VN30F1M": ("derivative", "VN30F1M")}
+
+
+def nen_dnse(ma, so_ngay=7, timeout=10, so_lan=2):
+    """Nguồn DỰ PHÒNG của vòng bảng (Vietcap lỗi – 29/12/2026): nến 1' DNSE chart-api so_ngay ngày gần nhất của chỉ số /
+    phái sinh (tên như Vietcap, MA_DNSE) → {t (unix giây), o, h, l, c, v} như gap-chart | None. Không theo gioi_han (gọi
+    sau khi lượt Vietcap đã hết hạn), không gửi header trình duyệt (DNSE trả lời bình thường – đo 29/12/2026)."""
+    loai, ky = MA_DNSE.get(ma, ("stock", ma))
+    den = int(time.time())
+    for k in range(so_lan):
+        try:
+            r = requests.get(f"{DNSE}/{loai}", params={"symbol": ky, "resolution": "1", "from": den - so_ngay * 86400,
+                                                       "to": den}, timeout=timeout)
+            if r.status_code == 200:
+                j = r.json() or {}
+                return {x: j.get(x) for x in ("t", "o", "h", "l", "c", "v")} if j.get("t") and j.get("c") else None
+            if 400 <= r.status_code < 500 and r.status_code != 429:
+                return None
+        except (requests.RequestException, ValueError):
+            pass
+        if k < so_lan - 1:
+            time.sleep(0.5)
+    return None
