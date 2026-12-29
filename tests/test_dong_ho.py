@@ -461,6 +461,18 @@ def test_kenh_telegram_he_thong_va_chinh(monkeypatch):
     monkeypatch.delenv("TELEGRAM_TOKEN_HE_THONG")
     dong_ho.nhan_tele("lỗi")
     assert "botCHINH" in gui[-1][0] and gui[-1][1]["chat_id"] == ["1"]
+    # tin gọn 29/12/2026: tin kỹ thuật im lặng; máy Mac chưa nhận việc / workflow lệnh lỗi vẫn có chuông
+    im = lambda: "disable_notification" in gui[-1][1]                                  # noqa: E731
+    assert im()
+    dong_ho.nhan_tele("🖥 Máy Mac CHƯA NHẬN VIỆC", "chinh")
+    assert not im()
+    dong_ho.nhan_tele("✅ Máy Mac đã nhận việc lại", "chinh")
+    assert im()
+    gs = dong_ho.GiamSat(None, None)
+    gs.gui_to("danh_muc.yml lỗi")
+    assert not im()
+    gs.gui("vi_mo.yml lỗi")
+    assert im()
 
 
 def _bt(expr, sec):
@@ -501,8 +513,8 @@ def test_workflow_kenh_nghien_cuu_co_du_phong():
 
 
 def test_bang_tre_bao_dung_va_chay_lai():
-    """Vòng bảng thị trường (repo bang-thi-truong) không có lượt mới > 4 phút trong giờ giao dịch → 1 tin / đợt, lượt mới lại →
-    1 tin "chạy lại"; ngoài giờ / ngày nghỉ (commit "Nghỉ <ngày>") im."""
+    """Vòng bảng thị trường (repo bang-thi-truong) không có lượt mới ≥ 15 phút trong giờ giao dịch → 1 tin / đợt; lượt mới lại →
+    chỉ ghi log (29/12/2026 – tin gọn: trước 4 phút + tin "chạy lại"); ngoài giờ / ngày nghỉ (commit "Nghỉ <ngày>") im."""
     class Gh:
         repo = "chu/bang-thi-truong"
 
@@ -515,11 +527,12 @@ def test_bang_tre_bao_dung_va_chay_lai():
     gh, tin = Gh(), []
     bt = dong_ho.BangTre(gh, gui=tin.append, in_ra=lambda *_: None)
     t = lambda s: datetime.fromisoformat(s).replace(tzinfo=VN)                         # noqa: E731
-    assert bt.buoc(t("2026-11-16 10:02")) is None                                     # 2 phút – chưa
-    assert "ĐỨNG" in bt.buoc(t("2026-11-16 10:05")) and "10:00" in tin[0]
-    assert bt.buoc(t("2026-11-16 10:10")) is None and len(tin) == 1                   # 1 tin / đợt
-    gh.c["commit"]["committer"]["date"] = "2026-11-16T03:11:00Z"
-    assert bt.buoc(t("2026-11-16 10:12")).startswith("Bảng thị trường chạy lại") and len(tin) == 2
+    assert bt.buoc(t("2026-11-16 10:14")) is None                                     # 14 phút – chưa
+    assert "ĐỨNG" in bt.buoc(t("2026-11-16 10:15")) and "10:00" in tin[0]
+    assert bt.buoc(t("2026-11-16 10:20")) is None and len(tin) == 1                   # 1 tin / đợt
+    gh.c["commit"]["committer"]["date"] = "2026-11-16T03:21:00Z"
+    assert bt.buoc(t("2026-11-16 10:22")) is None and len(tin) == 1 and bt.dot is None    # chạy lại: không nhắn
+    assert "10:21" in bt.buoc(t("2026-11-16 10:40")) and len(tin) == 2                # đứng đợt mới → báo lại
     assert bt.buoc(t("2026-11-16 12:00")) is None and bt.buoc(t("2026-11-14 10:30")) is None   # trưa / thứ Bảy
     gh.c["commit"] = {"committer": {"date": "2026-11-16T02:20:00Z"}, "message": "Nghỉ 2026-11-16"}
     assert bt.buoc(t("2026-11-16 10:30")) is None and len(tin) == 2
@@ -585,6 +598,33 @@ def test_giam_sat_viec_lap_loi_le_tu_hoi_khong_nhan():
     gh.runs = [r(4, 30, "failure"), r(5, 40, "failure")]
     out = gs.buoc(luc + timedelta(minutes=41))
     assert len(out) == 1 and "lượt sau cũng lỗi" in out[0]
+
+
+def test_giam_sat_bang_chay_lai_ngay_lan_2_loi_ma_luot_sau_on_thi_im():
+    """29/12/2026 (tin gọn): bang_thi_truong lỗi → chạy lại ngay; lần 2 vẫn lỗi mà lượt kế tiếp ổn → không nhắn."""
+    moc = datetime(2026, 12, 29, 12, 39, tzinfo=UTC)
+
+    def r(id_, phut, kq, lan=1):
+        luc = (moc + timedelta(minutes=phut)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return {"id": id_, "path": ".github/workflows/bang_thi_truong.yml", "name": "Bang", "status": "completed",
+                "conclusion": kq, "head_branch": "main", "updated_at": luc, "created_at": luc, "html_url": "u",
+                "run_attempt": lan}
+
+    class Gh:
+        runs, goi = [], []
+
+        def _goi(self, duong, *a):
+            if "rerun" in duong:
+                self.goi.append(duong)
+            return {"workflow_runs": self.runs}
+    gh, tin = Gh(), []
+    gs = dong_ho.GiamSat(gh, moc - timedelta(hours=1), gui=tin.append, in_ra=lambda *_: None)
+    gh.runs = [r(1, 0, "failure")]
+    assert gs.buoc(moc + timedelta(minutes=1)) == [] and gh.goi == ["actions/runs/1/rerun-failed-jobs"]   # chạy lại ngay
+    gh.runs = [r(1, 2, "failure", 2)]
+    assert gs.buoc(moc + timedelta(minutes=7)) == [] and tin == []                     # chờ lượt sau
+    gh.runs = [r(1, 2, "failure", 2), r(2, 20, "success")]
+    assert gs.buoc(moc + timedelta(minutes=25)) == [] and tin == [] and len(gh.goi) == 1
 
 
 def test_giam_sat_huy_tay_khong_nhan_qua_gio_ghi_ro():

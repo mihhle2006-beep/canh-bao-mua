@@ -11,6 +11,7 @@ on:
 permissions:
   contents: read
   actions: read
+  checks: read                     # chú thích (cảnh báo) của lượt chạy xanh – mục "lỗi ẩn"
 
 jobs:
   gac:                             # lịch GitHub tới trễ mà đồng hồ / bấm tay đã chạy từ mốc này → bỏ lượt (gac.yml)

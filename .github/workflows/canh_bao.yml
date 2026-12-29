@@ -196,7 +196,7 @@ jobs:
               ke=$(( ($(date +%s) / 900 + 1) * 900 + 5 ))
               if [ "$(TZ=Asia/Ho_Chi_Minh date -d @$ke +%H%M)" = 1430 ]; then   # 14:25: vào trễ chỉ đủ lô lẻ → mua ngay (ATC không nhận lô lẻ)
                 cho_tin $(( ke - 300 ))
-                python chay.py --che_do lo_le || echo "⚠ lượt lô lẻ 14:25 lỗi"
+                python chay.py --che_do lo_le || echo "::warning::lượt lô lẻ 14:25 lỗi"
               fi
               cho_tin $ke
             done

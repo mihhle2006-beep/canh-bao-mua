@@ -82,7 +82,7 @@ jobs:
           if [ "$LICH" = "37 18 * * *" ]; then        # lượt đêm: danh sách sàn mới nhất (có UPCoM) rồi bổ sung trong 110 phút
             # danh sách sàn: Vietcap (thi_truong.ds_san) → VNDirect / vnstock (ptcp.san) – 29/12/2026: VNDirect chặn, không có
             # vnstock nên file đứng ở 09/11/2026
-            (cd .. && PYTHONPATH=danh-muc python -m thi_truong.ds_san) || python -m ptcp.san || echo "Danh sách sàn lỗi – dùng file cũ"
+            (cd .. && PYTHONPATH=danh-muc python -m thi_truong.ds_san) || python -m ptcp.san || echo "::warning::Danh sách sàn lỗi – dùng file cũ"
             python -m ptcp.kho_bctc --bo_sung UPCOM --han_phut 110
           elif [ -n "$MA" ]; then
             python -m ptcp.kho_bctc --ma "$MA"

@@ -164,5 +164,5 @@ jobs:
           URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           curl -s -o /dev/null -X POST "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
-            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" -d disable_notification=true \
             --data-urlencode "text=⚠️ Kiểm thử hỏng (ptcp mới hoặc code mới) – bot có thể lỗi trong phiên. Xem: ${URL}"
