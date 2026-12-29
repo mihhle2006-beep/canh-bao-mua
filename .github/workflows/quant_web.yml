@@ -38,12 +38,15 @@ jobs:
       run:
         working-directory: danh-muc
     permissions:
-      contents: read
+      contents: write              # sao lưu lên bản phát hành sao-luu-tra-cuu
       actions: write               # gọi bang_thi_truong.yml triển khai trang
     env:
       CONG_KHAI: "1"
     timeout-minutes: 60            # đo 29/12/2026: ~1 giây / mã với 4 luồng → ~15'
     steps:
+      - uses: actions/checkout@v5                   # repo này (cong_cu/du_phong.py) – TRƯỚC danh-muc: checkout ở gốc dọn sạch thư mục
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v5
         with:
           repository: ${{ vars.DANH_MUC_REPO || 'mihhle2006-beep/danh-muc' }}
@@ -78,17 +81,35 @@ jobs:
           path: docs/ma/du_lieu/quant
           key: quant-web-${{ github.run_id }}
           restore-keys: quant-web-
+      - name: Mất cache / tệp cụt → bù từ bản sao lưu (cong_cu/du_phong.py)
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 cong_cu/du_phong.py lay --kho quant
       - name: Điền mẫu, tính lại, xuất JSON
         timeout-minutes: 45
         env:
           MA: ${{ inputs.ma }}
         run: python -m ptcp.quant_web --ra "$GITHUB_WORKSPACE/docs/ma/du_lieu/quant" ${MA:+--ma "$MA"}
+      # tệp cụt / thiếu → bù từ bản sao lưu; vẫn thiếu → job đỏ, KHÔNG lưu (trang và cache giữ bản cũ, đồng hồ chạy lại)
+      - name: Kiểm đủ dữ liệu trước khi lưu
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 cong_cu/du_phong.py kiem --kho quant
       - name: Lưu dữ liệu cho trang (bang_thi_truong.yml lấy bản mới nhất)
         if: github.ref == 'refs/heads/main'                              # cache nhánh khác main không dùng được ở main
         uses: actions/cache/save@v5
         with:
           path: docs/ma/du_lieu/quant
           key: quant-web-${{ github.run_id }}
+      - name: Sao lưu hằng ngày → bản phát hành sao-luu-tra-cuu (giữ 3 đời)
+        if: github.ref == 'refs/heads/main'
+        working-directory: .
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 cong_cu/du_phong.py sao_luu --kho quant
       - name: Triển khai trang
         if: github.ref == 'refs/heads/main'
         env:

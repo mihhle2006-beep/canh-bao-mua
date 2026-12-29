@@ -1,0 +1,55 @@
+# KIỂM DỮ LIỆU TRANG (29/12/2026 – chủ quỹ: "làm chữa lỗi trước"): mỗi tối xem Tra cứu, Quant, Vĩ mô trên trang và bản sao lưu còn mới
+# không (cong_cu/du_phong.py tuoi). Cũ → tự gọi lại workflow dựng; quá hạn mà vẫn cũ → job đỏ, đồng hồ nhắn 1 tin. Chủ nhật: DIỄN
+# TẬP khôi phục – tải bản sao lưu, giải nén, đếm so với trang (bản sao lưu chưa thử khôi phục thì chưa chắc dùng được).
+name: Kiem du lieu trang
+
+on:
+  schedule:
+    - cron: "17 13 * * *"          # 20:17 giờ VN – dự phòng khi đồng hồ chưa gọi
+  workflow_dispatch:
+    inputs:
+      dien_tap:
+        description: "Diễn tập khôi phục ngay (thường tự làm tối Chủ nhật)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiem-du-lieu
+  cancel-in-progress: false
+
+jobs:
+  gac:                             # lịch GitHub tới trễ mà đồng hồ / bấm tay đã chạy từ mốc này → bỏ lượt (gac.yml)
+    if: github.event_name == 'schedule'
+    uses: ./.github/workflows/gac.yml
+    with:
+      wf: kiem_du_lieu.yml
+    permissions:
+      actions: read
+      contents: read
+  kiem:
+    needs: gac
+    if: ${{ !cancelled() && needs.gac.outputs.chay != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write               # gọi lại workflow dựng khi dữ liệu cũ
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Tuổi dữ liệu trên trang + bản sao lưu
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 cong_cu/du_phong.py tuoi
+      - name: Diễn tập khôi phục (Chủ nhật / bấm tay)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIEN_TAP: ${{ inputs.dien_tap }}
+        run: |
+          [ "$(TZ=Asia/Ho_Chi_Minh date +%u)" = 7 ] || [ "$DIEN_TAP" = true ] || { echo "Không phải ngày diễn tập"; exit 0; }
+          python3 cong_cu/du_phong.py dien_tap

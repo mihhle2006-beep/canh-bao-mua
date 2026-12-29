@@ -1629,12 +1629,29 @@ async function lay_o() {
 }
 const lay_dl = async u => { const r = await fetch(u + "?t=" + Date.now(), {cache: "no-store"}); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
 let LAN_NEN = 0;
+// DỰ PHÒNG bản nền (29/12/2026): Pages lỗi → nhánh du-lieu (cùng dữ liệu, máy chủ khác) → bản sao ở trang Tra cứu → bản đã xem lần
+// trước lưu trong trình duyệt (dòng trạng thái ghi giờ của bản đó, không giả là mới)
+async function lay_nen() {
+  const kho = async () => { try { return await caches.open("bang-v1"); } catch (e) { return null; } };
+  let loi;
+  for (const u of [URL_DL, ...(CHU ? [`https://raw.githubusercontent.com/${CHU}/bang-thi-truong/du-lieu/du_lieu.json`, GOC + "thi_truong/du_lieu.json"] : [])]) {
+    try {
+      const j = await lay_dl(u);
+      if (!j?.cap_nhat) throw new Error("dữ liệu rỗng");
+      kho().then(k => k?.put(URL_DL, new Response(JSON.stringify(j)))).catch(() => {});
+      return j;
+    } catch (e) { loi = loi || e; }
+  }
+  const c = await (await kho())?.match(URL_DL);
+  if (c) return c.json();
+  throw loi;
+}
 async function tai() {
   try {
     const ds = [];
     let loi = null;
     if (!D || Date.now() - LAN_NEN > (trong_gio_gd() ? 5 : 1) * 60000) {      // bản nền Pages: lúc mở; 5' / lần (ngoài giờ 1')
-      try { ds.push(await lay_dl(URL_DL)); LAN_NEN = Date.now(); } catch (e) { loi = e; }
+      try { ds.push(await lay_nen()); LAN_NEN = Date.now(); } catch (e) { loi = e; }
     }
     const n = await lay_o();
     if (n) ds.push(n);

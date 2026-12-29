@@ -5,7 +5,8 @@ Release "nen-1p" của repo bang-thi-truong, mỗi tháng 1 file nen1_<YYYY-MM>.
   {"ma": "FPT", "ngay": "2026-11-13", "t0": …, "dt": […], "c": […], "o": […], "h": […], "l": […], "v": […]}
   (mã hoá như phut_web.ma_hoa – giải bằng phut_web.giai_ma; 5' / 15' / 1 giờ gộp từ 1').
   • Chạy cuối job chiều của vòng bảng (bang.yml, sau 15:05): tải nến 1' hôm nay của mọi mã trong chuan_bi "vu" (HOSE + HNX +
-    UPCoM đủ thanh khoản), gộp vào file tháng (cùng mã-ngày thì thay), tải lại lên Release (ghi đè).
+    UPCoM đủ thanh khoản), gộp vào file tháng (cùng mã-ngày thì thay), đẩy lại lên Release
+    (tên tạm → đủ dung lượng → đổi tên). Buổi lỗi / ngày hụt mã: buổi sau tự tải bù.
   • Release chưa có file tháng nào → tải lùi LUI_DAU ngày (phần nguồn còn giữ) rồi chia theo tháng.
   • Nến 15' toàn sàn đã có kho bền riêng: Release nen-15p của canh-bao-mua (tai_nen_15p.yml).
 """
@@ -13,11 +14,13 @@ import argparse
 import gzip
 import json
 import os
-import subprocess
 import sys
+import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+
+from cong_cu import du_phong
 
 from . import phut_web
 
@@ -48,11 +51,13 @@ def tai_nen(ds_ma, tu, den, luong=8, tai=None):
     out = defaultdict(dict)
 
     def mot(m):
-        try:
-            x = tai(m, tu, den)
-        except Exception:                                               # noqa: BLE001
-            return m, {}
-        return m, (chia_ngay(*x) if x and x[0] else {})
+        for lan in range(2):                                            # nguồn chập chờn → thử lại 1 lần
+            try:
+                x = tai(m, tu, den)
+                return m, (chia_ngay(*x) if x and x[0] else {})
+            except Exception:                                           # noqa: BLE001
+                time.sleep(0.5)
+        return m, {}
     with ThreadPoolExecutor(luong) as ex:
         for m, theo_ngay in ex.map(mot, ds_ma):
             for ng, d in theo_ngay.items():
@@ -61,17 +66,15 @@ def tai_nen(ds_ma, tu, den, luong=8, tai=None):
 
 
 def doc_thang(duong):
-    """File tháng → {(ngày, mã): dòng JSON} (không có / hỏng → {})."""
+    """File tháng → {(ngày, mã): dòng JSON}. Không có / hỏng / cụt → lỗi: KHÔNG coi là tháng trống (29/12/2026 – trước trả {} rồi
+    ghi đè cả tháng cũ; nguồn chỉ giữ ~3 tháng nên mất là không tải lại được)."""
     out = {}
-    try:
-        with gzip.open(duong, "rt", encoding="utf-8") as f:
-            for dong in f:
-                dong = dong.strip()
-                if dong:
-                    d = json.loads(dong)
-                    out[(d["ngay"], d["ma"])] = dong
-    except (OSError, ValueError, KeyError, EOFError):
-        return {}
+    with gzip.open(duong, "rt", encoding="utf-8") as f:
+        for dong in f:
+            dong = dong.strip()
+            if dong:
+                d = json.loads(dong)
+                out[(d["ngay"], d["ma"])] = dong
     return out
 
 
@@ -82,44 +85,52 @@ def ghi_thang(duong, dong):
             f.write(dong[k] + "\n")
 
 
-class Release:
-    """Release TAG của repo qua gh CLI (GH_TOKEN)."""
+class Release(du_phong.Release):
+    """Release TAG của repo (gh). Đọc thử lại 3 lần, không đọc được → lỗi (đồng hồ chạy lại), không coi là kho trống; đẩy lên bằng
+    tên tạm rồi mới đổi tên (du_phong.day) – đứt giữa chừng vẫn còn bản cũ; bản mới nhỏ hơn hẳn bản cũ → từ chối."""
 
     def __init__(self, repo, thu_muc):
-        self.repo, self.d = repo, thu_muc
+        super().__init__(repo, TAG, "Nến 1' lâu dài (mỗi tháng 1 file, tự cập nhật sau mỗi phiên)",
+                         "nen1_<YYYY-MM>.jsonl.gz – mỗi dòng 1 mã-ngày, mã hoá như canh-bao-mua thi_truong/phut_web.py "
+                         "(giải: phut_web.giai_ma). Bản gốc: canh-bao-mua thi_truong/luu_nen.py.")
+        self.d = thu_muc
         os.makedirs(thu_muc, exist_ok=True)
 
-    def _gh(self, *a, check=True):
-        r = subprocess.run(["gh", *a, "-R", self.repo], capture_output=True, text=True, timeout=600)
-        if check and r.returncode:
-            raise RuntimeError(f"gh {a[0]} {a[1]} lỗi: {r.stderr.strip()[-200:]}")
-        return r
-
     def ds_file(self):
-        r = self._gh("release", "view", TAG, "--json", "assets", check=False)
-        if r.returncode:
-            return None                                                 # chưa có Release
-        return [a["name"] for a in json.loads(r.stdout).get("assets") or []]
+        t = du_phong.hoan_tat(self)                                     # lần trước đứt lúc đổi tên → làm nốt trước khi đọc
+        return None if t is None else list(t)
 
     def tai_ve(self, ten):
-        p = os.path.join(self.d, ten)
-        r = self._gh("release", "download", TAG, "-p", ten, "-D", self.d, "--clobber", check=False)
-        return p if not r.returncode and os.path.exists(p) else None
+        return self.tai(ten, self.d)
 
     def dua_len(self, duong):
-        if self.ds_file() is None:
-            self._gh("release", "create", TAG, "--title", "Nến 1' lâu dài (mỗi tháng 1 file, tự cập nhật sau mỗi phiên)",
-                     "--notes", "nen1_<YYYY-MM>.jsonl.gz – mỗi dòng 1 mã-ngày, mã hoá như canh-bao-mua thi_truong/phut_web.py "
-                                "(giải: phut_web.giai_ma). Bản gốc: canh-bao-mua thi_truong/luu_nen.py.")
-        self._gh("release", "upload", TAG, duong, "--clobber")
+        du_phong.day(self, duong, giu_truoc=False, nguong=0.95)
+
+
+def ngay_can_tai(khoa, xet=10, du=0.85):
+    """[(ngày, mã)] đã có → ngày đầu tiên cần tải: trong `xet` ngày gần nhất, ngày nào ít hơn `du` × trung vị số mã (buổi đó nguồn
+    lỗi – 24–25/12/2026 hụt 1/3 số mã mà không ai biết) → từ ngày đó; không hụt → ngay sau ngày cuối. Trống → None."""
+    dem = {}
+    for ng, _ in khoa:
+        dem[ng] = dem.get(ng, 0) + 1
+    if not dem:
+        return None
+    tv, gan = sorted(dem.values())[len(dem) // 2], sorted(dem)[-xet:]
+    hut = [ng for ng in gan if dem[ng] < du * tv]
+    return date.fromisoformat(hut[0]) if hut else date.fromisoformat(gan[-1]) + timedelta(days=1)
 
 
 def luu(ds_ma, kho, bay_gio=None, lui=None, tai=None, in_ra=print):
-    """Tải nến 1' hôm nay (lui ngày nếu kho chưa có file nào) → gộp vào file tháng trên Release. → số mã-ngày đã ghi."""
+    """Tải nến 1' từ sau ngày cuối đã có tới hôm nay (kho trống → LUI_DAU ngày) → gộp vào file tháng trên Release. Buổi nào lỗi
+    không lưu được thì buổi sau tự tải bù. → số mã-ngày đã ghi."""
     bay_gio = bay_gio or datetime.now(VN)
     co = kho.ds_file()
     if lui is None:
-        lui = LUI_DAU if not co else 0
+        ds = sorted(t for t in co or [] if t.startswith("nen1_"))
+        tu = ngay_can_tai([k for t in ds[-2:] for k in doc_thang(kho.tai_ve(t))])
+        lui = LUI_DAU if not tu else min(LUI_DAU, max(0, (bay_gio.date() - tu).days))
+        if lui:
+            in_ra(f"Tải từ {bay_gio.date() - timedelta(days=lui)} (kho trống / buổi trước không lưu được / ngày hụt mã)")
     dau = (bay_gio - timedelta(days=lui)).replace(hour=0, minute=0, second=0, microsecond=0)
     moi = tai_nen(ds_ma, int(dau.timestamp()), int(bay_gio.timestamp()) + 60, tai=tai)
     tong = 0
