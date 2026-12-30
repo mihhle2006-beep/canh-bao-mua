@@ -145,7 +145,7 @@ main{max-width:1440px;margin:0 auto;padding:16px}
 .vm-lich .mo{display:block;color:var(--mo);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vm-lich b{color:var(--chu);font-weight:600}.vm-lich .moi{font-size:10.5px;font-weight:650;color:#1f6feb;background:#e7f0fe;border-radius:4px;padding:0 5px;margin-left:6px}
 .vm-bang td,.vm-bang th{padding:8px 12px}.vm-bang tbody tr{cursor:pointer}.vm-bang tbody tr.chon{background:var(--nhan-nen)}
-.vm-bang td.trai b{font-weight:600}.vm-bang .mo{display:block;font-size:11px;color:var(--mo);white-space:normal;max-width:330px}
+.vm-bang td.trai b{font-weight:600}.vm-bang .ky-dt{display:none;font-size:12px;color:var(--mo)}.vm-bang .ky-dt.cu{color:var(--dung)}.vm-bang .mo{display:block;font-size:11px;color:var(--mo);white-space:normal;max-width:330px}
 .vm-tin a.d{color:inherit;text-decoration:none;cursor:pointer}.vm-tin a.d:hover b{text-decoration:underline}.vm-tin b{font-weight:550}
 .vm-bt{padding:14px 18px}.vm-bt h3{margin:0 0 2px;font-size:16px}.vm-bt dl{margin:10px 0 0}.vm-bt dt{font-weight:650;color:var(--nhan-dam);
   margin-top:10px;font-size:13px}.vm-bt dd{margin:3px 0 0;line-height:1.55;font-size:13.5px;color:var(--chu)}
@@ -156,8 +156,10 @@ main{max-width:1440px;margin:0 auto;padding:16px}
 @media (max-width:600px){.vm-o2 .d1{display:block}.vm-o2 .ten{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
   white-space:normal;line-height:1.3;min-height:2.6em}.vm-o2 .ky{display:block;margin:1px 0 0}
   .vm-o2 .d2{flex-wrap:wrap;gap:0 5px}.vm-o2 .dv{white-space:nowrap}.vm-o2 .ghi{white-space:normal;line-height:1.3}
-  .vm-o2 .gia{font-size:18px}.vm-o2 .doi{font-size:11.5px}.vm-o2{padding:8px 9px}.vm-bang td,.vm-bang th{padding:7px 6px}
-  .vm-bang .mo{display:none}}
+  .vm-o2 .gia{font-size:18px}.vm-o2 .doi{font-size:11.5px}.vm-o2{padding:8px 9px}.vm-bang td,.vm-bang th{padding:8px 4px;font-size:12.5px}
+  .vm-bang td:first-child{white-space:normal;line-height:1.3;padding-left:12px;min-width:124px}.vm-bang td.so{white-space:normal;line-height:1.3}.vm-bang td.so b{white-space:nowrap}.vm-bang th:first-child{padding-left:12px}.vm-bang td:last-child,.vm-bang th:last-child{padding-right:12px}
+  .vm-bang th{letter-spacing:0;font-size:11.5px}.vm-bang .mo{display:none}.vm-bang .ky-dt{display:block}.vm-nhip{min-width:0;gap:2px;padding:8px 12px 4px}.vm-nhip .t{white-space:normal;line-height:1.2;padding:3px 4px 3px 0}
+  .vm-nhip .c{height:auto;min-height:18px}}
 #vm-bd-hh{height:400px}@media (max-width:600px){#vm-bd-hh{height:300px}}
 @media (min-width:901px){#vm-hh-the{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
 #vm-cg-hh button{border:0;background:none;padding:2px 4px;border-radius:6px;font:inherit;color:var(--chu2)}
@@ -258,7 +260,7 @@ tbody tr{background:var(--the)}
 .loi{max-width:640px;margin:40px auto;padding:20px;text-align:center}
 [hidden]{display:none!important}
 .sao{border:0;background:none;padding:0 4px 0 0;font-size:14px;color:#c4cad4;line-height:1}
-.sao[aria-pressed=true]{color:#e0a800}
+.sao[aria-pressed=true]{color:#e0a800}@media (pointer:coarse){button.sao{padding:9px 8px 9px 6px;margin:-9px 0 -9px -6px;font-size:16px}}
 .lk-ma{color:inherit;text-decoration:none}.lk-ma:hover{color:var(--nhan);text-decoration:underline}
 .td-the{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;align-items:stretch}
 .wl2{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}.wl{width:100%;border-collapse:collapse;font-size:13px}.wl th{font-weight:500;color:var(--chu2);font-size:12px;padding:4px 8px;text-align:right}.wl td{padding:6px 8px;text-align:right;border-top:1px solid var(--vien)}.wl .trai{text-align:left}.wl tbody tr{cursor:pointer}.wl tbody tr:hover{background:var(--nen)}.wl .ten{display:block;font-size:11px;color:var(--mo);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -266,7 +268,7 @@ tbody tr{background:var(--the)}
 .quy>tbody>tr>td:first-child,.quy .dtn-mo td{white-space:normal}.quy .dtn-mo .phu{white-space:normal}
 .quy .ngan{display:none}
 @media (max-width:600px){.quy .c3t,.quy-ct .ccp,.quy .dai{display:none}.quy .ngan{display:inline}.quy .ten-ngan{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis}.quy{font-size:12px}.quy th,.quy>tbody>tr>td{padding:6px 4px}
-  .quy th{letter-spacing:0}.quy .ten{font-size:10px}.quy{table-layout:fixed}.quy th:first-child{width:31%}.quy th[data-c=ts]{width:18%}.quy th{font-size:10px}
+  .quy th{letter-spacing:0}.quy .ten{font-size:12px}.quy{table-layout:fixed}.quy th:first-child{width:31%}.quy th[data-c=ts]{width:19%}.quy th{font-size:11px;text-transform:none}
   .quy-ct td,.quy-ct th{white-space:normal;padding:3px 4px}.quy-ct .vach{max-width:40px}}
 .dtn-mo td{background:var(--nen);padding:8px 10px}.dtn tr[data-n]{cursor:pointer}.tk-ds{cursor:help;text-decoration:underline dotted}
 .td-the button{flex:0 0 auto;border:1px solid var(--vien);background:var(--the);border-radius:8px;padding:6px 10px;text-align:left;min-width:96px}
@@ -424,7 +426,7 @@ tbody tr:hover td{background:#f3f8f4}
         <div class="vm-p" data-cd="bang" hidden>
           <div class="the"><div class="khoi-dau"><h2 id="vm-ct-ten">Chỉ tiêu</h2><span class="phu" id="vm-ct-mo"></span></div>
             <div class="vm-bd" id="vm-bd-ct"></div><div class="vm-cg" id="vm-ct-ghi"></div></div>
-          <div class="the"><div class="bang-boc"><table class="vm-bang"><thead><tr><th class="trai">Chỉ tiêu</th><th>Kỳ</th><th>Giá trị</th><th class="trai an-dt">Đơn vị</th><th>Kỳ trước</th><th>Cùng kỳ</th></tr></thead><tbody id="vm-bang"></tbody></table></div></div>
+          <div class="the"><div class="bang-boc"><table class="vm-bang"><thead><tr><th class="trai">Chỉ tiêu</th><th class="an-dt">Kỳ</th><th>Giá trị</th><th class="trai an-dt">Đơn vị</th><th>Kỳ trước</th><th>Cùng kỳ</th></tr></thead><tbody id="vm-bang"></tbody></table></div></div>
         </div>
         <div class="vm-p" data-cd="tang_truong" hidden>
           <div class="the"><div class="khoi-dau"><h2>Tăng trưởng Việt Nam</h2><span class="phu">% so cùng kỳ</span></div>
@@ -1346,12 +1348,13 @@ function vm_the2(r) {                                  // thẻ tổng quan: qu�
 }
 function vm_nhip() {                                   // nhịp kinh tế: chỉ tiêu tháng × 18 tháng, màu theo độ lệch so TB 5 năm
   const n = VM.d.kt?.nhip; if (!n || !n.dong?.length) { $("#vm-nhip").innerHTML = '<p class="phu">Chưa đủ số liệu</p>'; return; }
-  const th = n.thang, cot = `minmax(150px,1.6fr) repeat(${th.length},minmax(14px,1fr)) 62px`;
+  const hep = innerWidth <= 600, bo = hep ? Math.max(0, n.thang.length - 12) : 0, th = n.thang.slice(bo);      // điện thoại: 12 tháng gần nhất, vừa màn hình
+  const cot = hep ? `minmax(96px,1fr) repeat(${th.length},12px) auto` : `minmax(150px,1.6fr) repeat(${th.length},minmax(14px,1fr)) 62px`;
   const nhan = t => { const m = +t.slice(5, 7); return m === 1 ? t.slice(0, 4) : (m % 3 === 1 ? "T" + m : ""); };
   $("#vm-nhip").style.gridTemplateColumns = cot;
   $("#vm-nhip-mo").textContent = `${n.dong.length} chỉ tiêu tháng × ${th.length} tháng tới ${"T" + (+th[th.length - 1].slice(5, 7)) + "/" + th[th.length - 1].slice(0, 4)} · màu theo độ lệch so trung bình 5 năm, theo hướng tốt của chỉ tiêu`;
   $("#vm-nhip").innerHTML = `<span></span>${th.map(t => `<span class="h">${nhan(t)}</span>`).join("")}<span class="h" style="text-align:right">Mới nhất</span>` +
-    n.dong.map(d => `<span class="t" title="${esc(d.ten)}">${esc(d.ten)}</span>` + d.o.map((m, i) => `<span class="c${m == null ? "" : " m" + m}" title="${esc(d.ten + " · T" + (+th[i].slice(5, 7)) + "/" + th[i].slice(0, 4))}"></span>`).join("") + `<span class="v">${esc(d.moi)}</span>`).join("");
+    n.dong.map(d => `<span class="t" title="${esc(d.ten)}">${esc(d.ten)}</span>` + d.o.slice(bo).map((m, i) => `<span class="c${m == null ? "" : " m" + m}" title="${esc(d.ten + " · T" + (+th[i].slice(5, 7)) + "/" + th[i].slice(0, 4))}"></span>`).join("") + `<span class="v">${esc(d.moi)}</span>`).join("");
 }
 function vm_lich() {
   const l = VM.d.kt?.lich || {}, cd = Object.fromEntries((VM.d.kt?.ct || []).map(r => [r.k, r.cd]));
@@ -1395,8 +1398,8 @@ function vm_bang(cd) {
   const ds = vm_ds_bang(cd);
   if (!ds.some(r => r.k === ST.vm_ct)) ST.vm_ct = ds[0]?.k;
   $("#vm-bang").innerHTML = ds.length ? ds.map(r => `<tr data-k="${r.k}" class="${r.k === ST.vm_ct ? "chon" : ""}" title="${esc(r.ten + " · " + r.mo + (r.nguon ? " · nguồn: " + r.nguon : ""))}">
-      <td class="trai"><b>${esc(r.ten)}</b>${vm_moi(r) ? '<span class="nhan-san">mới</span>' : ""}<span class="mo">${esc(r.mo)}</span></td>
-      <td class="${r.cu ? "cu" : ""}">${esc(r.ky)}</td><td class="so"><b>${vm_so(r.gt, r.le)}</b></td><td class="trai an-dt" style="color:var(--mo)">${esc(r.dv)}</td>
+      <td class="trai"><b>${esc(r.ten)}</b>${vm_moi(r) ? '<span class="nhan-san">mới</span>' : ""}<span class="mo">${esc(r.mo)}</span><span class="ky-dt${r.cu ? " cu" : ""}">${esc(r.ky)} · ${esc(r.dv)}</span></td>
+      <td class="an-dt${r.cu ? " cu" : ""}">${esc(r.ky)}</td><td class="so"><b>${vm_so(r.gt, r.le)}</b></td><td class="trai an-dt" style="color:var(--mo)">${esc(r.dv)}</td>
       <td class="so ${vm_mau(r.kt, r.huong)}">${vm_doi(r.kt, r.kieu, r.dv)}</td><td class="so ${vm_mau(r.ck, r.huong)}"${r.ck_chinh ? ' title="số cơ quan thống kê công bố"' : ""}>${vm_doi(r.ck, r.kieu, r.dv)}</td></tr>`).join("")
     : `<tr><td class="trai" colspan="6" style="color:var(--mo)">${cd === "tim" ? "Không thấy chỉ tiêu khớp" : "Chưa có số liệu"}</td></tr>`;
 }
@@ -1444,6 +1447,8 @@ async function ve_cd() {                               // vẽ chủ đề đang
   const c = ds.find(x => x.k === cd) || {ten: "Kết quả tìm", mo: `chỉ tiêu khớp "${ST.vm_tim}"`};
   $("#vm-cd-ten").textContent = c.ten; $("#vm-cd-mo").textContent = c.mo || "";
   document.querySelectorAll("#vm-cd-ds button").forEach(b => b.setAttribute("aria-current", String(b.dataset.cd === cd)));
+  const hang = $("#vm-cd-ds"), nut_ = hang.querySelector("[aria-current=true]");
+  if (nut_ && hang.scrollWidth > hang.clientWidth) hang.scrollLeft += nut_.getBoundingClientRect().left - hang.getBoundingClientRect().left - (hang.clientWidth - nut_.offsetWidth) / 2;   // điện thoại: chủ đề đang xem nằm giữa hàng
   const bang = VM_BANG.includes(cd);
   document.querySelectorAll("#vm .vm-p").forEach(p => p.hidden = !(p.dataset.cd === cd || (p.dataset.cd === "bang" && bang)));
   $("#vm-ky").hidden = cd === "tq" || cd === "ban_tin";                 // không có biểu đồ theo khoảng

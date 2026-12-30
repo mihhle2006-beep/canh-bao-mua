@@ -87,6 +87,8 @@ def test_theo_doi_tach_dong_va_the_dien_thoai(tmp_path, monkeypatch):
     assert b[0]["ma"] == "VJC" and b[0]["pct_f"] == -0.4 and b[0]["ngay_ban"] == "27/11" and le == ["dòng lạ không đúng định dạng"]
     h = TH._khoi_theo_doi({"bang": {"luc": "2026-11-28 01:16", "dang_mo": mo, "da_dong": dong}})
     assert "the-dt" in h and 'data-label="Lãi/lỗ"' in h and "chip giam" in h and "dòng lạ" in h and "Vừa đóng" in h
+    assert "135,80" in h and "+17,5%" in h and "(-0,8R)" in h and "chạm cắt lỗ 15,57" in h and "135.80" not in h       # một kiểu số cả trang
+    assert "cập nhật 01:16 28/11/2026" in h
     monkeypatch.chdir(tmp_path)
     with open(C.FILE_TRANG_THAI_CL, "w", encoding="utf-8") as f:
         json.dump({"khuyen_nghi": [{"ma": "FPT", "nhom": "MUA_MOI", "gia": 120, "tu": 118, "den": 121}],

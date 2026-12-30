@@ -2,6 +2,7 @@
 """Bảng thị trường (thi_truong): chuẩn hoá bảng giá, hồ sơ thanh khoản, chuỗi khối ngoại, cờ kỹ thuật, dựng du_lieu.json
 từ dữ liệu mẫu (không gọi mạng)."""
 import json
+import os
 import sys
 
 import numpy as np
@@ -1033,3 +1034,50 @@ def test_tom_lich_su_dong_cua_tuan():
     a = tinh.tom_lich_su(ds)
     assert len(a["tuan"]) == tinh.TUAN_GIU and a["tuan"][-1][0] == "2026-11-20" and all(x[0] < y[0] for x, y in zip(a["tuan"], a["tuan"][1:]))
     assert a["tuan"][-1][1] == 100                                          # phiên mới nhất của tuần cuối (danh sách mới → cũ)
+
+
+def test_chup_truoc_gio_mo_cua_giu_ban_phien_truoc(tmp_path, monkeypatch):
+    """30/12/2026 07:31: nguồn đã xoá số phiên trước (chỉ số giá 0, chưa mã nào khớp) → bảng hiện VN-Index 0,00 · mọi mã 0,00 %. Nay: chỉ số
+    lấy giá tham chiếu; bản chụp chưa có giao dịch → giữ bản phiên trước đang chạy trên trang; trang cũng rỗng / lỗi → dùng bản vừa chụp."""
+    import io
+    import urllib.request
+    from thi_truong import __main__ as M
+    the = dung._the_chi_so([{"symbol": "VNINDEX", "price": 0, "refPrice": 1571.66, "change": -1571.66, "changePercent": -100, "totalValue": 0}], {},
+                           pd.Timestamp("2026-12-29"))
+    assert (the[0]["gia"], the[0]["td"], the[0]["pt"]) == (1571.66, 0.0, 0.0)
+    rong = {"phien": "2026-12-29", "chi_so": [{"ma": "VNINDEX", "gia": 1571.66, "gt": 0}], "thanh_khoan": {"khop": 0}}
+    tot = {"phien": "2026-12-29", "chi_so": [{"ma": "VNINDEX", "gia": 1571.66, "gt": 14232}], "thanh_khoan": {"khop": 10283}}
+    assert dung.chua_mo_cua(rong) and not dung.chua_mo_cua(tot) and not dung.chua_mo_cua(None)
+    trang = {"d": tot}
+
+    def mo(url, timeout=None):
+        if trang["d"] is None or not url.endswith("du_lieu.json"):
+            raise OSError("404")
+        return io.BytesIO(json.dumps(trang["d"]).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", mo)
+    monkeypatch.delenv("MA_GIU_FILE", raising=False)
+    monkeypatch.setattr(dung, "doc_chuan_bi", lambda *a: {"x": 1})
+    chup = {"d": rong}
+    ra = tmp_path / "du_lieu.json"
+
+    def gia_chup(cb, duong):
+        dung._ghi(chup["d"], duong)
+        return chup["d"]
+
+    monkeypatch.setattr(dung, "chup", gia_chup)
+
+    def chay():
+        assert M.main(["--trang", "https://x/thi_truong", "--ra", str(ra)]) == 0
+        return json.loads(ra.read_text(encoding="utf-8"))["chi_so"][0]["gt"]
+
+    assert chay() == 14232                                             # chưa mở cửa → bản phiên trước trên trang
+    trang["d"] = rong
+    assert chay() == 0                                                 # trang cũng rỗng → bản vừa chụp (giá tham chiếu)
+    trang["d"] = None
+    assert chay() == 0                                                 # trang lỗi → như trên, không hỏng lượt
+    trang["d"], chup["d"] = tot, {**tot, "phien": "2026-12-30", "chi_so": [{"ma": "VNINDEX", "gia": 1580, "gt": 500}]}
+    assert chay() == 500                                               # đã có giao dịch → bản vừa chụp
+    wf = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".github", "workflows", "bang_thi_truong.yml"),
+              encoding="utf-8").read()
+    assert '--trang "$G"' in wf
