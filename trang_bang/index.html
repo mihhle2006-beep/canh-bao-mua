@@ -645,7 +645,7 @@ function ve_duong(hop, diem, tc, nhan_x, x_max, ten_tc) {
   hop.innerHTML = "";
   const W = Math.max(hop.clientWidth - 16, 280), H = Math.round(Math.min(Math.max(W * .46, 230), 330));
   const s = el("svg", {viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Biểu đồ chỉ số"}, hop);
-  if (diem.length < 2) { el("text", {x: W / 2, y: H / 2, "text-anchor": "middle", fill: MAU.truc}, s).textContent = "Chưa có dữ liệu"; return; }
+  if (diem.length < 2) { el("text", {x: W / 2, y: H / 2, "text-anchor": "middle", fill: MAU.truc}, s).textContent = D.cho_mo_cua ? "Chờ lệnh khớp đầu tiên lúc 9:15" : "Chưa có dữ liệu"; return; }
   const P = {l: 6, r: 58, t: 10, b: 24};
   const vals = diem.map(d => d.v).concat(tc != null ? [tc] : []);
   let lo = Math.min(...vals), hi = Math.max(...vals); const du = (hi - lo) * .08 || 1; lo -= du; hi += du;
@@ -929,7 +929,7 @@ function ve_tk() {
       <span style="width:${Math.min((tk.du_kien || 0) / mx * 100, 100)}%;background:#bcd2f7"></span>
       <span style="width:${(tk.tong || 0) / mx * 100}%;background:var(--nhan)"></span>
       ${tk.tb20 ? `<i class="vach" style="left:${tk.tb20 / mx * 100}%" title="TB20"></i>` : ""}</div>
-    <div class="nho so">${D.dang_gd && tk.du_kien ? `Dự kiến cả phiên ~${nf(tk.du_kien, 0)} tỷ` : "Cả phiên"}${so_tb != null ? ` (<span class="${lop(so_tb)}">${dau(so_tb, 0)}%</span> so TB20)` : ""} · TB20 ${nf(tk.tb20, 0)} tỷ</div></div>
+    <div class="nho so">${D.dang_gd && tk.du_kien ? `Dự kiến cả phiên ~${nf(tk.du_kien, 0)} tỷ` : D.cho_mo_cua ? "Chưa khớp lệnh" : "Cả phiên"}${so_tb != null ? ` (<span class="${lop(so_tb)}">${dau(so_tb, 0)}%</span> so TB20)` : ""} · TB20 ${nf(tk.tb20, 0)} tỷ</div></div>
   <div class="muc"><div class="hang"><span class="nhan">Khối ngoại ròng</span><span class="lon so ${lop(kn.hom_nay)}">${ty(kn.hom_nay)}</span></div>
     <div class="hang"><span class="nho so">${kn.chuoi ? `${kn.chuoi > 0 ? "Mua" : "Bán"} ròng ${Math.abs(kn.chuoi)} phiên liên tiếp · ` : ""}20 phiên ${ty(kn.tong20)}</span><span style="margin-left:auto" id="kn-cot"></span></div></div>
   <div class="muc"><div class="hang"><span class="nhan">Tự doanh ròng</span><span class="lon so ${lop(tdo.rong)}">${ty(tdo.rong)}</span></div>
@@ -1598,7 +1598,7 @@ function ve_trang_thai() {                     // 13/11/2026: bảng ~30 giây /
   const trua = p >= 691 && p < 780 && D.phien === v.toISOString().slice(0, 10);          // nghỉ trưa của chính phiên hôm nay
   const cu = D.dang_gd && !trua && tuoi > 2;
   $("#cham").className = "cham" + (D.dang_gd && !cu && !trua ? " song" : "");
-  $("#trang-thai").textContent = `Phiên ${ngay_vn(D.phien)}/${D.phien.slice(0, 4)} · ${D.dang_gd ? (trua ? "nghỉ trưa" : cu ? `dữ liệu cách đây ${Math.round(tuoi)} phút` : "đang giao dịch") : "đã đóng cửa"} · cập nhật ${D.cap_nhat.slice(11, D.dang_gd ? 19 : 16)}`;
+  $("#trang-thai").textContent = `Phiên ${ngay_vn(D.phien)}/${D.phien.slice(0, 4)} · ${D.dang_gd ? (trua ? "nghỉ trưa" : cu ? `dữ liệu cách đây ${Math.round(tuoi)} phút` : D.cho_mo_cua ? "giá dự kiến mở cửa" : "đang giao dịch") : "đã đóng cửa"} · cập nhật ${D.cap_nhat.slice(11, D.dang_gd ? 19 : 16)}`;
 }
 function ve_tat() {
   if (!D) return;

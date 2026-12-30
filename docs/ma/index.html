@@ -1136,7 +1136,7 @@ function chuoi_gia(k, ma) {                    // lịch sử (gia_dai từ khi 
     }
   } else x = {d: [...D.d], o: [...D.o], h: [...D.h], l: [...D.l], c: [...D.c], v: [...D.v], nn: D.d.map(() => null)};
   const l = LIVE[ma] || live_cs(ma), ph = MKT?.phien, cuoi = x.d[x.d.length - 1];
-  if (l && l.gia && ph && ph > cuoi && l.co_gd) {
+  if (l && l.gia && ph && ph > cuoi && l.co_gd && !MKT.cho_mo_cua) {      // 09:00–09:15 chỉ có giá dự kiến → chưa vẽ nến hôm nay
     const c0 = x.c[x.c.length - 1];
     if (phien_sau(cuoi) !== ph) x.cu = cuoi;                     // lịch sử giá chưa cập nhật tới phiên trước
     else if (l.tc && c0 && Math.abs(l.tc / c0 - 1) > .01 && !/UPCOM/i.test(k.r?.san || "")) {   // ngày GDKHQ (cổ tức / tách):
