@@ -85,4 +85,4 @@ def test_mo_lai_dung_ban_trong_may(tmp_path, monkeypatch):
     assert kq["cdn_cu"] >= 1, "bản không đúng dấu thì không được giữ"
     assert kq["mat_mang"], "mất mạng vẫn phải mở được"
     assert kq["hong"]["lan_tai"] == 2 and "Tải lại" in kq["hong"]["chu"]
-    assert kq["dt"] == {"them": True, "dong": True, "theo_doi": True, "xem_them": True, "tran": 0, "sao": True, "may_an": True}
+    assert kq["dt"] == {"them": True, "dong": True, "theo_doi": True, "xem_them": True, "bang": [10, 40, 10, 8, 30, 8], "tran": 0, "sao": True, "may_an": True}

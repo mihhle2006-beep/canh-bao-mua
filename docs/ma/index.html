@@ -866,6 +866,7 @@ details.kt-dong{padding:0}
   .gap{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.phu.gap,.o-phu.gap{-webkit-line-clamp:1}
   .nut-gap{display:block;border:0;background:none;color:var(--nhan);font-weight:600;font-size:14px;padding:2px 16px 14px;margin:0}
   .nhan-xet.gap{padding-bottom:0;border-bottom:12px solid var(--nhat);margin-bottom:0}.nhan-xet+.nut-gap{padding-top:6px}.bt .nut-gap{padding:4px 0 0}.than .nut-gap{padding:6px 0 0}
+  .gon-d tr.an-d{display:none!important}.bang-boc+.nut-gap{width:100%;padding:12px 16px 14px;text-align:center;border-top:1px solid var(--luoi)}
   .van.gap{margin-bottom:0;padding-bottom:0}.van+.nut-gap{padding-top:6px}
   /* hàng nút phụ (Quant, Chỉ số): một hàng vuốt ngang */
   .sub{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0;padding:4px 16px 12px}.sub::-webkit-scrollbar{display:none}.sub button{flex:none;font-size:14px;padding:7px 14px}
@@ -3405,6 +3406,7 @@ function tim_ma_ten(b, bang, re) {
   for (const c of Object.keys(b[bang] || {})) if (re.test(ten_ct(b, bang, c))) return c;
   return null;
 }
+const DONG_CHINH = /^(tổng|doanh thu thuần|chi phí (hoạt động$|dự phòng rủi ro)|lợi nhuận (gộp|thuần|trước|sau thuế|kế toán)|lưu chuyển (tiền )?thuần|tiền và .*(đầu|cuối) kỳ)/i;   // điện thoại: luôn hiện khi bảng thu gọn
 const TONG_VND = /^(tổng|doanh thu thuần|lợi nhuận (gộp|thuần|sau thuế|kế toán)|nợ phải trả$|vốn chủ sở hữu$|lưu chuyển tiền thuần)/i;   // dòng tổng in đậm
 const nut_nguon = b => b?.co_dai ? `<span class="nut">${nut([["vc", "Vietcap · từ 2018"], ["vnd", "VNDirect · từ 2008"]], ST.nguon, "nguon")}</span>` : "";
 async function tai_chinh_vnd(ma, k, b) {          // BCTC VNDirect (tên / mã chỉ tiêu riêng, cấp theo mã số) – lịch sử từ ~2008
@@ -3438,7 +3440,7 @@ async function tai_chinh_vnd(ma, k, b) {          // BCTC VNDirect (tên / mã c
   }
   const co = bd[ST.bang] || {};
   const bang = `<div class="bang-boc" id="bang-bctc"><table class="bctc"><thead><tr><th class="trai">Tỷ đồng</th>${nhan.map(t => `<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>` +
-    Object.keys(co).map(c => { const tong = TONG_VND.test(T[c] || ""), v = cat(co[c]); return `<tr class="${tong ? "c1" : ""}"><td class="trai">${esc(T[c] || c)}</td>${v.map(x => `<td class="${x < 0 ? "g" : ""}">${x ? ty(x) : "–"}</td>`).join("")}</tr>`; }).join("") +
+    Object.keys(co).filter(c => cat(co[c]).some(Boolean)).map(c => { const tong = TONG_VND.test(T[c] || ""), v = cat(co[c]); return `<tr class="${tong ? "c1" : DONG_CHINH.test(T[c] || "") ? "" : "an-d"}"><td class="trai">${esc(T[c] || c)}</td>${v.map(x => `<td class="${x < 0 ? "g" : ""}">${x ? ty(x) : "–"}</td>`).join("")}</tr>`; }).join("") +
     `</tbody></table></div>`;
   return `<p class="m nho" style="margin:0 0 10px">Nguồn VNDirect: tên chỉ tiêu theo VNDirect (khác Vietcap), xếp theo mã chỉ tiêu, dòng tổng in đậm; số năm cũ chưa qua bước khớp kiểm toán Q4 như nguồn Vietcap.</p>` +
     the("Báo cáo tài chính", `VNDirect · ${q ? bd.q.length + " quý" : bd.y.length + " năm"} (${esc(nhan[0] || "")} → ${esc(nhan.at(-1) || "")}) ${nut_tai("tai-bctc", "Tải Excel BCTC")}`,
@@ -3478,7 +3480,7 @@ async function tai_chinh(ma, k) {
   const dong = cay.filter(x => co[x[0]]).map(x => [x[0], x[1], x[2]]);
   for (const c of Object.keys(co)) if (!dong.some(x => x[0] === c)) dong.push([c, 1, ten_ct(b, ST.bang, c)]);
   const bang = `<div class="bang-boc" id="bang-bctc"><table class="bctc"><thead><tr><th class="trai">Tỷ đồng</th>${nhan.map(t => `<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>` +
-    dong.map(([c, lv, t]) => { const v = cat(co[c]); return `<tr class="${lv <= 1 ? "c1" : ""}"><td class="trai" style="padding-left:${16 + (lv - 1) * 12}px">${esc(t)}</td>${v.map(x => `<td class="${x < 0 ? "g" : ""}">${x ? ty(x) : "–"}</td>`).join("")}</tr>`; }).join("") +
+    dong.filter(([c]) => cat(co[c]).some(Boolean)).map(([c, lv, t]) => { const v = cat(co[c]); return `<tr class="${lv <= 1 ? "c1" : DONG_CHINH.test(t) ? "" : "an-d"}"><td class="trai" style="padding-left:${16 + (lv - 1) * 12}px">${esc(t)}</td>${v.map(x => `<td class="${x < 0 ? "g" : ""}">${x ? ty(x) : "–"}</td>`).join("")}</tr>`; }).join("") +
     `</tbody></table></div>`;
   const sub = `<p class="m nho" style="margin:0 0 10px">Z-Score, F-Score, M-Score, DuPont 6 nhân tố, chất lượng lợi nhuận, định giá đa phương pháp: <a href="#${esc(ma)}/phan-tich">tab Phân tích</a></p>`;
   let h = sub + the("Báo cáo tài chính", `${({CT: "doanh nghiệp", NH: "ngân hàng", CK: "chứng khoán", BH: "bảo hiểm"})[b.loai] || ""} · ${q ? b.q.length + " quý" : b.y.length + " năm"} · Q4 khớp số kiểm toán ${nut_tai("tai-bctc", "Tải Excel BCTC")}`,
@@ -4617,7 +4619,7 @@ function phan_ung_html(k) {                               // pu (thi_truong/phan
   if (!pu.length) return "";
   const nhom = (f) => { const a = pu.filter(f).map(z => z[7]).filter(v => v != null); return a.length ? `${pt(tb(a), 1)} (${a.length} quý)` : "–"; };
   return the("Phản ứng giá sau BCTC", `ngày biết chắc = ngày công bố hoặc hạn luật (hết quý + 30 ngày), lấy ngày sớm hơn · lãi tính từ phiên kế tiếp · LNST tăng > 20%: 20 phiên sau TB ${nhom(z => z[3] > .2)} · LNST giảm: ${nhom(z => z[3] < 0)}`,
-    `<div class="bang-boc"><table><thead><tr><th class="trai">Quý</th><th>Ngày biết chắc</th><th>LNST (tỷ)</th><th>So cùng kỳ</th><th title="Mức bất ngờ: chênh cùng kỳ ÷ độ dao động 8 quý trước">SUE</th><th title="Đóng cửa 2 phiên trước → phiên đầu sau ngày biết chắc">Phản ứng</th><th>+5 phiên</th><th>+20 phiên</th><th>+60 phiên</th><th title="Lãi 20 phiên trừ lãi VN-Index cùng kỳ">Vượt VNI 20</th></tr></thead><tbody>` +
+    `<div class="bang-boc"><table class="dai"><thead><tr><th class="trai">Quý</th><th>Ngày biết chắc</th><th>LNST (tỷ)</th><th>So cùng kỳ</th><th title="Mức bất ngờ: chênh cùng kỳ ÷ độ dao động 8 quý trước">SUE</th><th title="Đóng cửa 2 phiên trước → phiên đầu sau ngày biết chắc">Phản ứng</th><th>+5 phiên</th><th>+20 phiên</th><th>+60 phiên</th><th title="Lãi 20 phiên trừ lãi VN-Index cùng kỳ">Vượt VNI 20</th></tr></thead><tbody>` +
     pu.map(z => `<tr><td class="trai">${esc(z[0].replace("-Q", " Q"))}</td><td>${ngay_vn(z[1])}</td><td class="${z[2] < 0 ? "g" : ""}">${ty(z[2])}</td><td class="${mau(z[3])}">${pt(z[3], 0)}</td><td>${z[4] != null ? so(z[4], 1) : "–"}</td>` +
       [5, 6, 7, 8, 9].map(j => `<td class="${mau(z[j])}">${pt(z[j], 1)}</td>`).join("") + `</tr>`).join("") + `</tbody></table></div>`);
 }
@@ -4662,8 +4664,8 @@ function tin(ma, k) {
     (tat.length > t.length ? `<button class="them" id="tin-them">Xem thêm ${Math.min(20, tat.length - t.length)} tin</button>` : "") : `<div class="trong">Chưa có tin.</div>`);
 }
 function bao_cao(ma, k) {
-  const bc = k.n?.bc || [], gn = gia_nay(ma, k);
-  return the("Báo cáo phân tích", "công ty chứng khoán · Simplize / CafeF", bc.length ? `<div class="ds-tin">${bc.map(x => `<a href="${url(x.link) || "#"}" target="_blank" rel="noopener"><div><b>${esc(x.ctck)}</b>${x.kn ? ` · ${esc(x.kn)}` : ""}${x.mt ? ` · giá mục tiêu <b>${so(x.mt, 2)}</b>${gn.gia ? ` <span class="${mau(x.mt / gn.gia - 1)}">(${pt(x.mt / gn.gia - 1)})</span>` : ""}` : ""}</div><div>${esc(x.tieu_de)}</div><div class="ngay">${ngay_vn(x.ngay)}${url(x.link) ? " · mở báo cáo" : ""}</div></a>`).join("")}</div>` : `<div class="trong">Chưa có báo cáo.</div>`);
+  const bc = k.n?.bc || [], gn = gia_nay(ma, k), ds = innerWidth <= 600 && ST.bc_het !== ma && bc.length > 12 ? bc.slice(0, 8) : bc;
+  return the("Báo cáo phân tích", "công ty chứng khoán · Simplize / CafeF", bc.length ? `<div class="ds-tin">${ds.map(x => `<a href="${url(x.link) || "#"}" target="_blank" rel="noopener"><div><b>${esc(x.ctck)}</b>${x.kn ? ` · ${esc(x.kn)}` : ""}${x.mt ? ` · giá mục tiêu <b>${so(x.mt, 2)}</b>${gn.gia ? ` <span class="${mau(x.mt / gn.gia - 1)}">(${pt(x.mt / gn.gia - 1)})</span>` : ""}` : ""}</div><div>${esc(x.tieu_de)}</div><div class="ngay">${ngay_vn(x.ngay)}${url(x.link) ? " · mở báo cáo" : ""}</div></a>`).join("")}</div>${ds.length < bc.length ? `<button class="them" id="bc-het">Xem đủ ${bc.length} báo cáo</button>` : ""}` : `<div class="trong">Chưa có báo cáo.</div>`);
 }
 const GOC_TL = "https://cafefnew.mediacdn.vn/";
 function giai_tl(j) {                          // tl/<MÃ>.json gọn {loai: [tên], ds: [[loại, năm, kỳ, tên, link "~…"]]} → [{loai, nam, ky, ten, link}]
@@ -4682,7 +4684,7 @@ async function tai_lieu(ma, k) {               // đủ mọi bản CafeF (tl/<M
   const tl = k.tl || k.n?.tl || [], loai = [...new Set(tl.map(x => x.loai))];
   if (!tl.length) return the("Tài liệu gốc", "", `<div class="trong">Chưa có danh sách tài liệu (cập nhật xoay vòng mỗi sáng).</div>`);
   const chon = loai.includes(ST.tl) ? ST.tl : loai[0], ds = tl.filter(x => x.loai === chon);
-  const nam = [...new Set(ds.map(x => x.nam || "Khác"))], hien = ST.tl_het ? nam : nam.slice(0, 5);
+  const nam = [...new Set(ds.map(x => x.nam || "Khác"))], hien = ST.tl_het ? nam : nam.slice(0, innerWidth <= 600 ? 2 : 5);   // điện thoại: 2 năm mới nhất
   const an = ds.filter(x => !hien.includes(x.nam || "Khác")).length;
   const dong = x => { const mt = /\d/.test(x.ten) ? "" : mo_ta_tl(x.link);
     return `<a href="${url(x.link)}" target="_blank" rel="noopener"><div>${esc(x.ten || x.loai)}${mt ? ` <span class="m">– ${esc(mt)}</span>` : ""}</div><div class="ngay">${esc(x.ky)}${/\.pdf/i.test(x.link) ? " · PDF" : ""}</div></a>`; };
@@ -5278,6 +5280,7 @@ function gan_su_kien(ma, k, tab) {
   document.querySelectorAll("[data-nguon]").forEach(b => b.onclick = () => { ST.nguon = b.dataset.nguon; ve_lai(); });
   document.querySelectorAll("[data-pel]").forEach(b => b.onclick = () => { ST.pel = b.dataset.pel; ve_lai(); });
   document.querySelectorAll("[data-pen]").forEach(b => b.onclick = () => { ST.pen = +b.dataset.pen; ve_lai(); });
+  if ($("#bc-het")) $("#bc-het").onclick = () => { ST.bc_het = ma; ve_lai(); };
   if ($("#tin-them")) $("#tin-them").onclick = () => { ST.tin_n += 20; ve_lai(); };
   if ($("#tai-so-huu")) $("#tai-so-huu").onclick = () => xlsx_so_huu(ma, k);
   if ($("#tai-cs")) $("#tai-cs").onclick = () => xlsx_chi_so(ma, k);
@@ -5375,8 +5378,18 @@ function gap_chu() {
     const khoa = x.textContent.slice(0, 60); if (GAP_MO.has(khoa)) x.classList.remove("gap");
     const b = document.createElement("button"); b.type = "button"; b.className = "nut-gap"; b.textContent = GAP_MO.has(khoa) ? "Thu gọn" : "Xem thêm";
     b.onclick = () => { const mo = !x.classList.toggle("gap"); mo ? GAP_MO.add(khoa) : GAP_MO.delete(khoa); b.textContent = mo ? "Thu gọn" : "Xem thêm"; }; x.after(b); });
+  bang.forEach(gap_bang);
   bang.forEach((x, i) => { x.dataset.gap = "1"; if (!rong[i]) return; x.classList.add("cuon"); if (x.clientHeight < 1600) x.classList.add("mep");   // bảng rất dài: không phủ mờ (nặng máy)
     const xet = () => x.classList.toggle("het", x.scrollLeft + x.clientWidth >= x.scrollWidth - 6); x.addEventListener("scroll", xet, {passive: true}); xet(); });
+}
+function gap_bang(x) {                                // bảng dài trên trang mã: báo cáo tài chính còn các dòng chính, bảng sự kiện còn 8 hàng mới nhất + nút xem đủ
+  const t = x.querySelector("table.bctc,table.dai,table.xep:not(.sk)"), hang = t ? [...t.tBodies[0].rows] : [], bc = t?.classList.contains("bctc"); if (hang.length <= (bc ? 20 : 12)) return;
+  if (!bc) hang.forEach((r, i) => r.classList.toggle("an-d", i >= 8));
+  const an = hang.filter(r => r.classList.contains("an-d")).length; if (an < (bc ? 8 : 5) || hang.length - an < 3) return;
+  const khoa = bc ? "bctc" : location.hash + "|" + (x.closest(".the")?.querySelector("h2")?.textContent || ""), b = document.createElement("button"); b.type = "button"; b.className = "nut-gap";
+  const dat = mo => { t.classList.toggle("gon-d", !mo); b.setAttribute("aria-expanded", String(mo)); b.textContent = mo ? "Thu gọn" : `Xem đủ ${hang.length} ${bc ? "dòng" : "mục"}`; };
+  dat(GAP_MO.has(khoa)); x.after(b);
+  b.onclick = () => { const mo = t.classList.contains("gon-d"); mo ? GAP_MO.add(khoa) : GAP_MO.delete(khoa); dat(mo); if (!mo) x.closest(".the")?.scrollIntoView({block: "nearest"}); };
 }
 document.addEventListener("toggle", () => { GAP_HEN ||= requestAnimationFrame(gap_chu); }, true);
 new MutationObserver(() => { GAP_HEN ||= requestAnimationFrame(gap_chu); }).observe($("#noi-dung"), {childList: true, subtree: true});
