@@ -38,6 +38,11 @@ const giu = async (p, duoi) => { for (let i = 0; i < 60; i++) { if (await co_giu
   d.dong = !(await p.isVisible(".lien a[href='#nganh']")); await p.click("#day-td"); d.theo_doi = await p.isVisible("#ds-td"); await p.click("#day-td");
   await p.evaluate(() => { document.querySelector("#noi-dung").insertAdjacentHTML("beforeend", '<p class="nhan-xet" id="thu">' + "chữ dài ".repeat(120) + "</p>"); });
   await p.waitForSelector("#thu + .nut-gap"); const cao = () => p.$eval("#thu", e => e.clientHeight), a = await cao(); await p.click("#thu + .nut-gap"); d.xem_them = (await cao()) > 3 * a;
+  // bảng dài: báo cáo còn dòng chính, bảng sự kiện còn 8 hàng; bấm nút → đủ, bấm lại → gọn
+  await p.evaluate(() => { const hang = (n, f) => Array.from({length: n}, (_, i) => `<tr class="${f(i)}"><td>dòng ${i}</td></tr>`).join("");
+    document.querySelector("#noi-dung").insertAdjacentHTML("beforeend", `<div class="bang-boc" id="t-bc"><table class="bctc"><tbody>${hang(40, i => i % 4 ? "an-d" : "c1")}</tbody></table></div><div class="bang-boc" id="t-sk"><table class="xep"><tbody>${hang(30, () => "")}</tbody></table></div>`); });
+  await p.waitForSelector("#t-sk + .nut-gap"); const hien = id => p.$$eval(`${id} tr`, r => r.filter(x => x.getClientRects().length).length); d.bang = [];
+  for (const id of ["#t-bc", "#t-sk"]) for (let i = 0; i < 3; i++) { d.bang.push(await hien(id)); await p.click(`${id} + .nut-gap`); }
   d.tran = 0; for (const h of ["#AAA", "#AAA/tai-chinh", "#AAA/dinh-gia", "#AAA/quant", "#loc", "#"]) { await p.goto(goc + h); await p.waitForTimeout(500); d.tran = Math.max(d.tran, await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)); }
   await p.goto(goc + "#AAA"); await p.waitForSelector(".nut-td"); await p.click(".nut-td"); d.sao = await p.$eval(".nut-td", e => e.getAttribute("aria-pressed") === "true" && !!e.querySelector("svg") && e.innerText.trim() === "");
   const m = await b.newContext({viewport: {width: 1366, height: 900}}); await chan(m); const q = await mo(m); d.may_an = !(await q.isVisible("#day")) && await q.isVisible(".lien a[href='#loc']");
