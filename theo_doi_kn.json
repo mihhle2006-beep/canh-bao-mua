@@ -1,6 +1,6 @@
 {
  "cat_lo": {
-  "VJC|2026-11-10": 135.31,
+  "VJC|2026-11-10": 140.95,
   "BSI|2026-12-14": 25.1,
   "SHB|2026-12-15": 9.8,
   "HAG|2026-12-22": 13.29
@@ -127,6 +127,7 @@
   "CHIEN_LUOC|SAB|2026-12-23",
   "CHIEN_LUOC|SBT|2026-10-07",
   "CHIEN_LUOC|SBT|2026-10-08",
+  "CHIEN_LUOC|SHB|2026-12-15",
   "CHIEN_LUOC|SSI|2026-10-20",
   "CHIEN_LUOC|SSI|2026-11-06",
   "CHIEN_LUOC|SSI|2026-11-09",
@@ -167,15 +168,15 @@
   "CHIEN_LUOC|VSC|2026-12-21"
  ],
  "bang": {
-  "luc": "2026-12-29 15:20",
+  "luc": "2026-12-30 15:20",
   "dang_mo": [
-   "⚠ HAG 13.55 | GIỮ, sát cắt lỗ 13.29 – thủng là bán · Đã vào lệnh: 22/12 giá vốn 13.80 · hiện lỗ -1.8% (-0.5R)",
-   "⚠ SHB 9.32 | GIỮ, sát cắt lỗ 9.21 – thủng là bán · Đã vào lệnh: 15/12 giá vốn 10.15 · hiện lỗ -2.3% (-0.7R) · báo MUA lại 24/12",
-   "🟢 VJC 143.90 | GIỮ · Cắt lỗ 135.31 · Đã vào lệnh: 10/11 giá vốn 134.50 · hiện lãi +7.0% (+1.5R) · báo MUA lại 14/12",
-   "🟢 BSI 27.75 | GIỮ · Cắt lỗ 25.10 · Đã vào lệnh: 14/12 giá vốn 26.65 · hiện lãi +4.1% (+0.5R)"
+   "🔴 SHB 9.23 | BÁN đầu phiên tới – chạm cắt lỗ 9.80 · Đã vào lệnh: 15/12 giá vốn 10.15 · hiện lỗ -9.1% (-1.0R) · báo MUA lại 24/12",
+   "⬆ VJC 148.00 | GIỮ, DỜI cắt lỗ 135.31 → 140.95 · Đã vào lệnh: 10/11 giá vốn 134.50 · hiện lãi +10.0% (+2.1R) · báo MUA lại 14/12",
+   "🟢 BSI 27.45 | GIỮ · Cắt lỗ 25.10 · Đã vào lệnh: 14/12 giá vốn 26.65 · hiện lãi +3.0% (+0.3R)",
+   "🟢 HAG 13.60 | GIỮ · Cắt lỗ 13.29 · Đã vào lệnh: 22/12 giá vốn 13.80 · hiện lỗ -1.4% (-0.4R)"
   ],
   "da_dong": [
-   "❌ VPI – mua 21/12 giá 60.10, đã bán 58.10 ngày 29/12 (-3.9%)"
+   "❌ SHB – mua 16/12 giá 10.20, đã bán 9.82 ngày 30/12 (-4.3%)"
   ]
  }
 }
