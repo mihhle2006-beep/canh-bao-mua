@@ -15,6 +15,8 @@
 # che_do = gia_lam_lai: như gia nhưng xoá cache giá cổ phiếu trong lượt chạy trước (tải lại sạch – khi cách sửa gãy thang đổi).
 # che_do = chon_ma13: LỌC MÃ VÒNG 13 (bt_chon_ma_v13.py – ngoài mẫu 2009–2012 · chia 3 phần lệch tháng · học máy đi tới ·
 # xoay ngành; luật đặt trước trong docstring). Cần lượt gia trước (tu 2009). Không ghi gì lên trang. Chỉ bấm tay.
+# che_do = gop_san: 3 chiến lược tab Lọc mã nếu 299 mã HNX cũ ở HOSE từ đầu (bt_gop_san.py – giá ép ±7 %; luật đọc trong docstring).
+# Không ghi gì lên trang. Chỉ bấm tay.
 name: Sieu co phieu
 
 on:
@@ -31,7 +33,7 @@ on:
       che_do:
         description: "sieu = đặc điểm siêu cổ phiếu · loc_ma = backtest chiến lược lọc mã (bt_loc_ma.py) · phan_bo = backtest phương pháp phân bổ (bt_phan_bo.py) · gia = chỉ tải giá dài vào bộ đệm (tai_gia_dai.py)"
         type: choice
-        options: [sieu, loc_ma, phan_bo, loc_ma_pb, gia, gia_lam_lai, chon_ma13]
+        options: [sieu, loc_ma, phan_bo, loc_ma_pb, gia, gia_lam_lai, chon_ma13, gop_san]
         default: sieu
       xem:
         description: "loc_ma: mã cần soi, cách nhau dấu phẩy – bộ lọc nào chọn được mã trước khi tăng (trống = không)"
@@ -101,6 +103,7 @@ jobs:
           elif [ "$CHE_DO" = loc_ma_pb ]; then python bt_loc_ma.py --ma "$MA" --tu "$TU" --xem "$XEM" --phan_bo
           elif [ "$CHE_DO" = gia ]; then python tai_gia_dai.py --ma "$MA" --tu "$TU"
           elif [ "$CHE_DO" = gia_lam_lai ]; then python tai_gia_dai.py --ma "$MA" --tu "$TU" --lam_lai
+          elif [ "$CHE_DO" = gop_san ]; then python bt_gop_san.py --ma "$MA" --tu "$TU"
           elif [ "$CHE_DO" = chon_ma13 ]; then python bt_chon_ma_v13.py --ma "$MA" --tu "$TU"
           else python phan_tich_sieu_cp.py --ma "$MA" --tu "$TU"; fi
       - uses: actions/checkout@v5                 # loc_ma: danh sách chiến lược kỳ gần nhất → trang (chỉ code danh-muc main)
@@ -132,5 +135,6 @@ jobs:
             danh-muc/bt_phan_bo.xlsx
             danh-muc/bt_phan_bo_ro.xlsx
             danh-muc/bt_cach_cam.xlsx
+            danh-muc/bt_gop_san.xlsx
           retention-days: 30
           if-no-files-found: ignore
