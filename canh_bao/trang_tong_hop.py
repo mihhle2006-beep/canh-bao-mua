@@ -55,6 +55,12 @@ def _so_vn(s):
                   lambda m: m[0].replace(",", "§").replace(".", ",").replace("§", "."), str(s))
 
 
+def _ngay_gio(s):
+    """"2026-12-29 15:20" → "15:20 29/12/2026" (như dòng cập nhật đầu trang); chuỗi khác giữ nguyên."""
+    m = re.match(r"^(\d{4})-(\d\d)-(\d\d)[ T](\d\d:\d\d)", str(s or ""))
+    return f"{m[4]} {m[3]}/{m[2]}/{m[1]}" if m else str(s or "")
+
+
 def _e(x):
     return html.escape("" if x is None or (isinstance(x, float) and x != x) else str(x))
 
@@ -240,7 +246,7 @@ def _khoi_tin_hieu(cl, cb):
                  [[f"<b>{_e(k['ma'])}</b>" + (f' <span class="sao">★{sao[k["ma"]]}</span>' if k["ma"] in sao else ""),
                    TEN_NHOM.get(k.get("nhom"), _e(k.get("nhom"))), _f(k.get("gia")),
                    f"{_f(k.get('tu'))}–{_f(k.get('den'))}", _f(k.get("cl")),
-                   f"{_f(k.get('mt1'))} → {_f(k.get('mt3'))}", f'<span class="mo">{_e(k.get("ly_do"))}</span>']
+                   f"{_f(k.get('mt1'))} → {_f(k.get('mt3'))}", f'<span class="mo">{_e(_so_vn(k.get("ly_do") or ""))}</span>']
                   for k in mua], the=True)]
     bd = cl.get("bat_day")
     if isinstance(bd, dict):
@@ -258,7 +264,7 @@ def _khoi_tin_hieu(cl, cb):
                       [[f"<b>{_e(r.get('Mã'))}</b>", _e(r.get("Nhóm")), _e(r.get("Vùng")), _f(r.get("Giá")),
                         f'<span class="nhan-tt {"tang" if r.get("Trạng thái") == "MUA" else ""}">'
                         f'{_e(r.get("Trạng thái"))}</span>', _e(r.get("Giờ")), _f(r.get("Giá mua")),
-                        f'<span class="mo">{_e(r.get("Lý do"))}</span>'] for r in p["ds"]],
+                        f'<span class="mo">{_e(_so_vn(r.get("Lý do") or ""))}</span>'] for r in p["ds"]],
                       an=("Nhóm", "Vùng", "Giá", "Giờ"))]
     return "".join(out)
 
@@ -327,18 +333,18 @@ def _khoi_theo_doi(tt):
            + (f'<span class="tang"><b>{sum(v > 0 for v in lai)}</b> đang lãi</span>'
               f'<span class="giam"><b>{sum(v < 0 for v in lai)}</b> đang lỗ</span>'
               f'<span>TB <b class="{_mau(np.mean(lai))}">{_f(np.mean(lai), 1, True)}%</b></span>' if lai else "")
-           + f'<span class="mo">cập nhật {_e(b.get("luc", ""))}</span></div>')
+           + f'<span class="mo">cập nhật {_e(_ngay_gio(b.get("luc")))}</span></div>')
     nhan = {"ban": "chip giam", "chu-y": "chip vang", "giu": "chip tang"}
     bang = _bang(["Mã", "Hành động", "Giá", "Lãi/lỗ", "Cắt lỗ", "Vào lệnh", "Giá vốn", "Ghi chú"],
-                 [[f"<b>{_e(x['ma'])}</b>", f'<span class="{nhan[x["loai"]]}">{_e(x["lam"])}</span>', _e(x["gia"]),
-                   f'<b class="{_mau(x["pct_f"])}">{_e(x["pct"])}%</b> <span class="mo">({_e(x["r"])}R)</span>',
-                   _e(x["cl"] or "–"), _e(x["ngay"]), _e(x["von"]), f'<span class="mo">{_e(x["them"])}</span>' if x["them"] else ""]
+                 [[f"<b>{_e(x['ma'])}</b>", f'<span class="{nhan[x["loai"]]}">{_e(_so_vn(x["lam"]))}</span>', _e(_so_vn(x["gia"])),
+                   f'<b class="{_mau(x["pct_f"])}">{_e(_so_vn(x["pct"]))}%</b> <span class="mo">({_e(_so_vn(x["r"]))}R)</span>',
+                   _e(_so_vn(x["cl"] or "–")), _e(x["ngay"]), _e(_so_vn(x["von"])), f'<span class="mo">{_e(_so_vn(x["them"]))}</span>' if x["them"] else ""]
                   for x in a], the=True) if a else ""
     bang_dong = _bang(["Mã", "Mua", "Bán", "Kết quả"],
-                      [[f"<b>{_e(x['ma'])}</b>", f"{_e(x['ngay_mua'])} · {_e(x['mua'])}",
-                        f"{_e(x['ngay_ban'] or '–')} · {_e(x['ban'])}",
-                        f'<b class="{_mau(x["pct_f"])}">{_e(x["pct"])}%</b>'] for x in xong]) if xong else ""
-    con = "".join(f"<li>{_e(d).replace(chr(10), '<br>')}</li>" for d in le)
+                      [[f"<b>{_e(x['ma'])}</b>", f"{_e(x['ngay_mua'])} · {_e(_so_vn(x['mua']))}",
+                        f"{_e(x['ngay_ban'] or '–')} · {_e(_so_vn(x['ban']))}",
+                        f'<b class="{_mau(x["pct_f"])}">{_e(_so_vn(x["pct"]))}%</b>'] for x in xong]) if xong else ""
+    con = "".join(f"<li>{_e(_so_vn(d)).replace(chr(10), '<br>')}</li>" for d in le)
     return (tom + bang + (f"<h3>Vừa đóng</h3>{bang_dong}" if bang_dong else "")
             + (f'<ul class="chi-bao">{con}</ul>' if con else "")
             + '<p class="mo nho">Lệnh giả định: giá vào = mở cửa phiên sau khuyến nghị nếu trong vùng mua; thoát theo hệ thoát '

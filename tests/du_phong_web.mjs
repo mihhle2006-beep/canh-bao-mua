@@ -25,7 +25,7 @@ async function thu(u, s) {                                                      
   kq.moi_tinh = await chu(await (await b.newContext()).newPage());                                // chưa từng xem + máy chủ mất dữ liệu
   sv.closeAllConnections?.(); sv.close(); return kq;
 }
-const ca = [["quant", "ma/index.html#AAA/quant", "[data-qs='KQKD']"], ["dinh_gia", "ma/index.html#AAA/dinh-gia", "#dp-ctck"], ["bang", "bang/index.html", "#tq svg"]];
+const ca = [["quant", "ma/index.html#AAA/quant", "[data-qs='du-phong']"], ["dinh_gia", "ma/index.html#AAA/dinh-gia", "#dp-ctck"], ["bang", "bang/index.html", "#tq svg"]];
 const kq = Object.fromEntries(await Promise.all(ca.map(async ([t, u, s]) => [t, await thu(u, s)])));
 await b.close(); console.log(JSON.stringify(kq));
 process.exit(0);

@@ -129,6 +129,12 @@ def chuan_bi(ra=FILE_CB, luong=8, in_tien_do=print):
     return cb
 
 
+def chua_mo_cua(out):
+    """Bản chụp lúc nguồn đã xoá số phiên trước mà phiên mới chưa khớp lệnh nào (30/12/2026 07:31: cả bảng 0,00 % · 0 tỷ)."""
+    v = next((x for x in (out or {}).get("chi_so") or [] if isinstance(x, dict) and x.get("ma") == "VNINDEX"), None)
+    return v is not None and not v.get("gt") and not (out.get("thanh_khoan") or {}).get("khop")
+
+
 def dung_lai_trang(goc, ra=FILE_RA, in_tien_do=print):
     """Lượt ĐỔI CODE ngoài giờ giao dịch (14/11/2026): thị trường đã đóng – không gọi nguồn (Vietcap gap-chart hay quá hạn
     lúc đêm, mỗi lượt chờ vài phút rồi hỏng); lấy du_lieu.json (+ quy_ls.json) ĐANG CHẠY trên trang (goc = địa chỉ thư
@@ -139,6 +145,8 @@ def dung_lai_trang(goc, ra=FILE_RA, in_tien_do=print):
         out = json.load(r)
     if not isinstance(out, dict) or not out.get("phien"):
         raise ValueError("du_lieu.json trên trang không hợp lệ")
+    if chua_mo_cua(out):
+        raise ValueError("bản trên trang chụp trước giờ mở cửa (chưa có giao dịch)")
     cu = {c.get("ten"): c.get("cam") for c in ((out.get("chien_luoc") or {}).get("chien_luoc") or []) if c.get("cam")}
     out["tin_hieu"], out["danh_muc"], out["chien_luoc"] = tin_hieu_bot(), ma_dang_giu(), chien_luoc()
     for c in (out["chien_luoc"] or {}).get("chien_luoc") or []:         # cách cầm tính lúc trong phiên (cần lịch sử tuần)
@@ -169,8 +177,9 @@ def _the_chi_so(ci, nen1, phien):
     for x in ci:
         ma = x.get("symbol")
         df = tinh.nen_phien(nen1.get(ma), phien)
-        the.append({"ma": ma, "ten": TEN_CHI_SO.get(ma, ma), "gia": _r(x.get("price")), "tc": _r(x.get("refPrice")),
-                    "td": _r(x.get("change")), "pt": _r(x.get("changePercent")),
+        co = bool(x.get("price"))                                    # trước giờ mở cửa nguồn trả giá 0 → lấy tham chiếu, đứng giá
+        the.append({"ma": ma, "ten": TEN_CHI_SO.get(ma, ma), "gia": _r(x.get("price") or x.get("refPrice")), "tc": _r(x.get("refPrice")),
+                    "td": _r(x.get("change")) if co else 0.0, "pt": _r(x.get("changePercent")) if co else 0.0,
                     "gt": _r((x.get("totalValue") or 0) / 1000, 0),
                     "tang": x.get("totalStockIncrease"), "giam": x.get("totalStockDecline"),
                     "dung": x.get("totalStockNoChange"), "tran": x.get("totalStockCeiling"),

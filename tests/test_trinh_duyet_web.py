@@ -81,6 +81,23 @@ def _du_lieu_bang(tmp_path, monkeypatch):
     return ra
 
 
+# ba bảng của mẫu mà trang dùng (Bộ phận → Mảng, So sánh ngành → So ngành, Định giá → Soi giá): đủ dòng để cả 5 nút cùng hiện
+MAU_SHEET_QUANT = [
+    {"t": "Bộ phận", "r": [
+        [3, "", None, "Mảng", "2024", "2025", "9T 2026", "Cùng kỳ"], [2, "", None, "A. DOANH THU THEO MẢNG"],
+        [0, "n1-", None, "   Thép", 100, 120, 90, .1], [0, "n1-", None, "   Nông nghiệp", 10, 12, 9, -.1], [1, "n1-", None, "Cộng các mảng", 110, 132, 99],
+        [2, "", None, "C. LỢI NHUẬN SAU THUẾ THEO MẢNG"], [0, "n1-", None, "   Thép", 9, 12, 8], [0, "n1-", None, "   Nông nghiệp", 1, -2, 1]]},
+    {"t": "So sánh ngành", "r": [
+        [2, "", "C. VỊ TRÍ TRONG NGÀNH"], [3, "", None, "Mã", "Vốn hóa (tỷ đồng)", "P/E (lần)", "P/B (lần)", "ROE"],
+        [1, ["", "", "n0-", "x2", "x2", "p1-"], None, "AAA", 900, 5.5, 1.1, .19], [1, ["", "", "n0-", "x2", "x2", "p1-"], None, "Trung vị ngành", 700, 6.5, .9, .1],
+        [1, "p0", None, "Tốt hơn bao nhiêu phần ngành", None, .66, .27, .9], [1, "p0", None, "Điểm RẺ", .58],
+        [0, ["", "", "n0-", "x2", "x2", "p1-"], None, "BBB", 700, 6.5, .9, .1], [0, ["", "", "n0-", "x2", "", "p1-"], None, "CCC", 300, 7.5, None, -.02]]},
+    {"t": "Định giá", "r": [
+        [2, "", "A. CHI PHÍ VỐN"], [0, "n2-", None, "Beta", .89], [1, "p1", None, "Chi phí vốn chủ sở hữu (Ke)", .122],
+        [2, "", "E. THỊ GIÁ ĐANG ĐÒI HỎI ĐIỀU GÌ"], [0, "x2", None, "P/E hiện tại", 7.18], [0, "p1-", None, "Tăng trưởng thị giá đang ngầm đòi", .12],
+        [2, "", "F. TỔNG HỢP"]]}]
+
+
 def _quant(ra):
     """Mục Quant: file nén gzip + từ điển chữ như danh-muc ptcp/quant_web.py xuất (mã AAA; BBB chưa có bản quant)."""
     ra.mkdir()
@@ -94,6 +111,7 @@ def _quant(ra):
           "kb": [["Năm định giá", "", ["2027F"] * 3], ["P/E mục tiêu (lần)", "x2", [5.01, 10.02, 11.29]]]}
     sh = [{"t": "KQKD", "w": [9, 60, 12, 12, 80], "r": [[4, "", "~0"], 0, [3, "", "Mã", "Chỉ tiêu", "2025A", "2026F", "Ghi chú"], [2, "", "A. DOANH THU"],
                                                        [0, ["", "", "n1-", "p1-"], "01", "~1", 100.5, .25, "~2"], [1, "i0", None, "Năm", 2025]]}]
+    sh += MAU_SHEET_QUANT
     d = {"ma": "AAA", "ten": "A", "loai": "dn", "ngay": "2026-11-13", "ngay_gia": "2026-11-12", "tu": "tu_dn_0.json", "tt": tt, "sh": sh}
     (ra / "AAA.json.gz").write_bytes(gzip.compress(json.dumps(d, ensure_ascii=False).encode()))
     (ra / "tu_dn_0.json").write_text(json.dumps(["KẾT QUẢ KINH DOANH", "Doanh thu thuần", "Công thức: 01 − 02"], ensure_ascii=False), encoding="utf-8")
@@ -143,8 +161,8 @@ TRANG = [
     "ma/index.html#AAA/co-dong|#noi-dung",
     "ma/index.html#AAA/tai-chinh|#noi-dung",
     "ma/index.html#AAA/dinh-gia|#dp-ctck",                     # tab Định giá: khối dự phóng CTCK · hệ thống · kết hợp
-    "ma/index.html#AAA/dinh-gia|#dg-chung|click:.tab2 a[href$='/quant'];click:[data-qs='KQKD'];click:.ma-dau .tab a[href$='/ho-so'];click:.tab2 a[href$='/he-thong']",   # định giá chung → mục con → đổi nhóm
-    "ma/index.html#AAA/quant|[data-qs='KQKD']|click:[data-qs='KQKD'];click:.q-bang .q-i;cho:200",   # Quant: tóm tắt → sheet → ghi chú
+    "ma/index.html#AAA/dinh-gia|#dg-chung|click:.tab2 a[href$='/quant'];click:[data-qs='du-phong'];click:.ma-dau .tab a[href$='/ho-so'];click:.tab2 a[href$='/he-thong']",   # định giá chung → mục con → đổi nhóm
+    "ma/index.html#AAA/quant|[data-qs='du-phong']|click:[data-qs='du-phong'];click:[data-qs='mang'];click:[data-qs='nganh'];click:[data-qs='soi-gia'];cho:200",   # Quant: đủ 5 mục
     "ma/index.html#BBB/quant|#noi-dung .trong",                 # mã chưa có bản quant
     "ma/index.html#AAA/lich-su|#noi-dung",
     "ma/index.html#bieu-do/AAA||cho:800",                       # biểu đồ toàn màn hình

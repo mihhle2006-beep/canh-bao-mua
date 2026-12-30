@@ -115,7 +115,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = push ] && { [ "$THU" -gt 5 ] || [ "$GIO" -lt 830 ] || [ "$GIO" -gt 1530 ]; }; then
             TU_TRANG="--tu_trang $G"
           fi
-          if ! python -m thi_truong $CHUAN_BI $TU_TRANG; then
+          if ! python -m thi_truong $CHUAN_BI $TU_TRANG --trang "$G"; then
             # Lượt ĐỔI CODE (push): nguồn lỗi (14/11/2026 02:50 – Vietcap gap-chart quá hạn cả request 5 nến) → vẫn triển
             # khai code mới với dữ liệu ĐANG CHẠY trên trang. Lượt dữ liệu (lịch / đồng hồ / bấm tay) vẫn báo lỗi → đồng hồ
             # chạy lại 1 lần / nhắn Telegram, không đẩy bảng hỏng (phiên sai, thiếu chỉ số).

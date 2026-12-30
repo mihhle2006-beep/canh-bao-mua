@@ -40,6 +40,7 @@ HAN_GIA_DAI = 30                                                  # ngày – t�
 SO_TIN = 60
 SO_PHAN_DN = 11                                                    # ct cc cd sk nb cs tin bc kbs sz nn_nam
 # chỉ số Vietcap statistics-financial giữ lại (đủ bộ – trang tự đặt tên / nhóm); giá trị tiền → tỷ đồng
+CHI_SO_BOI = ("pe", "pb", "ps", "priceToCashFlow", "evToEbitda")                 # bội số: chỉ so khi dương
 CHI_SO_KHOA = ("pe", "pb", "ps", "priceToCashFlow", "evToEbitda", "dividendYield", "marketCap", "roe", "roa", "roic",
                "grossMargin", "ebitMargin", "preTaxProfitMargin", "afterTaxProfitMargin", "assetTurnover",
                "fixedAssetTurnover", "daySaleOutstanding", "daysInventoryOutstanding", "daysPayableOutstanding", "cashCycle",
@@ -758,10 +759,12 @@ def chi_so_nganh(ra, ds):
         if not r.get("nganh") or not cs.get("ky"):
             continue
         g = gom.setdefault(r["nganh"], {})
+        quy = [i for i, t in enumerate(cs["ky"]) if not t.startswith("Q5")]       # "Q5" của Vietcap = số cả năm
         for k in CHI_SO_KHOA:
             v = cs.get(k)
-            if v and v[-1] is not None:
-                g.setdefault(k, []).append(v[-1])
+            v = v[quy[-1]] if v and quy and len(v) > quy[-1] else None
+            if v is not None and (k not in CHI_SO_BOI or v > 0):    # P/E, P/B… âm hoặc 0 = lỗ / thiếu số: kéo trung vị xuống sai
+                g.setdefault(k, []).append(v)
     out = {ng: {k: [round(statistics.median(v), 5), len(v)] for k, v in g.items() if len(v) >= 3} for ng, g in gom.items()}
     _ghi(out, os.path.join(ra, "chi_so_nganh.json"))
     return out

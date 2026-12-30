@@ -61,7 +61,7 @@ def test_chu_khong_nho_hon_12():
     """Chữ trên trang không dưới 12px (trừ chữ nằm trong hình SVG, co giãn theo khung hình)."""
     css = HTML[HTML.index("<style>"):HTML.index("</style>")]
     nho = [x.strip()[:80] for x in css.split("\n") if re.search(r"font-size:(?:[0-9]|1[01])(?:\.\d+)?px", x)
-           and not re.match(r"\s*(\.dm-bd|\.dn-than text|\.rrg|\.q-i|\.dm-cg|@media \(max-width:600px\)\{\.dm-cg2)", x)]
+           and not re.match(r"\s*(\.dm-bd|\.dn-than text|\.rrg|\.dm-cg|@media \(max-width:600px\)\{\.dm-cg2)", x)]
     assert not nho, nho
 
 
