@@ -1,0 +1,88 @@
+# -*- coding: utf-8 -*-
+"""GÓI TRANG (30/12/2026): tách JavaScript ra trang.js lúc triển khai + sw.js giữ theo mã bản + thanh bấm ở đáy trên điện thoại."""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+
+import pytest
+
+from cong_cu import goi_trang
+from tests.test_trinh_duyet_web import _co_playwright, _site, goi_ban
+
+GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HTML = open(os.path.join(GOC, "docs", "ma", "index.html"), encoding="utf-8").read()
+BAN = "0123456789"
+
+
+def test_tach_giu_nguyen_ma_nguon():
+    """trang.js = đúng phần <script> chính (bỏ dòng mã bản, đã nằm ở trang HTML); HTML còn nhỏ, mã bản đọc được bằng kiem_ban_moi()."""
+    s = HTML.replace("__BAN__", BAN)
+    khung, js, ban = goi_trang.tach(s)
+    goc = s[s.index('\n<script>\n"use strict";\n') + 10:s.index("\n</script>\n</body>")] + "\n"
+    assert ban == BAN and js.startswith(f"/*ban:{BAN}*/\n\"use strict\";\n")
+    assert js.split("\n", 1)[1].rsplit("try { sessionStorage", 1)[0] == goc.replace(f'const BAN = "{BAN}";\n', "")
+    assert re.findall(r'const BAN = "([0-9a-f]{10})"', khung) == [BAN] and f'const BAN = "{BAN}"' not in js
+    assert khung.count(f'<script src="trang.js?v={BAN}" defer') == 1 and khung.index("trang.js") < khung.index("TẢI SỚM")
+    assert len(khung.encode()) < 0.25 * len(s.encode()) and khung.rstrip().endswith("</body>\n</html>")
+
+
+@pytest.mark.parametrize("hong", [HTML, HTML.replace("__BAN__", BAN).replace('"use strict";\n', "", 1), "<html></html>"])
+def test_khong_dung_dang_thi_giu_trang_mot_file(tmp_path, hong):
+    """Chưa ghi mã bản / đổi cấu trúc trang → báo lỗi và KHÔNG đụng vào index.html (web vẫn chạy bản một file)."""
+    for f in ("bieu_do.js", "doc_bd.js"):
+        shutil.copy(os.path.join(GOC, "docs", "ma", f), tmp_path)
+    (tmp_path / "index.html").write_text(hong, encoding="utf-8")
+    r = subprocess.run(["python3", os.path.join(GOC, "cong_cu", "goi_trang.py"), str(tmp_path)], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 1 and "::warning::" in r.stdout
+    assert (tmp_path / "index.html").read_text(encoding="utf-8") == hong and not (tmp_path / "trang.js").exists()
+
+
+def test_dau_du_lieu_doi_theo_noi_dung(tmp_path):
+    """Dấu ghi vào trang = SHA-1 nội dung (sw.js băm lại để đối chiếu); tệp chưa có thì bỏ qua (trang tự tải kiểu cũ)."""
+    for f in ("index.html", "bieu_do.js", "doc_bd.js"):
+        shutil.copy(os.path.join(GOC, "docs", "ma", f), tmp_path)
+    (tmp_path / "du_lieu").mkdir()
+    (tmp_path / "du_lieu" / "ds.json").write_text('{"ds": []}', encoding="utf-8")
+    goi_ban(tmp_path)
+    h = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert json.loads(re.search(r" DL_BAN = (\{.*?\});", h).group(1)) == {"ds.json": hashlib.sha1(b'{"ds": []}').hexdigest()[:10]}
+
+
+def test_workflow_goi_trang_co_duong_lui():
+    wf = open(os.path.join(GOC, ".github", "workflows", "bang_thi_truong.yml"), encoding="utf-8").read()
+    i, j = wf.index("_site/ma/index.html\n"), wf.index("python cong_cu/goi_trang.py _site/ma || echo")
+    assert i < j < wf.index("actions/upload-pages-artifact")                        # ghi mã bản → tách → đăng
+
+
+def test_chu_khong_nho_hon_12():
+    """Chữ trên trang không dưới 12px (trừ chữ nằm trong hình SVG, co giãn theo khung hình)."""
+    css = HTML[HTML.index("<style>"):HTML.index("</style>")]
+    nho = [x.strip()[:80] for x in css.split("\n") if re.search(r"font-size:(?:[0-9]|1[01])(?:\.\d+)?px", x)
+           and not re.match(r"\s*(\.dm-bd|\.dn-than text|\.rrg|\.q-i|\.dm-cg|@media \(max-width:600px\)\{\.dm-cg2)", x)]
+    assert not nho, nho
+
+
+@pytest.mark.skipif(not _co_playwright(), reason="cần Node + Playwright (kiem_thu.yml cài)")
+def test_mo_lai_dung_ban_trong_may(tmp_path, monkeypatch):
+    """Lần 2 không tải lại trang.js; code đổi → lấy bản mới; CDN trả nhầm bản cũ → không giữ; trang.js mất → tải lại 1 lần rồi báo rõ,
+    không trắng trang; mất mạng → vẫn mở được. Điện thoại: thanh đáy, bảng "Thêm", "Xem thêm", không tràn ngang."""
+    site = _site(tmp_path, monkeypatch)
+    moi = tmp_path / "moi"
+    shutil.copytree(os.path.join(GOC, "docs", "ma"), moi, ignore=shutil.ignore_patterns("du_lieu"))
+    goi_ban(moi, "abcdef0123")
+    r = subprocess.run(["node", os.path.join(GOC, "tests", "goi_trang_web.mjs"), str(site), str(moi)], capture_output=True, text=True, timeout=300, cwd=GOC)
+    assert r.returncode == 0, r.stderr[-1500:]
+    kq = json.loads(r.stdout.strip().splitlines()[-1])
+    print(kq)
+    # lần đầu: tải + xin lại cho sw.js giữ (Playwright chặn mạng nên tắt đệm trình duyệt → máy chủ thấy 2 lượt; trên máy thật lượt 2 lấy từ đệm)
+    assert kq["lan1"] in (1, 2) and kq["lan2"] == 0, "lần 2 phải dùng trang.js trong máy"
+    assert kq["ds2"] == 0, "danh sách mã không đổi nội dung thì không tải lại"
+    assert kq["ds_sai_dau"] is False, "danh sách mã không khớp dấu nội dung thì không được giữ"
+    assert kq["ban_moi"] == ["abcdef0123", 1], "code đổi → phải lấy bản mới"
+    assert kq["cdn_cu"] >= 1, "bản không đúng dấu thì không được giữ"
+    assert kq["mat_mang"], "mất mạng vẫn phải mở được"
+    assert kq["hong"]["lan_tai"] == 2 and "Tải lại" in kq["hong"]["chu"]
+    assert kq["dt"] == {"them": True, "dong": True, "theo_doi": True, "xem_them": True, "tran": 0, "sao": True, "may_an": True}

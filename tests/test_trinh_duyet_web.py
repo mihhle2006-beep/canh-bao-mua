@@ -100,6 +100,14 @@ def _quant(ra):
     (ra / "ds.json").write_text(json.dumps({"ngay": "2026-11-13", "ngay_gia": "2026-11-12", "ma": {"AAA": ["dn", 17800, 22957, 16469, 26151, "RẺ", 12, 13]}}), encoding="utf-8")
 
 
+def goi_ban(thu_muc, ban="0123456789"):
+    """Như bước "Gói trang": ghi mã bản vào index.html rồi tách JavaScript (cong_cu/goi_trang.py)."""
+    from cong_cu import goi_trang
+    p = thu_muc / "index.html"
+    p.write_text(p.read_text(encoding="utf-8").replace("__BAN__", ban), encoding="utf-8")
+    return goi_trang.goi(str(thu_muc))
+
+
 def _site(tmp_path, monkeypatch):
     site = tmp_path / "site"
     shutil.copytree(os.path.join(GOC, "docs", "ma"), site / "ma", ignore=shutil.ignore_patterns("du_lieu"))
@@ -109,6 +117,7 @@ def _site(tmp_path, monkeypatch):
     for ma, g0, s in (("AAA", 25000.0, 1), ("BBB", 60000.0, 2)):
         (dl / "gia" / f"{ma}.json").write_text(json.dumps(_gia(ma, g0, seed=s)), encoding="utf-8")
     _quant(dl / "quant")
+    goi_ban(site / "ma")                                         # chạy đúng bản đưa lên web: ghi mã bản + tách trang.js + dấu dữ liệu ít đổi
     bang = _du_lieu_bang(tmp_path, monkeypatch)
     (site / "thi_truong").mkdir()
     shutil.copy(bang, site / "thi_truong" / "du_lieu.json")
