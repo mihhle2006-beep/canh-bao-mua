@@ -197,10 +197,15 @@ def _duong(df):
 def _phai_sinh(nen_f, nen_f_ngay, vn30, phien):
     """VN30F1M: giá cuối, tham chiếu = đóng cửa phiên trước (nến ngày), basis so với VN30."""
     df = tinh.nen_phien(nen_f, phien)
-    if not len(df):
+    cu = not len(df)
+    if cu:
         df = tinh.nen_phien(nen_f)
     if not len(df):
         return None
+    if cu and df.index[-1].normalize() < phien:                       # phiên mới chưa có nến → đứng ở giá đóng cửa phiên trước
+        gia = float(df["c"].iloc[-1])
+        return {"ma": "VN30F1M", "ten": "VN30F1M", "gia": _r(gia, 1), "tc": _r(gia, 1), "td": 0.0, "pt": 0.0,
+                "basis": _r(gia - vn30, 1) if vn30 else None, "t": [], "c": []}
     tc = None
     if nen_f_ngay and nen_f_ngay.get("t"):
         t = pd.to_datetime([int(float(x)) for x in nen_f_ngay["t"]], unit="s") + tinh.LECH_GIO
@@ -502,6 +507,31 @@ def tac_dong_n(H, cb, ps, vni_gia, vni_ngay, so=SO_PHIEN_DT, top=10):
     return out
 
 
+PHUT_MO, PHUT_HET_ATO = 9 * 60, 9 * 60 + 20
+
+
+def phien_moi(luc, cuoi, nen_f=None, ci=None):
+    """Đã sang phiên của ngày luc trong khi VN-Index vẫn chỉ có nến tới phiên cuoi? Chỉ số có nến đầu từ 09:15 (sau khớp lệnh
+    mở cửa) → 30/12/2026 09:00–09:15 bảng ghi "phiên hôm trước · đã đóng cửa", phái sinh đứng ở số hôm trước. Nhận ra qua:
+    phái sinh có nến hôm nay (khớp từ 09:00), hoặc GTGD VN-Index đã về 0 (tới 09:20, ngày không có trong lịch nghỉ)."""
+    ngay, phut = luc.normalize(), luc.hour * 60 + luc.minute
+    if not cuoi < ngay or luc.weekday() >= 5 or not PHUT_MO <= phut < 15 * 60 + 5:
+        return False
+    df = tinh.nen_phien(nen_f)
+    if len(df) and df.index[-1].normalize() == ngay:
+        return True
+    v = next((x for x in ci or [] if x.get("symbol") == "VNINDEX"), None)
+    if phut >= PHUT_HET_ATO or v is None or v.get("totalValue"):
+        return False
+    from cong_cu import ngay_nghi
+    return not ngay_nghi.nghi(luc.to_pydatetime())
+
+
+def _cho_mo_cua(luc, ps, co_nen):
+    """Phiên hôm nay (ps) mà VN-Index chưa có nến, trước 09:20: giá đang hiện là giá dự kiến khớp mở cửa."""
+    return bool(ps == f"{luc:%Y-%m-%d}" and not co_nen and PHUT_MO <= luc.hour * 60 + luc.minute < PHUT_HET_ATO)
+
+
 def chup(cb, ra=FILE_RA, luc=None, in_tien_do=print):
     luc = luc or tinh.gio_vn()
     ma_cs = list(nguon.CHI_SO) + ["VN30F1M"]
@@ -509,6 +539,8 @@ def chup(cb, ra=FILE_RA, luc=None, in_tien_do=print):
     ci = nguon.chi_so()
     dv = tinh.nen_phien(nen1.get("VNINDEX"))
     phien = dv.index[-1].normalize() if len(dv) else luc.normalize()
+    if phien_moi(luc, phien, nen1.get("VN30F1M"), ci):
+        phien, dv = luc.normalize(), dv.iloc[:0]
     ps = f"{phien:%Y-%m-%d}"
     the = _the_chi_so(ci, nen1, phien)
     vn30 = next((x["gia"] for x in the if x["ma"] == "VN30"), None)
@@ -585,7 +617,8 @@ def chup(cb, ra=FILE_RA, luc=None, in_tien_do=print):
                      *[_r(doi_n_phien((ls or {}).get("c"), r["gia"], n)) for n in SO_PHIEN_DT], _r(sum(gia_nn[:10]))])
     vni_ngay = [x for x in cb.get("vni_ngay", []) if x[0] < ps] + ([[ps, vni.get("gia")]] if vni.get("gia") else [])
     w = _tuan(nen1.get("VNINDEX"))
-    out = {"cap_nhat": f"{luc:%Y-%m-%d %H:%M:%S}", "phien": ps, "dang_gd": bool(dang_gd), "chi_so": the,
+    out = {"cap_nhat": f"{luc:%Y-%m-%d %H:%M:%S}", "phien": ps, "dang_gd": bool(dang_gd),
+           "cho_mo_cua": _cho_mo_cua(luc, ps, len(dv)), "chi_so": the,
            "vni_ngay": vni_ngay[-260:], "vni_tuan": w, "thanh_khoan": tk, "khoi_ngoai": kn, "tu_doanh": tdo,
            "tac_dong": tac_dong, "nganh": ten_nganh,
            "ban_do": {"cot": ["ma", "nganh", "vh", "pt", "gt", "nn", "td", "tt"], "dong": hm},
@@ -743,13 +776,17 @@ def chup_du_phong(cb, goc, luc, nen_ma=None, ra=None, lay=None):
     df, _ = _nen_phien_cuoi(nen.get("VNINDEX"))
     if not len(df):
         raise ValueError("dự phòng DNSE: không có nến VN-Index")
-    ps = f"{df.index[-1]:%Y-%m-%d}"
+    ps_cs = f"{df.index[-1]:%Y-%m-%d}"                               # phiên theo nến VN-Index (09:00–09:15: vẫn phiên trước)
+    ps = f"{luc:%Y-%m-%d}" if (goc.get("phien") == f"{luc:%Y-%m-%d}"
+                               or phien_moi(luc, df.index[-1].normalize(), nen.get("VN30F1M"))) else ps_cs
     cung = goc.get("phien") == ps
     out = json.loads(json.dumps(goc, default=_mac_dinh))             # bản sao sâu
     the, so_cs = [], 0
     for cu in out["chi_so"]:
         x = the_du_phong(cu["ma"], nen.get(cu["ma"]), cu, ps, cung)
         so_cs += x is not None
+        if x is None and not cung and ps != ps_cs:                   # phiên mới chưa có nến: giá đóng cửa phiên trước, chưa có thay đổi
+            cu = {**cu, "tc": cu.get("gia"), "td": None, "pt": None, "t": [], "c": [], **{k: None for k in GIU_THE if k in cu}}
         the.append(x or cu)
     vn30 = next((x.get("gia") for x in the if x.get("ma") == "VN30"), None)
     for x in the:
@@ -757,7 +794,7 @@ def chup_du_phong(cb, goc, luc, nen_ma=None, ra=None, lay=None):
             x["basis"] = _r(x["gia"] - vn30, 1) if vn30 else None
     out["chi_so"] = the
     vni = next((x.get("gia") for x in the if x.get("ma") == "VNINDEX"), None)
-    if vni is not None:
+    if vni is not None and ps == ps_cs:
         out["vni_ngay"] = [x for x in out.get("vni_ngay") or [] if x[0] < ps] + [[ps, vni]]
         out["vni_tuan"] = _tuan(nen.get("VNINDEX"))
     if not cung:
@@ -770,6 +807,7 @@ def chup_du_phong(cb, goc, luc, nen_ma=None, ra=None, lay=None):
     dp = goc.get("du_phong") or {}
     out.update({"cap_nhat": f"{luc:%Y-%m-%d %H:%M:%S}", "phien": ps,
                 "dang_gd": bool(ps == f"{luc:%Y-%m-%d}" and luc.hour * 60 + luc.minute < 15 * 60 + 5),
+                "cho_mo_cua": _cho_mo_cua(luc, ps, ps == ps_cs),
                 "tin_hieu": tin_hieu_bot(), "danh_muc": ma_dang_giu(),
                 "du_phong": {"goc": dp.get("goc") or goc.get("cap_nhat"),
                              "phien_goc": dp.get("phien_goc") or goc.get("phien"), "so_ma": so_ma, "so_cs": so_cs}})

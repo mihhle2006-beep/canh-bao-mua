@@ -211,6 +211,26 @@ def test_du_phong_nen_phien_truoc(tmp_path, monkeypatch):
     assert lai["du_phong"]["phien_goc"] == "2026-11-13" and lai["loc"]["dong"][0][i["tc"]] == 10.1
 
 
+def test_du_phong_truoc_nen_dau_tien(tmp_path, monkeypatch):
+    """Vietcap lỗi 09:00–09:15: VN-Index DNSE chưa có nến hôm nay, phái sinh có từ 09:00 → phiên hôm nay, thẻ chỉ số đứng ở giá đóng
+    cửa phiên trước (chưa có thay đổi), không ghi đè điểm phiên trước; lượt nối sau lượt Vietcap 09:0x không lùi về phiên trước."""
+    monkeypatch.chdir(tmp_path)
+    nen = {**{k: _nen([("2026-11-13 14:45", v)]) for k, v in (("VNINDEX", 1003.0), ("VN30", 1100.0), ("HNXUpcomIndex", 245.72))},
+           "VN30F1M": _nen([("2026-11-13 14:45", 1098.0), ("2026-11-16 09:00", 1101.0)])}
+    luc = T("2026-11-16 09:05:01")
+    out = dung.chup_du_phong(CB, _goc("2026-11-13"), luc, {}, lay=nen.get)
+    cs = {x["ma"]: x for x in out["chi_so"]}
+    assert (out["phien"], out["dang_gd"], out["cho_mo_cua"]) == ("2026-11-16", True, True)
+    assert (cs["VNINDEX"]["gia"], cs["VNINDEX"]["tc"], cs["VNINDEX"]["pt"], cs["VNINDEX"]["gt"], cs["VNINDEX"]["c"]) == (1003.0, 1003.0, None, None, [])
+    assert (cs["VN30F1M"]["gia"], cs["VN30F1M"]["td"]) == (1101.0, 3.0) and out["vni_ngay"][-1] == ["2026-11-13", 1003.0]
+    vc = {**_goc("2026-11-16"), "cho_mo_cua": True}                          # lượt Vietcap 09:04 đã là phiên hôm nay
+    nen["VN30F1M"] = _nen([("2026-11-13 14:45", 1098.0)])
+    out = dung.chup_du_phong(CB, vc, luc, {}, lay=nen.get)
+    assert out["phien"] == "2026-11-16" and out["chi_so"][0] == vc["chi_so"][0] and out["thanh_khoan"] == vc["thanh_khoan"]
+    out = dung.chup_du_phong(CB, _goc("2026-11-13"), luc, {}, lay=nen.get)       # không có dấu hiệu phiên mới → như cũ
+    assert (out["phien"], out["dang_gd"], out["cho_mo_cua"]) == ("2026-11-13", False, False)
+
+
 def test_du_phong_loi():
     with pytest.raises(ValueError, match="chưa có dữ liệu nền"):
         dung.chup_du_phong(CB, None, T("2026-11-16 10:00"), lay=DNSE.get)

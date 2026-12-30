@@ -1081,3 +1081,52 @@ def test_chup_truoc_gio_mo_cua_giu_ban_phien_truoc(tmp_path, monkeypatch):
     wf = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".github", "workflows", "bang_thi_truong.yml"),
               encoding="utf-8").read()
     assert '--trang "$G"' in wf
+
+
+def test_phien_moi_truoc_nen_dau_tien(tmp_path, monkeypatch):
+    """30/12/2026 09:00–09:15: VN-Index chưa có nến nên bảng ghi "phiên hôm trước · đã đóng cửa", phái sinh đứng ở số hôm trước, giá dự
+    kiến ghi đè điểm đóng cửa hôm trước. Nay: phái sinh có nến hôm nay / GTGD về 0 → phiên hôm nay; ngày nghỉ và sau 09:20 giữ phiên trước."""
+    T = pd.Timestamp
+    n1 = _nen_phut(["2026-12-28", "2026-12-29"], [12e6, 15e6])
+    f_cu = {"t": [_unix("2026-12-29 14:45")], "c": [1667.0], "o": [1667.0], "h": [1667.0], "l": [1667.0], "v": [1]}
+    f_moi = {k: v + ([_unix("2026-12-30 09:00"), _unix("2026-12-30 09:01")] if k == "t" else [1664.9, 1663.1]) for k, v in f_cu.items()}
+    ci = [{"symbol": "VNINDEX", "price": 1559.9, "refPrice": 1571.66, "change": -11.76, "changePercent": -0.75, "totalValue": 0},
+          {"symbol": "VN30", "price": 1657.3, "refPrice": 1667.16, "change": -9.86, "changePercent": -0.59, "totalValue": 0}]
+    dau, cuoi = T("2026-12-30 09:00:22"), T("2026-12-29")
+    assert dung.phien_moi(dau, cuoi, f_cu, ci) and dung.phien_moi(T("2026-12-30 09:15:01"), cuoi, f_moi, [{**ci[0], "totalValue": 9e5}])
+    assert not dung.phien_moi(T("2026-12-30 08:59"), cuoi, f_cu, ci) and not dung.phien_moi(T("2026-12-30 09:21"), cuoi, f_cu, ci)
+    assert not dung.phien_moi(dau, cuoi, f_cu, [{**ci[0], "totalValue": 14e6}]) and not dung.phien_moi(dau, cuoi, f_cu, [])
+    assert not dung.phien_moi(T("2027-01-01 09:05"), T("2026-12-31"), f_cu, ci)                      # Tết Dương lịch
+    assert not dung.phien_moi(T("2027-01-02 09:05"), T("2026-12-31"), f_cu, ci)                      # thứ Bảy
+    assert not dung.phien_moi(T("2026-12-30 10:00"), T("2026-12-30"), f_moi, ci)                     # VN-Index đã có nến
+
+    vic = {**MAU_VIC, "matchPrice": {**MAU_VIC["matchPrice"], "accumulatedValue": 0, "accumulatedVolume": 0}}
+    cb = {"tao_luc": "2026-12-29 19:07", "nganh": {"VIC": "Bất động sản"}, "ten": {}, "vu": ["VIC"], "td": {}, "ls": {},
+          "nn_san": [("2026-12-29", -65.5)], "td_san": [], "ho_so": tinh.ho_so_thanh_khoan(n1, truoc_ngay="2026-12-30"),
+          "vni_ngay": [["2026-12-28", 1560.0], ["2026-12-29", 1571.66]], "nhom": {}}
+    phai_sinh = {"nen": f_moi}
+    monkeypatch.setattr(nguon, "nen", lambda ma, khung="ONE_MINUTE", so_nen=400: n1 if ma != "VN30F1M" else
+                        phai_sinh["nen"] if khung == "ONE_MINUTE" else {"t": [_unix("2026-12-28 07:00"), _unix("2026-12-29 07:00")], "c": [1646.7, 1667.0]})
+    monkeypatch.setattr(nguon, "chi_so", lambda ds=nguon.CHI_SO: ci)
+    monkeypatch.setattr(nguon, "tat_ca_ma", lambda: [{"symbol": "VIC", "board": "HSX", "type": "STOCK"}])
+    monkeypatch.setattr(nguon, "bang_gia", lambda ds, lo=400: [vic])
+    monkeypatch.setattr(nguon, "tac_dong", lambda *a: {"topUp": [], "topDown": []})
+    monkeypatch.setattr(nguon, "buoc_gia", lambda ma: [])
+    monkeypatch.delenv("MA_GIU_FILE", raising=False)
+
+    def chup(luc):
+        o = dung.chup(cb, str(tmp_path / "d.json"), luc=T(luc), in_tien_do=lambda *a: None)
+        return o, {x["ma"]: x for x in o["chi_so"]}
+    o, cs = chup("2026-12-30 09:05:01")
+    assert (o["phien"], o["dang_gd"], o["cho_mo_cua"]) == ("2026-12-30", True, True)
+    assert (cs["VNINDEX"]["gia"], cs["VNINDEX"]["pt"], cs["VNINDEX"]["c"]) == (1559.9, -0.75, [])
+    assert (cs["VN30F1M"]["gia"], cs["VN30F1M"]["tc"], cs["VN30F1M"]["td"], cs["VN30F1M"]["t"]) == (1663.1, 1667.0, -3.9, [0, 1])
+    assert o["vni_ngay"][-2:] == [["2026-12-29", 1571.66], ["2026-12-30", 1559.9]]                   # điểm đóng cửa 29/12 còn nguyên
+    phai_sinh["nen"] = f_cu                                                                          # 09:00: phái sinh cũng chưa khớp
+    o, cs = chup("2026-12-30 09:00:22")
+    assert o["phien"] == "2026-12-30" and (cs["VN30F1M"]["gia"], cs["VN30F1M"]["td"], cs["VN30F1M"]["c"]) == (1667.0, 0.0, [])
+    o, _ = chup("2026-12-30 07:31")                                                                  # trước giờ: như cũ
+    assert (o["phien"], o["dang_gd"], o["cho_mo_cua"]) == ("2026-12-29", False, False)
+    n1 = _nen_phut(["2026-12-29", "2026-12-30"], [15e6, 1e6])
+    o, _ = chup("2026-12-30 09:15:31")                                                               # có nến → như cũ
+    assert (o["phien"], o["dang_gd"], o["cho_mo_cua"]) == ("2026-12-30", True, False)
