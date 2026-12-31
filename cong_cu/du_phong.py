@@ -12,6 +12,7 @@ Cache GitHub Actions có thể mất bất cứ lúc nào (7 ngày không dùng,
   sao_luu  đẩy bản nén lên Release: tải lên tên tạm, kiểm đủ dung lượng rồi mới đổi tên – không lúc nào mất bản cũ. Giữ 3 đời.
   day      đẩy 1 tệp bất kỳ lên Release cùng cách an toàn (kho nến 15'), nhỏ hơn hẳn bản cũ → từ chối. lay_tep: lấy tệp đó về.
   tuoi     kiểm hằng ngày: dữ liệu trên trang / bản sao lưu cũ quá → tự gọi lại workflow dựng; quá hạn cứng → thoát 1 (đồng hồ nhắn).
+           + số trên trang Tra cứu mã lệch nhau ở quá nhiều mã (thi_truong/kiem_so.js ghi ds.json["kiem_so"]) → cũng thoát 1.
   dien_tap giải nén thử mọi bản sao lưu, đếm, so với trang – bản sao lưu chưa thử khôi phục thì chưa chắc dùng được.
   rieng_*  trạng thái riêng của bot (đã mã hoá) → nhánh sao-luu của repo kín danh-muc.
 
@@ -35,6 +36,7 @@ TAG = "sao-luu-tra-cuu"
 GIU = 0.8                                       # còn ít hơn 80 % so với mốc → coi là mất dữ liệu
 CU_GIO = 20                                     # bản sao lưu mới hơn ngần này giờ → chưa cần làm bản mới
 TUAN_NGAY = 7
+LECH_SO = 0.03                                  # quá 3 % số mã có P/E · P/B · nước ngoài lệch → lỗi chung của nguồn / code, không phải vài mã lẻ
 # thu_muc: chỗ để trong repo · chinh: tệp danh mục (đếm mục ở khoá `dem`) · con: thư mục con bắt buộc · tep: tệp bắt buộc khác ·
 # bo: thư mục con của kho khác · it: số mục tối thiểu khi không có mốc · ngay: khoá ngày dữ liệu · mem / cung: tuổi tối đa (ngày)
 # trước khi tự gọi lại `wf` / trước khi báo lỗi
@@ -385,6 +387,19 @@ def _ngay(s):
     return datetime.strptime(str(s)[:10], "%Y-%m-%d").replace(tzinfo=VN)
 
 
+def soi_so(s, in_ra=print):
+    """ds.json["kiem_so"] → danh sách lỗi (rỗng = ổn)."""
+    if not (s or {}).get("n"):
+        return ["tra-cuu: chưa soi được số (thi_truong/kiem_so.js)"]
+    loi = []
+    for k, ten in (("pe", "P/E biểu đồ khác đầu trang"), ("pb", "P/B biểu đồ khác đầu trang"), ("nn", "nước ngoài giữ về 0")):
+        ds = s.get(k) or []
+        in_ra(f"  {ten}: {len(ds)}/{s['n']} mã")
+        if len(ds) > LECH_SO * s["n"]:
+            loi.append(f"tra-cuu: {ten} {len(ds)}/{s['n']} mã ({', '.join(ds[:5])}…)")
+    return loi
+
+
 def tuoi(repo, kho, bay_gio=None, doc=_json_web, goi=None, in_ra=print):
     """Dữ liệu trên trang và bản sao lưu cũ quá? → danh sách lỗi cứng (rỗng = ổn). Quá hạn mềm → goi(workflow)."""
     bay_gio, loi = bay_gio or datetime.now(VN), []
@@ -405,6 +420,8 @@ def tuoi(repo, kho, bay_gio=None, doc=_json_web, goi=None, in_ra=print):
             goi(k["wf"])
         if t > k["cung"]:
             loi.append(f"{ten}: " + ("không đọc được trên trang" if t == 99 else f"{t:.0f} ngày chưa có bản mới"))
+        if ten == "tra-cuu" and j:
+            loi += soi_so(j.get("kiem_so"), in_ra)
         if sl is not None:
             x = sl.get(f"{k['nen']}.tar.zst")
             g = _tuoi_gio(x["luc"], bay_gio) / 24 if x else 99.0
