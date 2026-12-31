@@ -87,3 +87,16 @@ def test_dem_phien_that_khi_nghi_dot_xuat():
     assert bl.han_tu("2026-10-05", phien[phien <= "2026-10-08"], "2026-10-08") == "2026-10-12"   # 2 phiên thật + 2 dự kiến
     tt = {"ma": {"FPT": {"ngay_them": "2026-10-05", "het_han": "2026-10-09"}}}
     assert bl.xoa_het_han(tt, "2026-10-09 15:20", phien) == [] and tt["ma"]["FPT"]["het_han"] == "2026-10-12"
+
+
+def test_phien_sau_ngay_nghi(tmp_path):
+    """31/12 → phiên kế 04/01 (không phải 01/01); danh sách mua lỡ ghi 01/01 vẫn dùng được ở phiên 04/01."""
+    import json
+    from canh_bao import diem_vao, ma_bo_loc
+    assert f"{ma_bo_loc.phien_ke('2026-12-31'):%Y-%m-%d}" == "2027-01-04"
+    assert f"{ma_bo_loc.phien_tu('2027-01-01'):%Y-%m-%d}" == "2027-01-04"
+    assert f"{ma_bo_loc.phien_tu('2026-12-31'):%Y-%m-%d}" == "2026-12-31"
+    f = tmp_path / "cl.json"
+    f.write_text(json.dumps({"ds_mua": {"hieu_luc": "2027-01-01", "ma": [{"ma": "AAA"}]}}), encoding="utf-8")
+    assert diem_vao.doc_ds_mua("2027-01-04 10:00", f) == [{"ma": "AAA"}]
+    assert diem_vao.doc_ds_mua("2027-01-05 10:00", f) == [] and diem_vao.doc_ds_mua("2026-12-31 10:00", f) == []

@@ -152,7 +152,7 @@ def nhac_ato(bay_gio, vt, khong_gui=False):
         from ptcp.bat_day import ty_trong_suat
         from ptcp.loc_quy_b import doc
         bd = (doc(han_ngay=None) or {}).get("bat_day") or {}
-        if bd.get("ngay") and pd.Timestamp(bd["ngay"]) + pd.offsets.BDay(1) == hom_nay:
+        if bd.get("ngay") and ma_bo_loc.phien_ke(bd["ngay"]) == hom_nay:
             mua, suat = [m for m in bd.get("cho_mua") or [] if m not in vt], ty_trong_suat()
     except Exception as e:                                     # noqa: BLE001 – ptcp cũ / thiếu file: chỉ nhắc phần bán
         print(f"⚠ Hệ bắt đáy: {type(e).__name__}")
