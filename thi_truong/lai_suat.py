@@ -145,7 +145,10 @@ def tai_bo_tai_chinh_my(tu=2010):
     for y in range(tu, pd.Timestamp.today().year + 1):
         u = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/"
              f"{y}/all?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv")
-        d = pd.read_csv(io.StringIO(requests.get(u, headers=_hd(), timeout=60).text))
+        r = requests.get(u, headers=_hd(), timeout=60)
+        if y == pd.Timestamp.today().year and not r.text.lstrip().startswith("Date"):
+            continue                                                 # đầu tháng 1 chưa có phiên nào: trang trả 404 (01/01/2027)
+        d = pd.read_csv(io.StringIO(r.text))
         d.index = pd.to_datetime(d["Date"])
         ds.append(d)
     d = pd.concat(ds).sort_index()

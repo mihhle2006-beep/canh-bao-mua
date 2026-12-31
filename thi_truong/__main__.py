@@ -1,8 +1,45 @@
 # -*- coding: utf-8 -*-
 import argparse
+import os
 import sys
+import time
 
-from . import dung
+from . import dung, nguon
+
+CHO_THU_LAI = 20                                                    # giây
+
+
+def chup(cb, ra, trang="", lan_chay=None):
+    """Chụp bảng; nguồn lỗi → mở kết nối mới, thử lại 1 lần. Tháng 12/2026: 8 lượt chết vì đúng 1 lần Vietcap trả HTTP 400 (bảng chỉ
+    số), nguon.goi không thử lại mã 4xx. Vẫn lỗi: lần chạy đầu → báo lỗi, đồng hồ chạy lại ở MÁY KHÁC (Vietcap từ chối theo máy –
+    cách chữa tốt nhất, đủ số liệu); lần chạy lại (GITHUB_RUN_ATTEMPT ≥ 2) mà vẫn lỗi → dự phòng DNSE trên nền dữ liệu đang chạy ở
+    trang (dung.chup_du_phong), DNSE cũng hỏng → báo lỗi như cũ, không đăng bảng sai."""
+    loi = None
+    for k in range(2):
+        try:
+            return dung.chup(cb, ra)
+        except Exception as e:                                      # noqa: BLE001 – ghi lại, xử lý bên dưới
+            loi = e
+            print(f"⚠ chụp lần {k + 1}: {type(e).__name__}: {str(e)[:120]}")
+            if k == 0:
+                nguon.lam_moi_phien()
+                time.sleep(CHO_THU_LAI)
+    lan = int(lan_chay or os.environ.get("GITHUB_RUN_ATTEMPT") or 1)
+    if not trang or lan < 2:
+        raise loi
+    try:
+        from . import vong_bang
+        goc, luc = dung.tai_trang(trang), dung.tinh.gio_vn()
+        try:
+            nen = vong_bang.nen_hom_nay(vong_bang.ma_nen(goc), luc)
+        except Exception:                                           # noqa: BLE001 – thiếu nến từng mã: vẫn có chỉ số
+            nen = {}
+        out = dung.chup_du_phong(cb, goc, luc, nen, ra=ra)
+    except Exception as e:                                          # noqa: BLE001
+        print(f"⚠ dự phòng cũng hỏng: {type(e).__name__}: {str(e)[:120]}")
+        raise loi from e
+    print(f"::warning::Vietcap lỗi 2 lần chạy ({str(loi)[:80]}) → bảng dùng nguồn dự phòng")
+    return out
 
 
 def main(argv=None):
@@ -24,7 +61,7 @@ def main(argv=None):
     cb = None if a.chuan_bi else dung.doc_chuan_bi(a.cache)
     if cb is None:
         cb = dung.chuan_bi(a.cache)
-    out = dung.chup(cb, a.ra)
+    out = chup(cb, a.ra, a.trang)
     if a.trang and dung.chua_mo_cua(out):
         try:
             dung.dung_lai_trang(a.trang, a.ra)

@@ -155,3 +155,37 @@ def test_lien_ket_nguon_goc():
     assert KT.lien_ket("Cục Thống kê – báo cáo tình hình kinh tế – xã hội").startswith("https://www.nso.gov.vn/")
     assert KT.lien_ket("Yahoo VND=X") == "https://finance.yahoo.com/quote/VND=X"
     assert KT.lien_ket("chính thức") == "" and KT.lien_ket("") == ""
+
+
+def test_muc_tieu_theo_nam_so_lieu_va_lich_fed_nam_sau():
+    """01/01/2027: mục tiêu GDP / CPI và lịch Fed ghi cứng 2026 → sang năm mới mất mốc Fed, so nhầm mục tiêu năm cũ."""
+    assert set(KT.MUC_TIEU[2026]) == set(KT.MUC_TIEU[2027]) == {"vn_gdp", "vn_cpi"}
+    assert KT.FOMC == sorted(KT.FOMC) and sum(f.startswith("2027") for f in KT.FOMC) == 7
+    assert all(pd.Timestamp(f).weekday() == 2 for f in KT.FOMC)                      # Fed công bố thứ Tư
+    ten = [(x["ngay"], x["ten"]) for x in KT.lich("2027-01-20")]
+    assert ("2027-01-27", "Fed công bố lãi suất (FOMC)") in ten
+
+
+def test_bo_tai_chinh_my_dau_nam_chua_co_file(monkeypatch):
+    """Đầu tháng 1 trang CSV năm mới trả 404 (HTML) → bỏ qua năm đó, giữ các năm trước (trước: mất cả chuỗi)."""
+    import requests
+    from thi_truong import lai_suat, vi_mo_web
+    nay = pd.Timestamp.today().year
+
+    class R:
+        def __init__(self, y, c):
+            self.text = "<html>404</html>" if y == nay else f'Date,"3 Mo","2 Yr","10 Yr","10 YR"\n12/30/{y},4.1,3.9,4.2,1.9\n'
+
+    def lay(u, *a, **k):
+        return R(int(u.split("daily-treasury-rates.csv/")[1][:4]), u)
+    monkeypatch.setattr(requests, "get", lay)
+    d = lai_suat.tai_bo_tai_chinh_my(nay - 2)
+    assert list(d["US_10Y"].index.year) == [nay - 2, nay - 1]
+
+    def lay2(u, *a, **k):
+        r = lay(u)
+        if r.text.startswith("<"):
+            raise ValueError("HTTP 404")
+        return r
+    monkeypatch.setattr(vi_mo_web, "_get", lay2)
+    assert list(vi_mo_web.thuc_my_10n(nay - 1).index.year) == [nay - 1]

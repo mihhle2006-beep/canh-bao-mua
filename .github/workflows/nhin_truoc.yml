@@ -1,0 +1,94 @@
+# NHÌN TRƯỚC – thứ Bảy hằng tuần: chạy cả 3 bộ test (canh-bao-mua, gia_lap, danh-muc) dưới đồng hồ giả ở các mốc sắp tới (đầu / cuối tháng,
+# quý, năm; trước / trong / sau Tết và kỳ nghỉ lễ; nửa đêm VN; 29/02) + kiểm danh sách nhập tay sắp hết hạn (lịch họp Fed, mục tiêu
+# GDP / CPI, lịch nghỉ). Có lỗi SẼ tới → 1 tin Telegram kênh hệ thống (ngày nào, test nào); không có → không gửi. Chỉ báo, không tự sửa.
+# Code: cong_cu/nhin_truoc.py. Log công khai chỉ in số lượng.
+name: Nhin truoc
+
+on:
+  schedule:
+    - cron: "23 3 * * 6"            # 10:23 giờ VN thứ Bảy
+  workflow_dispatch:
+    inputs:
+      moc:
+        description: "Chỉ thử các ngày này (YYYY-MM-DD, cách nhau dấu phẩy; trống = tự chọn mốc)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nhin-truoc
+  cancel-in-progress: false
+
+jobs:
+  gac:                             # lịch GitHub tới trễ mà đồng hồ / bấm tay đã chạy từ mốc này → bỏ lượt (gac.yml)
+    if: github.event_name == 'schedule'
+    uses: ./.github/workflows/gac.yml
+    with:
+      wf: nhin_truoc.yml
+    permissions:
+      actions: read
+      contents: read
+  nhin_truoc:
+    needs: gac
+    if: ${{ !cancelled() && needs.gac.outputs.chay != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ vars.GIA_LAP_REPO || 'mihhle2006-beep/gia_lap' }}
+          token: ${{ secrets.DANH_MUC_TOKEN_GHI }}
+          persist-credentials: false
+          path: gia_lap
+
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ vars.DANH_MUC_REPO || 'mihhle2006-beep/danh-muc' }}
+          token: ${{ secrets.DANH_MUC_TOKEN_GHI }}
+          persist-credentials: false
+          path: danh-muc
+          sparse-checkout: |              # như kiem_thu.yml: bỏ kho BCTC + chiến lược DN, giữ HPG.json
+            /*
+            !/du_lieu/bctc/*
+            /du_lieu/bctc/HPG.json
+            !/du_lieu/chien_luoc_dn/
+          sparse-checkout-cone-mode: false
+
+      - name: Xoá file riêng tư (danh mục thật, tài khoản ảo – log công khai, test không cần)
+        run: |
+          rm -f gia_lap/giao_dich_ao*.json gia_lap/giao_dich_ao*.csv
+          cd danh-muc && rm -f danh_muc*.csv da_ban*.csv lenh_that*.csv tien_mat_*.json trang_thai_vi_the.json \
+                lich_su_danh_muc.csv nhap*.txt trung_vang*.json
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Cài thư viện + đồng hồ giả (faketime)
+        run: |
+          pip install -q -r requirements.txt -r gia_lap/requirements.txt > /dev/null
+          pip install -q -r danh-muc/requirements.txt pytest-xdist > /dev/null
+          sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq faketime > /dev/null
+          faketime -f '@2028-02-29 03:00:00' python -c "import datetime as d; assert d.date.today().isoformat() == '2028-02-29'"
+
+      - name: Lấy ptcp mới nhất (repo danh-muc)
+        env:
+          REPO: ${{ vars.PTCP_REPO || vars.DANH_MUC_REPO || 'mihhle2006-beep/danh-muc' }}
+          DUONG_DAN: ${{ vars.PTCP_PATH || 'ptcp' }}
+          TOKEN: ${{ secrets.DANH_MUC_TOKEN_GHI }}
+        run: python lay_ptcp.py
+
+      - name: Chạy trước ngày
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN_GIA_LAP || secrets.TELEGRAM_TOKEN }}       # kênh hệ thống & giả lập
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID_GIA_LAP || secrets.TELEGRAM_CHAT_ID }}
+          CONG_KHAI: "1"
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MOC: ${{ inputs.moc }}
+        run: |
+          ln -s "$GITHUB_WORKSPACE" gia_lap/canh-bao-mua
+          python cong_cu/nhin_truoc.py --goc canh-bao-mua=. --goc gia_lap=gia_lap --goc danh-muc=danh-muc --gui ${MOC:+--moc "$MOC"}

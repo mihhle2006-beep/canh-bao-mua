@@ -240,9 +240,14 @@ def thuc_my_10n(tu=2015):
     """Lợi suất thực TIPS 10 năm – Bộ Tài chính Mỹ (CSV từng năm)."""
     ds = []
     for y in range(tu, pd.Timestamp.today().year + 1):
-        d = pd.read_csv(io.StringIO(_get(
-            "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/"
-            f"{y}/all?type=daily_treasury_real_yield_curve&field_tdr_date_value={y}&page&_format=csv", timeout=60).text))
+        try:
+            d = pd.read_csv(io.StringIO(_get(
+                "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/"
+                f"{y}/all?type=daily_treasury_real_yield_curve&field_tdr_date_value={y}&page&_format=csv", timeout=60).text))
+        except Exception:                                            # noqa: BLE001
+            if y < pd.Timestamp.today().year:
+                raise
+            continue                                                 # đầu tháng 1 chưa có phiên nào: trang trả 404 (01/01/2027)
         c = next((c for c in d.columns if c.strip().upper() in ("10 YR", "10 YEAR")), None)
         if c is not None:
             ds.append(pd.Series(pd.to_numeric(d[c], errors="coerce").values, index=pd.to_datetime(d.iloc[:, 0])))
