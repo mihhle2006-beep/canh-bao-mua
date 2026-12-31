@@ -189,3 +189,60 @@ def test_bo_tai_chinh_my_dau_nam_chua_co_file(monkeypatch):
         return r
     monkeypatch.setattr(vi_mo_web, "_get", lay2)
     assert list(vi_mo_web.thuc_my_10n(nay - 1).index.year) == [nay - 1]
+
+
+def _hop(thang, ngay, sau=""):
+    return (f'<div class="row fomc-meeting" "><div class="fomc-meeting__month col-xs-5"><strong>{thang}</strong></div>'
+            f'<div class="fomc-meeting__date col-xs-4">{ngay}</div><div class="col-xs-12">{sau}</div></div>')
+
+
+def _trang_fed(nam, hop, ghi=""):
+    return (f'<div class="panel panel-default"><div class="panel-heading"><h4><a id="1">{nam} FOMC Meetings</a></h4></div>'
+            + "".join(_hop(*h) for h in hop) + f'<div class="panel-footer">* Projections. {ghi}</div></div>')
+
+
+HOP_2027 = [("January", "26-27"), ("March", "16-17*"), ("April", "27-28"), ("June", "8-9*"), ("July", "27-28"), ("September", "14-15*"),
+            ("October", "26-27", "Monetary Policy <em>Strategy Meeting</em>"), ("November", "16-17*")]
+NOTE = "<p>Note: A two-day meeting is scheduled for January 25-26, 2028.</p>"
+
+
+def test_doc_lich_fed_dung_trang_that():
+    """Cấu trúc trang Fed ngày 01/01/2027. Họp chiến lược 10/2027 không quyết lãi suất → bỏ; họp 01/2028 nằm ở dòng ghi chú."""
+    ds = KT.doc_lich_fed(_trang_fed(2027, HOP_2027, NOTE))
+    assert ds == [f for f in KT.FOMC if f >= "2027"]                                # khớp bản nhập tay từ thông cáo Fed
+    # họp tháng 1 đăng kèm văn bản "…Monetary Policy Strategy" vẫn là họp lãi suất; vắt qua 2 tháng → ngày cuối; bỏ phiếu văn bản → bỏ
+    cu = KT.doc_lich_fed(_trang_fed(2024, [("January", "30-31", "Statement on Longer-Run Goals and Monetary Policy Strategy"),
+                                           ("March", "19-20*"), ("Apr/May", "30-1"), ("June", "11-12*"), ("July", "30-31"),
+                                           ("August", "22 (notation vote)"), ("November", "6-7"), ("December", "17-18*")]))
+    assert cu == ["2024-01-31", "2024-03-20", "2024-05-01", "2024-06-12", "2024-07-31", "2024-11-07", "2024-12-18"]
+
+
+def test_doc_lich_fed_trang_hong_thi_khong_nhan():
+    assert KT.doc_lich_fed("<html>maintenance</html>") == []
+    assert KT.doc_lich_fed(_trang_fed(2028, HOP_2027[:3])) == []                    # mới có 3 cuộc họp → chưa tin
+    assert KT.doc_lich_fed(_trang_fed(2028, [("Tháng một", "1-2")] * 8)) == []
+
+
+def test_lich_fed_tu_cap_nhat_thang_ban_nhap_tay():
+    """Fed dời họp / ra lịch năm mới → lịch trang thắng; trang lỗi → bản nhập tay; ngày lẻ ở ghi chú không xoá bản nhập tay năm đó."""
+    moi = KT.doc_lich_fed(_trang_fed(2028, [("January", "25-26"), ("March", "21-22*"), ("May", "2-3"), ("June", "13-14*"),
+                                            ("July", "25-26"), ("September", "19-20*"), ("November", "7-8"), ("December", "12-13*")]))
+    g = KT.gop_lich_fed(moi)
+    assert len([d for d in g if d.startswith("2028")]) == 8 and "2027-11-17" in g
+    doi = [d if d != "2027-06-09" else "2027-06-16" for d in KT.FOMC if d.startswith("2027")]
+    assert "2027-06-16" in KT.gop_lich_fed(doi) and "2027-06-09" not in KT.gop_lich_fed(doi)
+    assert KT.gop_lich_fed([]) == KT.gop_lich_fed(None) == KT.FOMC
+    ten = [x["ngay"] for x in KT.lich("2028-02-01", so=30, fomc=moi) if "Fed" in x["ten"]]
+    assert ten[0] == "2028-03-22" and len(ten) == 7
+
+
+def test_lich_fed_loi_mang_dung_dem(monkeypatch, tmp_path):
+    from thi_truong import vi_mo_web as V
+    monkeypatch.setattr(V, "DEM", str(tmp_path))
+    hong = lambda: (_ for _ in ()).throw(OSError("mạng"))                           # noqa: E731
+    monkeypatch.setattr(V, "tai_lich_fed", hong)
+    assert V.lich_fed() == []                                                       # chưa có đệm → vi_mo_kt dùng bản nhập tay
+    monkeypatch.setattr(V, "tai_lich_fed", lambda: ["2028-03-22"])
+    assert V.lich_fed() == ["2028-03-22"]
+    monkeypatch.setattr(V, "tai_lich_fed", hong)
+    assert V.lich_fed() == ["2028-03-22"]

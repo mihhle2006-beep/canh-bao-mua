@@ -18,6 +18,7 @@ Thuần (không mạng) – vi_mo_web tải chuỗi rồi gọi dung_kt(). Ngu�
 Tham khảo – không phải tín hiệu mua bán.
 """
 import math
+import re
 
 import pandas as pd
 
@@ -197,10 +198,12 @@ NHIP = [("vn_cpi", "Lạm phát (CPI YoY)", -1), ("vn_cpi_loi", "Lạm phát lõ
         ("vn_lnh", "Lãi suất liên ngân hàng", -1), ("vn_dtnh", "Dự trữ ngoại hối", 1)]
 # Lịch công bố: Cục Thống kê công bố số liệu tháng ngày 6 tháng sau (quý: ngày 6 tháng đầu quý sau). FOMC: ngày Fed CÔNG BỐ
 # LÃI SUẤT (giờ Mỹ); lịch 2027 bản sửa 12/11/2026 – họp 26–27/10 chỉ bàn chiến lược (không quyết lãi suất), họp 12/2027 dời lên 16–17/11.
-# Hết lịch → cong_cu/nhin_truoc.py nhắc (nguồn: federalreserve.gov/monetarypolicy/fomccalendars.htm).
+# TỰ CẬP NHẬT (01/01/2027, chủ quỹ yêu cầu): vi_mo_web.lich_fed đọc trang lịch của Fed mỗi lượt, năm nào trang có thì thay danh sách dưới;
+# danh sách này chỉ còn là dự phòng khi trang lỗi / đổi cấu trúc. Trang lẫn danh sách sắp hết → cong_cu/nhin_truoc.py nhắc.
 FOMC = ["2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09",
         "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-11-17", "2028-01-26"]
 THU = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+_THANG_MY = {t: i for i, t in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
 
 
 # ------------------------------------------------------------------ tiện ích
@@ -448,8 +451,54 @@ def nhip(ch, so_thang=18, nam=5):
 
 
 # ------------------------------------------------------------------ lịch công bố
-def lich(hom_nay, so=6):
-    """Lịch dự kiến: Cục Thống kê ngày 6 hằng tháng (số liệu tháng trước; tháng 1/4/7/10 kèm GDP quý), FOMC (lịch Fed)."""
+def doc_lich_fed(trang):
+    """HTML federalreserve.gov/monetarypolicy/fomccalendars.htm → [ngày Fed công bố lãi suất, ISO, tăng dần]. Ngày công bố = ngày CUỐI của
+    cuộc họp ("Apr/May 30-1" → 01/05). Bỏ: họp chỉ bàn chiến lược (không quyết lãi suất), ngày có ghi chú trong ngoặc (bỏ phiếu văn bản,
+    họp bất thường, huỷ). Thêm cuộc họp tháng 1 năm sau nằm ở dòng ghi chú. Năm đọc được < 6 cuộc họp → bỏ cả năm (trang đổi cấu trúc)."""
+    chu = lambda x: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", x)).strip()       # noqa: E731
+    thang = lambda x: _THANG_MY.get(x.strip()[:3].lower())                       # noqa: E731
+    ra = set()
+
+    def them(nam, ten, dau, cuoi, dich):
+        """ten: "April" | "Apr/May"; ngày cuối nhỏ hơn ngày đầu → sang tháng sau."""
+        t = [thang(x) for x in ten.split("/")]
+        if None in t:
+            return
+        try:
+            d = pd.Timestamp(nam, t[-1] if cuoi < dau or len(t) == 1 else t[0], cuoi)
+        except ValueError:
+            return
+        dich.add(f"{d + pd.DateOffset(months=1) if cuoi < dau and len(t) == 1 else d:%Y-%m-%d}")
+    phan = re.split(r"(\d{4})\s+FOMC Meetings", trang)
+    for nam, p in zip(phan[1::2], phan[2::2]):
+        co = set()
+        for h in re.split(r'(?=<div[^>]*fomc-meeting__month)', p)[1:]:
+            m = re.match(r"<div[^>]*>(.*?)</div>.*?fomc-meeting__date[^>]*>(.*?)</div>(.*)", h, re.S)
+            if not m:
+                continue
+            ngay = re.fullmatch(r"(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?\s*\*?", chu(m.group(2)))
+            sau = chu(re.split(r"panel-footer", m.group(3))[0])
+            if ngay and "strategy meeting" not in sau.lower():        # không lọc "strategy" trơn: họp tháng 1 nào cũng đăng kèm "…Strategy"
+                them(int(nam), chu(m.group(1)), int(ngay.group(1)), int(ngay.group(2) or ngay.group(1)), co)
+        if len(co) >= 6:
+            ra |= co
+            for t, a, b, y in re.findall(r"meeting is scheduled for (\w+) (\d{1,2})\s*[-–]\s*(\d{1,2}), (\d{4})", chu(p)):
+                them(int(y), t, int(a), int(b), ra)
+    return sorted(ra)
+
+
+def gop_lich_fed(web, tay=None):
+    """Lịch trên trang Fed thắng ở năm có đủ (≥ 6 cuộc họp – kể cả cuộc họp dời / bỏ); năm khác: danh sách nhập tay + ngày lẻ trang đã có."""
+    tay = FOMC if tay is None else tay
+    dem = {}
+    for d in web or []:
+        dem[d[:4]] = dem.get(d[:4], 0) + 1
+    return sorted({d for d in tay if dem.get(d[:4], 0) < 6} | set(web or []))
+
+
+def lich(hom_nay, so=6, fomc=None):
+    """Lịch dự kiến: Cục Thống kê ngày 6 hằng tháng (số liệu tháng trước; tháng 1/4/7/10 kèm GDP quý), FOMC (lịch Fed; fomc: lịch đọc
+    từ trang Fed – trống → FOMC nhập tay)."""
     hom_nay = pd.Timestamp(hom_nay).normalize()
     out = []
     for i in range(0, 4):
@@ -464,7 +513,7 @@ def lich(hom_nay, so=6):
             q = (tr.month - 1) // 3 + 1
             out.append({"ngay": f"{m:%Y-%m-%d}", "thu": THU[m.weekday()], "ten": f"GDP Q{q}/{tr.year}",
                         "mo": "Tăng trưởng GDP quý, lao động – việc làm", "nguon": TC})
-    for f in FOMC:
+    for f in gop_lich_fed(fomc):
         d = pd.Timestamp(f)
         if d >= hom_nay:
             out.append({"ngay": f, "thu": THU[d.weekday()], "ten": "Fed công bố lãi suất (FOMC)", "mo": "Mỹ – Fed funds",
@@ -615,7 +664,7 @@ def ban_tin(h):
 
 
 # ------------------------------------------------------------------ gom
-def dung_kt(ch, nguon, hom_nay, dem_thay=None, ck_chinh=None):
+def dung_kt(ch, nguon, hom_nay, dem_thay=None, ck_chinh=None, fomc=None):
     """ch: {khoá chỉ tiêu: Series (đơn vị gốc)} · nguon: {khoá: chữ} → (dict "kt" cho trang, {khoá: [[ngày, v]]} lịch sử,
     đệm "vừa có số" mới). ck_chinh: {khoá: Series % so cùng kỳ CƠ QUAN CÔNG BỐ} – có số đúng tháng cuối thì thay "cùng kỳ" tự tính
     (năm trước đã điều chỉnh: tự tính trên số sơ bộ cũ lệch vài điểm)."""
@@ -649,5 +698,5 @@ def dung_kt(ch, nguon, hom_nay, dem_thay=None, ck_chinh=None):
     dem["tq"] = sum(1 for k in TONG_QUAN if k in h)
     kt = {"chu_de": [{"k": c, "ten": t, "mo": m, "n": dem.get(c, 0)} for c, t, m in CHU_DE],
           "ct": hang, "tq": [k for k in TONG_QUAN if k in h], "nhip": nhip(ch_nhip),
-          "lich": {"vua": vua, "sap": lich(hom_nay)}, "ban_tin": ban_tin(h), "diem_nhan": diem_nhan(h, chia)}
+          "lich": {"vua": vua, "sap": lich(hom_nay, fomc=fomc)}, "ban_tin": ban_tin(h), "diem_nhan": diem_nhan(h, chia)}
     return kt, lich_su, dem_moi

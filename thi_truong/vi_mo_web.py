@@ -550,6 +550,39 @@ def kiem_song(lay=None):
     return None
 
 
+LICH_FED = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+
+
+def tai_lich_fed():
+    """Ngày Fed công bố lãi suất đọc từ trang lịch chính thức → [ISO]. Lỗi mạng / trang đổi cấu trúc → ngoại lệ."""
+    import requests
+    from thi_truong import vi_mo_kt as KT
+    r = requests.get(LICH_FED, timeout=40)
+    r.raise_for_status()
+    ds = KT.doc_lich_fed(r.text)
+    if not ds:
+        raise ValueError("không đọc được cuộc họp nào (trang đổi cấu trúc?)")
+    return ds
+
+
+def lich_fed():
+    """tai_lich_fed, lỗi → bản đọc được lần trước (đệm), chưa có → [] (vi_mo_kt dùng danh sách nhập tay)."""
+    f = os.path.join(DEM, "fomc.json")
+    try:
+        ds = tai_lich_fed()
+        os.makedirs(DEM, exist_ok=True)
+        with open(f, "w", encoding="utf-8") as g:
+            json.dump(ds, g)
+        return ds
+    except Exception as e:                                            # noqa: BLE001
+        print(f"  ⚠ lịch Fed: {type(e).__name__} {str(e)[:80]} → dùng đệm")
+    try:
+        with open(f, encoding="utf-8") as g:
+            return [x for x in json.load(g) if isinstance(x, str)]
+    except (OSError, ValueError, TypeError):
+        return []
+
+
 # ------------------------------------------------------------------ gom
 def _thu(ten, ham, *a, **k):
     """Gọi ham; lỗi → đệm (đọc) – thành công → ghi đệm. → (kết quả | None, nguồn ghi chú | lỗi)."""
@@ -638,6 +671,7 @@ def tai_tat_ca():
     except Exception as e:                                            # noqa: BLE001
         print(f"  ⚠ Vietcombank: {type(e).__name__} {str(e)[:60]}")
     P["song"] = kiem_song()
+    P["fomc"] = lich_fed()
     tai_nso(S, N, P)                                                  # Cục Thống kê + NHNN + tin → S["nso_*"], S["td_*"]
     tai_kt(S, N)                                                      # SAU cùng: dùng lại chuỗi đã tải ở trên ("s:…")
     noi_nso(S, N, P)
@@ -795,7 +829,7 @@ def dung(S, N, P, bay_gio=None):
     ck = {k: df[c].dropna() for k, c in (("vn_xk", "xk_yoy"), ("vn_nk", "nk_yoy"), ("vn_ban_le_gt", "ban_le_yoy"),
                                            ("vn_nsnn", "nsnn_yoy")) if df is not None and c in df}
     kt, kt_ls, kt_dem = KT.dung_kt(ch, {k[3:]: v for k, v in N.items() if k.startswith("kt_")},
-                                   pd.Timestamp(bay_gio.date()), P.get("kt_dem"), ck)
+                                   pd.Timestamp(bay_gio.date()), P.get("kt_dem"), ck, P.get("fomc"))
     kt["tin"] = P.get("tin") or []
     if P.get("nso_moi"):
         y, m = P["nso_moi"]["ky"].split("-")

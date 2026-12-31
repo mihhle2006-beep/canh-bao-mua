@@ -82,6 +82,14 @@ def test_danh_sach_that_con_han(monkeypatch):
     """Danh sách trong code đọc được. Không so với ngày hôm nay (hết hạn thì tin 🔭 nhắc, không làm Kiem thu đỏ)."""
     pytest.importorskip("ptcp")
     assert N.doc_han(date(2027, 1, 2)) == []
+    # trang Fed đã có lịch 2028 → không nhắc nữa; trang lỗi → vẫn nhắc
+    nam_sau = [f"2028-{m:02d}-20" for m in range(1, 9)]
+    fed = lambda ds: [x for x in ds if "Fed" in x]                    # noqa: E731
+    assert fed(N.doc_han(date(2027, 12, 4), lay_fed=lambda: nam_sau)) == []
+
+    def hong():
+        raise OSError("mạng")
+    assert fed(N.doc_han(date(2027, 12, 4), lay_fed=hong))
 
 
 def test_test_chay_thu_khong_mang_khoa(monkeypatch):

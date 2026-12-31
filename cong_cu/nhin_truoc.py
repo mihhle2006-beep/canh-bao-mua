@@ -35,7 +35,8 @@ def han_danh_sach(hom_nay, fomc, muc_tieu, nghi_json, nghi_du_phong, nghi_le):
     ra, sau = [], hom_nay.year + 1
     con = (date.fromisoformat(max(fomc)) - hom_nay).days if fomc else -1
     if con < 60:
-        ra.append(f"Lịch họp Fed còn {max(con, 0)} ngày là hết – bổ sung FOMC (canh-bao-mua thi_truong/vi_mo_kt.py)")
+        ra.append(f"Lịch họp Fed còn {max(con, 0)} ngày là hết, trang Fed chưa có lịch mới hoặc máy không đọc được – kiểm "
+                  "vi_mo_kt.doc_lich_fed (canh-bao-mua thi_truong/)")
     if hom_nay.year not in muc_tieu or (hom_nay.month == 12 and sau not in muc_tieu):
         nam = hom_nay.year if hom_nay.year not in muc_tieu else sau
         ra.append(f"Chưa có mục tiêu GDP / CPI năm {nam} – bổ sung MUC_TIEU (canh-bao-mua thi_truong/vi_mo_kt.py)")
@@ -50,15 +51,22 @@ def han_danh_sach(hom_nay, fomc, muc_tieu, nghi_json, nghi_du_phong, nghi_le):
     return ra
 
 
-def doc_han(hom_nay, dm=None):
-    """Đọc danh sách thật trong code rồi gọi han_danh_sach. dm: thư mục danh-muc (có ptcp)."""
+def doc_han(hom_nay, dm=None, lay_fed=None):
+    """Đọc danh sách thật trong code rồi gọi han_danh_sach. dm: thư mục danh-muc (có ptcp). lay_fed: hàm đọc lịch trên trang Fed (tự cập
+    nhật – vi_mo_web.tai_lich_fed); None / lỗi → chỉ danh sách nhập tay."""
     for p in (GOC, dm):
         if p and p not in sys.path:
             sys.path.append(p)
     from cong_cu import ngay_nghi
     from ptcp import ngay
     from thi_truong import vi_mo_kt
-    return han_danh_sach(hom_nay, vi_mo_kt.FOMC, vi_mo_kt.MUC_TIEU, ngay_nghi.doc(), ngay.DU_PHONG, ngay.nghi_le)
+    web = []
+    if lay_fed:
+        try:
+            web = lay_fed()
+        except Exception as e:                                       # noqa: BLE001
+            print(f"⚠ không đọc được lịch Fed: {type(e).__name__}")
+    return han_danh_sach(hom_nay, vi_mo_kt.gop_lich_fed(web), vi_mo_kt.MUC_TIEU, ngay_nghi.doc(), ngay.DU_PHONG, ngay.nghi_le)
 
 
 # ---------------------------------------------------------------- 2. chạy trước ngày
@@ -184,7 +192,10 @@ def main(argv=None):
     a = p.parse_args(argv)
     goc = dict(x.split("=", 1) for x in a.goc)
     hom_nay = datetime.now(VN).date()
-    han = doc_han(hom_nay, os.path.abspath(goc["danh-muc"]) if "danh-muc" in goc else None)
+    def lay_fed():
+        from thi_truong.vi_mo_web import tai_lich_fed
+        return tai_lich_fed()
+    han = doc_han(hom_nay, os.path.abspath(goc["danh-muc"]) if "danh-muc" in goc else None, lay_fed)
     print(f"Danh sách nhập tay: {len(han)} mục cần bổ sung")
     hong = []
     if not a.chi_han and goc:
