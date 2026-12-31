@@ -60,7 +60,7 @@ console.log(JSON.stringify({a, b}));""")
     for t, nhan in ((a["dl"], "Tích cực"), (b["dl"], "Tiêu cực")):           # động lượng theo đà (VN): RSI ≥ 55 / ≤ 45
         rsi = int(re.search(r"RSI (\d+)", t["so"]).group(1))
         assert t["nhan"] == nhan and (rsi >= 55 if nhan == "Tích cực" else rsi <= 45)
-    assert a["rs"]["nhan"] == "Mạnh hơn thị trường"                        # không RRG → so lãi 3 tháng với VN-Index
+    assert a["rs"]["nhan"] == "Mạnh"                        # không RRG → so lãi 3 tháng với VN-Index
     assert b["rs"]["nhan"] == "Tụt hậu" and "RS-Ratio 98,0" in b["rs"]["so"]   # RRG: cả 2 trục < 100
     assert a["vg"]["nhan"] == "Gần kháng cự" and "Kháng cự 96,00–97,00" in " ".join(a["vg"]["ct"])
     assert b["vg"]["nhan"] == "Chưa đủ dữ liệu"
@@ -173,7 +173,7 @@ console.log(JSON.stringify({
     assert m["tom"] == "Mạnh hơn 85% số mã · RRG Cải thiện" and 'class="vach"' in m["hinh"]   # chữ + thanh trên thẻ
     assert kq["trai"]["nhan"] == "Mạnh, đang chững" and kq["trai"]["muc"] == "d"       # RS mạnh nhưng RRG suy yếu
     assert kq["hoi"]["nhan"] == "Yếu, đang hồi" and kq["hoi"]["muc"] == "d" and "Yếu hơn 92% số mã" in kq["hoi"]["tom"]   # RS yếu nhưng RRG đang lên
-    assert kq["yeu"]["nhan"] == "Yếu hơn thị trường" and kq["yeu"]["muc"] == "g"       # RS < 30, chưa có RRG
+    assert kq["yeu"]["nhan"] == "Yếu" and kq["yeu"]["muc"] == "g"       # RS < 30, chưa có RRG
     assert kq["tam"]["nhan"] == "Trung bình" and "gần tâm" in " ".join(kq["tam"]["ct"])
 
 
