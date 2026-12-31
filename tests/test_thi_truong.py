@@ -418,6 +418,12 @@ def test_chinh_so_cp_ma_vua_phat_hanh(tmp_path):
         T._ghi({**x, "cach_dg": "EPS 4Q × P/E ngành (trung vị)", "nhan_xet": "rẻ (+140% so giá) · PEG < 1"}, os.path.join(ra, "ma", x["ma"] + ".json"))
         T._ghi({"ct": {"so_cp": cp}, "cs": {"ky": ["Q3.26", "Q5.26"], "marketCap": [mc, 1], "pb": [0.8, 9]}}, os.path.join(ra, "dn", x["ma"] + ".json"))
     assert T.chinh_so_cp(ra) == ["MOI", "THIEU"] and T.chinh_so_cp(ra) == []
+    f = os.path.join(ra, "ma", "CU.json")
+    q4 = {"ds": [{**ma[1], "ky": "Q4.26", "bvps": 13000}]}                          # đã có BCTC quý mới hơn dn cs → không đè BVPS cũ lên
+    T._ghi(q4, os.path.join(ra, "q4", "ds.json"))
+    for thu_muc, nguon_ in (("ma", f), ("dn", os.path.join(ra, "dn", "CU.json"))):
+        T._ghi(T._doc(nguon_), os.path.join(ra, "q4", thu_muc, "CU.json"))
+    assert T.chinh_so_cp(os.path.join(ra, "q4")) == []
     d = {x["ma"]: x for x in T._doc(os.path.join(ra, "ds.json"))["ds"]}
     moi = d["MOI"]
     assert [moi[k] for k in ("eps", "pe", "von", "bvps", "pb", "gia_tri", "dinh_gia", "re_dat")] == [1000, 10, 200, 12500, 0.8, 12000, 0.2, "RẺ"]
@@ -516,6 +522,7 @@ def test_tra_cuu_dn_cau_dao_va_han(monkeypatch):
     monkeypatch.setattr(T, "tom_tat_simplize", gia_lap)
     monkeypatch.setattr(T, "tai_lieu", gia_lap)                      # tài liệu: vòng riêng (tl/<MÃ>.json), không trong dn
     cu = {k: {"cu": k} for k in phan}
+    cu["sk"] = []
     cu["ngay_phan"], cu["phien_ban"] = {k: "2026-11-04" for k in phan}, T.PHIEN_BAN_DN
     dn, loi = T.lay_dn("AAA", cu, "2026-11-05")
     assert sorted(loi) == ["tin"] and len(goi) == 1                 # chỉ tin (hạn 1 ngày) phải làm lại
@@ -526,6 +533,17 @@ def test_tra_cuu_dn_cau_dao_va_han(monkeypatch):
     goi.clear()
     T.lay_dn("AAA", {**cu, "phien_ban": 1}, "2026-11-05")           # định dạng cũ → làm mới hết
     assert len(goi) == len(phan)
+    for ngay, ma_sk, them in (("2026-11-05", "ISS", 3), ("2026-11-01", "ISS", 3), ("2026-10-31", "ISS", 0), ("2026-11-06", "ISS", 0),
+                              ("2026-11-05", "DIV", 0)):               # vừa chốt quyền nhận cổ phiếu → tải lại số CP, cơ cấu, chỉ số
+        goi.clear()
+        T.lay_dn("AAA", {**cu, "sk": [{"ma_sk": ma_sk, "ngay": ngay}]}, "2026-11-05")
+        assert len(goi) == 1 + them, (ngay, ma_sk)
+
+
+def test_nuoc_ngoai_giu_khong_ve_0_khi_noi_file():
+    from thi_truong import tra_cuu_dn as T
+    cu = {"d": ["2026-12-28", "2026-12-29"], "c": [10, 10], "nn_pt": [26.4, 0]}
+    assert T.noi_gia(cu, {"d": ["2026-12-29", "2026-12-30"], "c": [10, 11], "nn_pt": [0, 0]})["nn_pt"] == [26.4, 26.4, 26.4]
 
 
 def test_tra_cuu_dn_gia_du_phong(monkeypatch):

@@ -253,6 +253,9 @@ def noi_gia(cu, moi, so=SO_PHIEN):
     out = {k: [(cu.get(k) or [None] * len(cu["d"]))[i] for i in giu] + (moi.get(k) or [None] * len(moi["d"])) for k in khoa}
     if all(v is None for v in out.get("td", [None])):
         out.pop("td", None)
+    nn = out.get("nn_pt") or []
+    for i in range(1, len(nn)):
+        nn[i] = nn[i] or nn[i - 1]                                  # nguồn trả 0 cả đoạn vừa tải → giữ mức phiên trước của file cũ
     return {k: v[-so:] for k, v in out.items()}
 
 
@@ -571,10 +574,15 @@ def lay_dn(ma, cu=None, hom_nay=None):
         "sz": lambda: tom_tat_simplize(ma),
         "nn_nam": lambda: nn_cuoi_nam(ma),
     }
+    def vua_phat_hanh(n):
+        """Mã chốt quyền nhận cổ phiếu sau (hoặc ≤ 3 ngày trước) lần tải n → số CP, vốn hoá đã đổi (nguồn cập nhật sau ~1 ngày)."""
+        return any(x.get("ma_sk") == "ISS" and str(x.get("ngay") or "9") <= hom_nay
+                   and (date.fromisoformat(n) - date.fromisoformat(x["ngay"])).days <= 3 for x in cu.get("sk") or [])
     out, loi = {}, []
     for k, f in phan.items():
         n = ngay_phan.get(k)
-        if k in cu and n and (date.fromisoformat(hom_nay) - date.fromisoformat(n)).days < HAN_PHAN.get(k, 1):
+        moi = n and n < hom_nay and k in ("ct", "cc", "cs") and vua_phat_hanh(n)
+        if k in cu and n and not moi and (date.fromisoformat(hom_nay) - date.fromisoformat(n)).days < HAN_PHAN.get(k, 1):
             out[k] = cu[k]
             continue
         t0 = time.time()
@@ -783,6 +791,8 @@ def chinh_so_cp(ra):
             continue
         h = r["von"] * 1e9 / r["gia"] / cp                          # < 1: số CP đã tăng; > 1 giữ nguyên (nguồn có khi chưa kịp cộng CP mới)
         i = max((j for j, t in enumerate(cs.get("ky") or []) if t[1] != "5"), default=None)
+        if i is not None and (cs["ky"][i][3:], cs["ky"][i][1]) < ((r.get("ky") or "")[3:], (r.get("ky") or "")[1:2]):
+            i = None                                                # BCTC quý mới đã có mà cs chưa tải lại: BVPS đầu trang mới hơn
         mc, pb = ((cs.get(k) or [None])[i] if i is not None and cs.get(k) else None for k in ("marketCap", "pb"))
         bv = _4so(mc * 1e9 / pb / cp) if mc and pb else None
         if h > 0.99 and not (bv and abs((r.get("bvps") or 0) / bv - 1) > 0.01):
