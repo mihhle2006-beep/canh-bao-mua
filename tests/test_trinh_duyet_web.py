@@ -163,8 +163,12 @@ TRANG = [
     "ma/index.html#AAA/dinh-gia|#dp-ctck",                     # tab Định giá: khối dự phóng CTCK · hệ thống · kết hợp
     "ma/index.html#AAA/dinh-gia|#dg-chung|click:.tab2 a[href$='/quant'];click:[data-qs='du-phong'];click:.ma-dau .tab a[href$='/ho-so'];click:.tab2 a[href$='/he-thong']",   # định giá chung → mục con → đổi nhóm
     "ma/index.html#AAA/quant|[data-qs='du-phong']|click:[data-qs='du-phong'];click:[data-qs='mang'];click:[data-qs='nganh'];click:[data-qs='soi-gia'];cho:200",   # Quant: đủ 5 mục
+    "ma/index.html#AAA/quant|[data-qs='nganh']|click:[data-qs='nganh'];click:.ma-dau .tab a[href$='/ho-so'];cho:300;phim:Control+z;la:#AAA/quant;co:[data-qs='nganh'][aria-pressed='true'];"
+    "phim:Control+z;co:[data-qs=''][aria-pressed='true'];phim:Control+z;la:#AAA/quant",   # Ctrl+Z: về tab trước, rồi mục con trước; hết thì đứng yên
+    "bang/index.html||click:[data-tab='loc'];phim:Control+z;co:[data-tab='tq'][aria-selected='true']",
     "ma/index.html#BBB/quant|#noi-dung .trong",                 # mã chưa có bản quant
     "ma/index.html#AAA/lich-su|#noi-dung",
+    "ma/index.html#AAA/ky-thuat|[data-ktc='xu']|click:[data-ktc='xu'];click:#kt-p-xu [data-pp]",   # Sáu trụ cột: bấm thẻ → mở đúng ngăn chi tiết, nút Phương pháp bấm được
     "ma/index.html#bieu-do/AAA||cho:800",                       # biểu đồ toàn màn hình
     "ma/index.html#loc||cho:500",
     "ma/index.html#danh-muc|#dm-mau|click:#dm-mau;cho:1500",     # Danh mục của tôi: danh mục mẫu → bảng, rủi ro, tỷ trọng gợi ý

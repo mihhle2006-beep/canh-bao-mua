@@ -2,7 +2,7 @@
 // tests/test_trinh_duyet_web.py dựng), CHẶN mọi request ra ngoài (raw.githubusercontent…), mở từng trang ở khổ máy tính và
 // điện thoại, gom lỗi JS (pageerror + console.error, trừ lỗi tải tài nguyên bị chặn / 404 tuỳ chọn) → JSON ra stdout;
 // có lỗi → mã thoát 1. Chạy: node tests/trinh_duyet_web.mjs <site> "<đường>|<bộ chọn phải hiện>|<thao tác>" …
-//   thao tác (tuỳ chọn, phân cách ";"): click:<bộ chọn> · cho:<ms>
+//   thao tác (tuỳ chọn, phân cách ";"): click:<bộ chọn> · cho:<ms> · phim:<phím> · la:<#địa chỉ phải đang ở> · co:<bộ chọn phải có>
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -45,6 +45,9 @@ for (const t of trang) {
         const [lenh, ...x] = b.split(":"), v = x.join(":");
         if (lenh === "click") await pg.click(v, {timeout: 10000});
         else if (lenh === "cho") await pg.waitForTimeout(+v);
+        else if (lenh === "phim") { await pg.keyboard.press(v); await pg.waitForTimeout(300); }
+        else if (lenh === "la") { const h = await pg.evaluate(() => location.hash); if (h !== v) throw new Error(`đang ở ${h}, phải là ${v}`); }
+        else if (lenh === "co") await pg.waitForSelector(v, {timeout: 5000, state: "attached"});
         else if (lenh === "skmo") {                   // bấm (máy tính) / chạm lần 2 (điện thoại) bong bóng CT → bảng cạnh bên Cổ tức
           const p = await pg.evaluate(() => { const hop = document.querySelector(".sk-hop"), hit = typeof BD_DK !== "undefined" ? BD_DK?.skp?.hit || [] : [];
             if (!hop) return null; const r = hop.parentElement.getBoundingClientRect();
