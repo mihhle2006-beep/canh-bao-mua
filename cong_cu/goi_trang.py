@@ -48,7 +48,7 @@ def tach(html):
     return khung.replace("</title>\n", "</title>\n" + KHOI % (ban, ban), 1), js, ban      # đứng trước khối TẢI SỚM: được tải đầu tiên
 
 
-IT_DOI = ("ds.json", "quant/ds.json", "cau_truc_bctc.json", "chi_tieu.json")
+IT_DOI = ("ds.json", "ds_cot.json", "quant/ds.json", "cau_truc_bctc.json", "chi_tieu.json")
 
 
 def dau_du_lieu(thu_muc):
@@ -62,12 +62,29 @@ def dau_du_lieu(thu_muc):
     return ra
 
 
+def ds_cot(thu_muc):
+    """ds.json {…, "ds": [{khoá: giá trị}]} → ds_cot.json {…, "cot": {khoá: [giá trị]}}: cùng nội dung, nén còn ~60%. Không có mã nào → không ghi."""
+    p = os.path.join(thu_muc, "du_lieu", "ds.json")
+    if not os.path.exists(p):
+        return
+    with open(p, encoding="utf-8") as f:
+        d = json.load(f)
+    ds = d.pop("ds", None)
+    if not ds:
+        return
+    gon = lambda v: int(v) if isinstance(v, float) and v.is_integer() else v      # noqa: E731 – 150600.0 → 150600
+    d["cot"] = {k: [gon(r.get(k)) for r in ds] for k in dict.fromkeys(k for r in ds for k in r)}
+    with open(os.path.join(thu_muc, "du_lieu", "ds_cot.json"), "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+
+
 def goi(thu_muc):
     p = os.path.join(thu_muc, "index.html")
     with open(p, encoding="utf-8") as f:
         khung, js, ban = tach(f.read())
     if khung.count(" DL_BAN = {};") != 1:
         raise ValueError("không thấy chỗ ghi dấu dữ liệu")
+    ds_cot(thu_muc)
     khung = khung.replace(" DL_BAN = {};", f" DL_BAN = {json.dumps(dau_du_lieu(thu_muc))};")
     for ten in ("bieu_do.js", "doc_bd.js"):
         q = os.path.join(thu_muc, ten)

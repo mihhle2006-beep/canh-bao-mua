@@ -13,11 +13,12 @@
    dữ liệu mã → thư viện, nối đuôi nhau). Đợt 1 = đủ để hiện tên mã, giá, nến; đợt 2 đi sau để không giành mạng. lay() dùng lại đúng lượt gọi này.
    DL_BAN: cong_cu/goi_trang.py ghi dấu NỘI DUNG các tệp ít đổi (danh sách mã…) → nội dung không đổi thì dùng bản trong máy (sw.js). */
 var SOM = {}, DL_BAN = {};
+var DS_TEP = "du_lieu/" + (DL_BAN["ds_cot.json"] ? "ds_cot.json" : "ds.json");      // danh sách mã dạng cột: cùng nội dung, nhẹ hơn ~40%
 function url_dl(u) { var b = DL_BAN[u.replace("du_lieu/", "")]; return b ? [u + "?h=" + b, "default"] : [u + (u.indexOf("?") < 0 ? "?" : "&") + "t=" + Math.floor(Date.now() / 300000), "no-store"]; }
 (function () {
   var h = decodeURIComponent(location.hash.slice(1)).split("/"), m = h[0] === "bieu-do" ? h[1] : h[0], co = /^[A-Z0-9]{3}$/.test(m || "");
   function goi(u, sau) { var d = url_dl(u), g = function () { return fetch(d[0], {cache: d[1]}); }; return SOM[d[0]] = (sau ? sau.then(g) : g()).catch(function () { return null; }); }
-  var dot1 = Promise.all(["du_lieu/ds.json", "../thi_truong/du_lieu.json"].concat(co ? ["ma", "gia", "dn", "gia_dai"].map(function (x) { return "du_lieu/" + x + "/" + m + ".json"; }).concat("du_lieu/du_phong.json") : []).map(function (u) { return goi(u); }));
+  var dot1 = Promise.all([DS_TEP, "../thi_truong/du_lieu.json"].concat(co ? ["ma", "gia", "dn", "gia_dai"].map(function (x) { return "du_lieu/" + x + "/" + m + ".json"; }).concat("du_lieu/du_phong.json") : []).map(function (u) { return goi(u); }));
   if (!co) return;
   ["quant/ds.json"].concat(!h[1] || h[1] === "tong-quan" ? ["bctc/" + m + ".json", "cau_truc_bctc.json", "chi_tieu.json"] : []).forEach(function (x) { goi("du_lieu/" + x, dot1); });
   dot1.then(function () { var l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = "lib/lightweight-charts.standalone.production.js?v=5.1.0"; document.head.appendChild(l); });
@@ -1079,6 +1080,7 @@ const tai_dp = () => DP ? Promise.resolve(DP) : (DP_P = DP_P || lay(DL + "du_pho
 const bo_ca_nam = n => { const cs = n?.cs;                 // Vietcap ghi số cả năm thành "Q5": bỏ, chỉ giữ bốn quý thật (bảng, biểu đồ, P/E theo ngày)
   if (cs?.ky?.some(x => x.startsWith("Q5"))) { const g = cs.ky.map(x => !x.startsWith("Q5")); n.cs = Object.fromEntries(Object.entries(cs).map(([k, v]) => [k, Array.isArray(v) ? v.filter((_, i) => g[i]) : v])); }
   return n; };
+const ds_tu_cot = c => (c.ma || []).map((_, i) => { const r = {}; for (const k in c) r[k] = c[k][i]; return r; });   // {cột: [giá trị]} → [{…}]
 async function tai_ma(ma) {
   const k = KHO[ma] || (KHO[ma] = {});
   if (!k.p && CHI_SO_TEN[ma]) k.p = lay(DL + "chi_so/" + ma + ".json", false).then(gd => { k.gd = gd; k.n = {ct: {viOrganName: CHI_SO_TEN[ma]}}; });   // chỉ số: chỉ có nến
@@ -1088,12 +1090,22 @@ async function tai_ma(ma) {
 }
 async function tai_bctc(ma) {
   const k = KHO[ma];
-  if (k.b === undefined) {
-    [k.b, CT_BCTC, TEN_CT] = await Promise.all([lay(DL + "bctc/" + ma + ".json", false),
-      CT_BCTC ?? lay(DL + "cau_truc_bctc.json", false).then(x => x || {}), TEN_CT ?? lay(DL + "chi_tieu.json", false).then(x => x || {})]);
-  }
+  if (k.b === undefined) await (k.bq = k.bq || Promise.all([lay(DL + "bctc/" + ma + ".json", false),      // đang tải (tải trước) → chờ chung
+    CT_BCTC ?? lay(DL + "cau_truc_bctc.json", false).then(x => x || {}), TEN_CT ?? lay(DL + "chi_tieu.json", false).then(x => x || {})])
+    .then(([b, c, t]) => { k.b = b; CT_BCTC = CT_BCTC ?? c; TEN_CT = TEN_CT ?? t; }));
   return k.b;
 }
+// TẢI TRƯỚC mã sắp mở (rê chuột dừng trên mã, gõ đủ mã trong ô tìm, ← → ở biểu đồ): bấm là có, không chờ mạng
+let TT_HEN = 0;
+function tai_truoc(m) {
+  if (KHO[m]?.p || navigator.connection?.saveData || !DS?.some(r => r.ma === m)) return;
+  tai_ma(m).then(k => { if (k.r || k.gd) return tai_bctc(m); delete KHO[m]; }).catch(() => {});      // mạng hỏng: bỏ, lúc bấm tải lại
+}
+document.addEventListener("pointerover", e => {
+  clearTimeout(TT_HEN); if (e.pointerType !== "mouse") return;
+  const x = e.target.closest?.('[data-ma],[data-dtma],a[href^="#"]'); if (!x) return;
+  TT_HEN = setTimeout(tai_truoc, 90, x.dataset.ma || x.dataset.dtma || x.getAttribute("href").slice(1).split("/")[0]);
+});
 async function tai_bctc_dai(ma) {                // BCTC VNDirect từ 2008 – chỉ tải khi chọn nguồn này
   const k = KHO[ma];
   if (k.bd === undefined) [k.bd, TEN_VND] = await Promise.all([lay(DL + "bctc_dai/" + ma + ".json", false),
@@ -1405,7 +1417,7 @@ function dau_ma(ma, k, tab) {
   const sk = r.suc_khoe || {};
   const c = gn.gia == null ? "" : gn.tran && gn.gia >= gn.tran ? "tr" : gn.san && gn.gia <= gn.san ? "sa" : mau(gn.pt);
   const td = gn.tc != null && gn.gia != null ? gn.gia - gn.tc : null;
-  return `<div class="ma-dau"><div class="ma-tren"><div class="ma-ten">
+  return `<div class="ma-dau" data-tab="${tab}"><div class="ma-tren"><div class="ma-ten">
     <h2>${esc(ma)}<span class="nhan-san">${esc(r.san || LIVE[ma]?.san || "")}</span>${GIU.has(ma) ? `<span class="huy giu">Đang giữ</span>` : ""}<button class="nut-td" data-td="${esc(ma)}" aria-pressed="${TD.has(ma)}" aria-label="Theo dõi ${esc(ma)}">${SAO}<span>${TD.has(ma) ? "Đang theo dõi" : "Theo dõi"}</span></button></h2>
     <div class="ten-dd" title="${esc(ten)}"><span class="ten-dai">${esc(ten)}</span><span class="ten-gon">${esc(dong_ds(ma).ten || ten)}</span>${r.nganh ? " · " + esc(r.nganh) : ""}</div></div>
     <div class="ma-gia"><span class="lon ${c}">${gn.gia != null ? so(gn.gia, 2) : "–"}</span><span class="pill ${c || "d"} ${c}">${td != null ? (td > 0 ? "+" : "") + so(td, 2) : ""} (${pt(gn.pt, 2)})</span>
@@ -4868,6 +4880,7 @@ function hien_loc() {
   ve_loc();
   $("#cuoi").textContent = `BCTC tới ${(META.quy || []).slice(-1)[0] || ""} · cập nhật ${ngay_chu(META.cap_nhat)}`;
 }
+let LOC_XEM = null;
 function ve_loc() {
   const ds = DS.filter(r => (!LOC.san || (LOC.san === "hh" ? HH(r) : r.san === LOC.san)) && (!LOC.nganh || r.nganh === LOC.nganh)
     && (!LOC.tim || r.ma.includes(LOC.tim) || (r.nganh || "").toUpperCase().includes(LOC.tim) || (r.ten || "").toUpperCase().includes(LOC.tim))
@@ -4878,8 +4891,10 @@ function ve_loc() {
   ds.sort((a, b) => { const x = a[k], y = b[k]; if (x == null || x === "") return 1; if (y == null || y === "") return -1; return (typeof x === "string" ? x.localeCompare(y, "vi") : x - y) * d; });
   document.querySelectorAll("#bang-loc th").forEach(th => th.dataset.k === k ? th.setAttribute("aria-sort", LOC.tang ? "ascending" : "descending") : th.removeAttribute("aria-sort"));
   $("#l-dem").textContent = `${ds.length} / ${DS.length} mã`;
-  $("#bang-loc tbody").innerHTML = ds.slice(0, 400).map(r => `<tr class="bam" data-ma="${esc(r.ma)}">${COT.map(([c]) => o_loc(r, c)).join("")}</tr>`).join("")
-    + (ds.length > 400 ? `<tr><td class="trai m" colspan="${COT.length}">… còn ${ds.length - 400} mã – lọc hẹp hơn để xem</td></tr>` : "");
+  const than = $("#bang-loc tbody"); let den = 0; LOC_XEM?.disconnect(); than.innerHTML = "";
+  const them = () => { than.insertAdjacentHTML("beforeend", ds.slice(den, den += 60).map(r => `<tr class="bam" data-ma="${esc(r.ma)}">${COT.map(([c]) => o_loc(r, c)).join("")}</tr>`).join(""));
+    if (den < ds.length) LOC_XEM.observe(than.lastElementChild); };
+  LOC_XEM = new IntersectionObserver(z => { if (z.some(x => x.isIntersecting)) { LOC_XEM.disconnect(); them(); } }, {rootMargin: "1500px"}); them();   // vẽ 60 mã, cuộn gần hết thì vẽ tiếp
   $("#bang-loc tbody").onclick = e => { const tr = e.target.closest("tr[data-ma]"); if (tr && !e.target.closest("a")) location.hash = tr.dataset.ma; };
 }
 // ---------------------------------------------------------------- NGÀNH HÔM NAY (như màn Chứng khoán › Ngành của app): cây ICB cấp 1 → cấp 2,
@@ -5219,13 +5234,15 @@ async function quant(ma, k) {
 
 // ---------------------------------------------------------------- điều hướng
 const nhuong_ve = () => new Promise(r => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 120); });      // cho trình duyệt vẽ phần đã có rồi mới làm tiếp
+let HM_LUOT = 0, HM_MA = "";                             // lượt mở mới nhất: lượt cũ tính xong sau thì bỏ, không đè lên trang đang xem
 async function hien_ma(ma, tab) {
-  const nd = $("#noi-dung"), h0 = location.hash, moi = !KHO[ma]?.r && !KHO[ma]?.p;
+  const luot = ++HM_LUOT;
+  const nd = $("#noi-dung"), h0 = location.hash, co = KHO[ma], moi = !(co?.r || co?.n || co?.g || co?.gd);
   if (moi) nd.innerHTML = `<div class="trong">Đang tải ${esc(ma)}…</div>`;
   const cho = Promise.all([tai_ma(ma), q_ds()]);
   if (moi) { const x = await tai_ma(ma);                      // lần đầu mở mã: hiện tên + giá trước, phần dưới (nến, bảng) dựng sau
     if ((x.r || x.g || x.n) && location.hash === h0) { nd.innerHTML = dau_ma(ma, x, tab) + '<div class="the"><div class="trong">Đang tải…</div></div>'; await nhuong_ve(); } }
-  const [k] = await cho;
+  const [k] = await cho; if (luot !== HM_LUOT) return;
   if (!k.r && !k.g && !k.n) {
     const l = LIVE[ma];
     nd.innerHTML = `<div class="the"><div class="trong">Không có dữ liệu cho <b>${esc(ma)}</b>${l ? ` (giá ${so(l.gia, 2)} · ${pt(l.pt / 100, 2)})` : ""}. Trang có ${DS.length} mã HOSE / HNX có BCTC.</div></div>`;
@@ -5235,8 +5252,10 @@ async function hien_ma(ma, tab) {
   document.title = `${ma} – ${TAB.find(t => t[0] === tab)?.[1] || ""} – Tra cứu mã`;
   const ve = {"tong-quan": tong_quan, "tin": tin, "ho-so": ho_so, "lanh-dao": lanh_dao, "co-dong": co_dong, "co-tuc": co_tuc, "tai-chinh": tai_chinh, "phan-tich": phan_tich, "ky-thuat": ky_thuat,
     "chi-so": chi_so, "dinh-gia": dinh_gia, "quant": quant, "lich-su": lich_su, "bao-cao": bao_cao, "tai-lieu": tai_lieu, "he-thong": he_thong}[tab] || tong_quan;
-  const than = await ve(ma, k);
-  nd.innerHTML = dau_ma(ma, k, tab) + than;
+  const cu = nd.querySelector(":scope > .ma-dau");
+  if (cu && HM_MA === ma && cu.dataset.tab !== tab) { cu.outerHTML = dau_ma(ma, k, tab); await nhuong_ve(); if (luot !== HM_LUOT) return; }   // đổi tab: thanh tab sáng ngay, nội dung tính sau
+  const than = await ve(ma, k); if (luot !== HM_LUOT) return;
+  nd.innerHTML = dau_ma(ma, k, tab) + than; HM_MA = ma;
   dinh_ma(ma);
   gan_su_kien(ma, k, tab);
   $("#cuoi").textContent = `BCTC cập nhật ${ngay_chu(k.r?.cap_nhat || "–")} · giá và hồ sơ công ty ${ngay_chu(k.g?.cap_nhat || k.n?.cap_nhat || "–")} · giá trong phiên từ Bảng thị trường · không phải khuyến nghị đầu tư.`;
@@ -5589,7 +5608,7 @@ document.addEventListener("keydown", e => {                // phím tắt biểu
     let ds = [...new Set([...document.querySelectorAll("#ds-td [data-dtma]")].map(z => z.dataset.dtma))];   // danh sách đang mở bên phải
     if (ds.length < 2) ds = TD.size > 1 ? [...TD] : (DS || []).map(r => r.ma);                                       // đóng → danh sách theo dõi / mọi mã
     if (ds.length < 2) return;
-    const i = ds.indexOf(FS.ma); fs_mo(ds[(i + (k === "ArrowRight" ? 1 : -1) + ds.length) % ds.length]);
+    const i = ds.indexOf(FS.ma), b = k === "ArrowRight" ? 1 : -1, o = j => ds[(i + j * b + 2 * ds.length) % ds.length]; fs_mo(o(1)); tai_truoc(o(2));
   } else return;
   e.preventDefault();
 });
@@ -6064,6 +6083,7 @@ document.addEventListener("click", e => {
     dm_luu(); hien_dm(); }
 });
 function dinh_tuyen() {
+  HM_LUOT++;
   const [a, b] = decodeURIComponent(location.hash.slice(1)).split("/"), h = (a || "").toUpperCase();
   const dat = v => { $("#o-tim").value = v; $("#tim-dau").classList.toggle("co", !!v); };
   document.body.classList.toggle("o-dau", !h);
@@ -6096,7 +6116,7 @@ function gan_tim(o, di) {
   const ve = () => { ul.innerHTML = kq.map((r, j) => `<li role="option" class="${j === i ? "chon" : ""}" data-ma="${esc(r.ma)}"><b>${esc(r.ma)}</b><span>${esc(ten_ma(r) || r.nganh || "")}</span><i>${esc(r.san || "")}</i></li>`).join("");
     o.classList.toggle("mo", kq.length > 0); };
   const dong = () => { kq = []; i = -1; ve(); };
-  const goi = () => { o.classList.toggle("co", !!inp.value); kq = goi_y_ma(inp.value); i = kq.length ? 0 : -1; ve(); };
+  const goi = () => { o.classList.toggle("co", !!inp.value); kq = goi_y_ma(inp.value); i = kq.length ? 0 : -1; ve(); if (kq.length && inp.value.trim().length === 3) tai_truoc(kq[0].ma); };
   const chon = m => { dong(); inp.blur(); location.hash = m; };
   inp.addEventListener("input", goi);
   inp.addEventListener("focus", () => { inp.select(); if (inp.value && !MA_OK(inp.value.trim().toUpperCase())) goi(); });
@@ -6149,8 +6169,8 @@ addEventListener("hashchange", () => {
 
 (async () => {
   try {
-    const [d] = await Promise.all([lay(DL + "ds.json"), tai_thi_truong()]);
-    DS = d.ds || []; META = d;
+    const [d] = await Promise.all([lay(DS_TEP), tai_thi_truong()]);
+    DS = d.ds || ds_tu_cot(d.cot || {}); META = d;
   } catch (e) {
     $("#noi-dung").innerHTML = `<div class="the"><div class="trong">Chưa có dữ liệu tra cứu (workflow "Du lieu tra cuu" chưa chạy xong). Thử lại sau ít phút.</div></div>`;
     return;

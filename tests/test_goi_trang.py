@@ -51,6 +51,18 @@ def test_dau_du_lieu_doi_theo_noi_dung(tmp_path):
     assert json.loads(re.search(r" DL_BAN = (\{.*?\});", h).group(1)) == {"ds.json": hashlib.sha1(b'{"ds": []}').hexdigest()[:10]}
 
 
+def test_ds_cot_giu_du_noi_dung(tmp_path):
+    """ds_cot.json dựng lại (như ds_tu_cot() trên trang) = đúng ds.json; mã thiếu khoá → null; phần ngoài danh sách giữ nguyên."""
+    (tmp_path / "du_lieu").mkdir()
+    ds = [{"ma": "AAA", "gia": 150600.0, "pe": 12.5, "co_kh": True}, {"ma": "BBB", "gia": None, "vgm": "A"}]
+    (tmp_path / "du_lieu" / "ds.json").write_text(json.dumps({"cap_nhat": "x", "ds": ds}), encoding="utf-8")
+    goi_trang.ds_cot(str(tmp_path))
+    d = json.loads((tmp_path / "du_lieu" / "ds_cot.json").read_text(encoding="utf-8"))
+    c = d.pop("cot")
+    assert d == {"cap_nhat": "x"}
+    assert [{k: c[k][i] for k in c} for i in range(2)] == [{**dict.fromkeys(["ma", "gia", "pe", "co_kh", "vgm"]), **r} for r in ds]
+
+
 def test_workflow_goi_trang_co_duong_lui():
     wf = open(os.path.join(GOC, ".github", "workflows", "bang_thi_truong.yml"), encoding="utf-8").read()
     i, j = wf.index("_site/ma/index.html\n"), wf.index("python cong_cu/goi_trang.py _site/ma || echo")

@@ -518,7 +518,7 @@ function doi_td(ma) { TD = TD.includes(ma) ? TD.filter(x => x !== ma) : TD.conca
 function luu_st() { try { const {tim, so_dong, vm_tim, ...x} = ST; localStorage.setItem("bang_tt", JSON.stringify(x)); } catch (e) {} }
 
 // ---------- định dạng ----------
-const nf = (v, n = 2) => v == null || !isFinite(v) ? "–" : v.toLocaleString("vi-VN", {minimumFractionDigits: n, maximumFractionDigits: n});   // 1.734,93 – như Tra cứu mã
+const nf = (v, n = 2) => v == null || !isFinite(v) ? "–" : (nf[n] ||= new Intl.NumberFormat("vi-VN", {minimumFractionDigits: n, maximumFractionDigits: n})).format(v);   // 1.734,93 – như Tra cứu mã
 const dau = (v, n = 2) => v == null || !isFinite(v) ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + nf(Math.abs(v), n);
 const lop = v => v == null ? "" : v > 0 ? "t" : v < 0 ? "g" : "d";
 const ty = (v, n = 0) => v == null ? "–" : dau(v, n) + " tỷ";
@@ -1275,7 +1275,7 @@ const VM_MAU = {sjc_ban: "#d1342b", sjc_mua: "#f08a7e", tg_vnd: "#1f6feb", nhan_
 const VM_HH_MAU = ["#1f6feb", "#d1342b", "#0b7285", "#9b3fd1", "#b88a00", "#0e9fb3", "#e8590c", "#5c6370", "#c2255c", "#5c940d",
   "#1864ab", "#862e9c"];
 const VM_BANG = ["tang_truong", "san_xuat", "gia", "tien_te", "thuong_mai", "tieu_dung", "lao_dong", "the_gioi", "tim"];
-const vm_so = (x, le = 2) => x == null || isNaN(x) ? "–" : Number(x).toLocaleString("vi-VN", {minimumFractionDigits: le, maximumFractionDigits: le});
+const vm_so = (x, le = 2) => x == null || isNaN(x) ? "–" : nf(+x, le);
 const vm_bo_dau = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 function vm_lw() {
   VM.lw = VM.lw || new Promise((ok, loi) => { if (window.LightweightCharts) return ok(window.LightweightCharts);
@@ -1586,15 +1586,16 @@ document.addEventListener("keydown", e => {
   const a = lui_doc(); let x; do x = a.pop(); while (x === location.pathname || x && x[0] !== "/" && !document.querySelector(x)?.matches("[aria-pressed=false],[aria-selected=false]"));   // bỏ mục đang đứng sẵn / không còn
   lui_ghi(a); if (!x) return; e.preventDefault(); LUI_BO = true;
   if (x[0] === "/") location.href = x; else { document.querySelector(x).click(); LUI_BO = false; } });
-function doi_tab(t) {
+const VE_XONG = {}; let LUOT_VE = 0;                     // tab nào đã vẽ với số liệu của lượt mấy: bấm lại tab chưa có gì mới thì hiện luôn, không vẽ lại
+function doi_tab(t, bam = false) {
   if (t !== ST.tab) lui_them(`.tab [data-tab="${ST.tab}"]`);
   ST.tab = t; luu_st();
   for (const b of document.querySelectorAll(".tab button")) b.setAttribute("aria-selected", String(b.dataset.tab === t));
   $("#tq").hidden = t !== "tq"; $("#loc").hidden = t !== "loc"; $("#quy").hidden = t !== "quy"; $("#vm").hidden = t !== "vm";
-  ve_tat();
+  if (bam && VE_XONG[t] === LUOT_VE) ve_trang_thai(); else ve_tab();
   if (t === "vm") vao_vm(); else tat_song();
 }
-document.querySelectorAll(".tab button").forEach(b => b.onclick = () => { doi_tab(b.dataset.tab);   // đang cuộn giữa trang (tab dính trên cùng) → về đầu nội dung tab mới
+document.querySelectorAll(".tab button").forEach(b => b.onclick = () => { doi_tab(b.dataset.tab, true);   // đang cuộn giữa trang (tab dính trên cùng) → về đầu nội dung tab mới
   const an = parseFloat(getComputedStyle(document.querySelector("header")).getPropertyValue("--an")) || 0; if (scrollY > an) scrollTo(0, an); });
 document.querySelectorAll("#nd-kich button").forEach(b => b.onclick = () => {
   ST.kich = b.dataset.k; luu_st();
@@ -1614,9 +1615,10 @@ function ve_trang_thai() {                     // 13/11/2026: bảng ~30 giây /
   $("#cham").className = "cham" + (D.dang_gd && !cu && !trua ? " song" : "");
   $("#trang-thai").textContent = `Phiên ${ngay_vn(D.phien)}/${D.phien.slice(0, 4)} · ${D.dang_gd ? (trua ? "nghỉ trưa" : cu ? `dữ liệu cách đây ${Math.round(tuoi)} phút` : D.cho_mo_cua ? "giá dự kiến mở cửa" : "đang giao dịch") : "đã đóng cửa"} · cập nhật ${D.cap_nhat.slice(11, D.dang_gd ? 19 : 16)}`;
 }
-function ve_tat() {
+function ve_tat() { LUOT_VE++; ve_tab(); }         // số liệu / danh sách theo dõi / cỡ màn hình đổi → tab khác cũng phải vẽ lại khi mở
+function ve_tab() {
   if (!D) return;
-  ve_trang_thai();
+  VE_XONG[ST.tab] = LUOT_VE; ve_trang_thai();
   // mỗi khối vẽ riêng: 1 khối lỗi không làm trống cả trang (09/11/2026: lỗi khung theo dõi chặn mọi khối sau)
   if (ST.tab === "tq") for (const f of [ve_the, ve_theo_doi, ve_bieu_do, ve_ban_do, ve_tk, ve_tac, ve_dtn]) {
     try { f(); } catch (e) { console.error(f.name, e); } }
