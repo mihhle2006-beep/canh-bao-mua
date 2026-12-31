@@ -76,15 +76,18 @@ def test_soi_so_bat_ma_lech(tmp_path):
     if not shutil.which("node"):
         pytest.skip("không có node")
     d = [f"2026-12-{i:02d}" for i in range(1, 32)]
-    for ma, eps, nn in (("KHOP", 5000, 20), ("LECH", 2500, 20), ("NN0", 5000, 0)):
+    phang = {k: [40] * 31 for k in ("o", "h", "l", "c", "c0", "v")}
+    for ma, eps, nn, sai in (("KHOP", 5000, 20, {}), ("LECH", 2500, 20, {}), ("NN0", 5000, 0, {}), ("BQ", 5000, 20, {"c": [40] * 29 + [41, 40], "h": [42] * 31})):
         for thu_muc, x in (("ma", {"eps": eps, "bvps": 20000, "ln4q": {"ky": ["2026-Q3"], "v": [50]}}),
-                           ("gia", {k: [40] * 31 for k in ("o", "h", "l", "c", "c0", "v")} | {"d": d, "nn_pt": [20] * 30 + [nn]}),
+                           ("gia", phang | {"d": d, "nn_pt": [20] * 30 + [nn]} | sai),
                            ("dn", {"ngay_phan": {"cs": "2026-12-24"}, "cs": {"ky": ["Q3.26"], "pe": [6], "pb": [2], "marketCap": [400]}})):
             (tmp_path / thu_muc).mkdir(exist_ok=True)
             (tmp_path / thu_muc / f"{ma}.json").write_text(json.dumps(x), encoding="utf-8")
     f = tmp_path / "ds.json"
-    f.write_text(json.dumps({"cap_nhat": "x", "ds": [{"ma": m} for m in ("KHOP", "LECH", "NN0")]}), encoding="utf-8")
+    f.write_text(json.dumps({"cap_nhat": "x", "ds": [{"ma": m, "san": "HOSE", "von": 1} for m in ("KHOP", "LECH", "NN0", "BQ")]}), encoding="utf-8")
     kq = subprocess.run(["node", "thi_truong/kiem_so.js", str(tmp_path)], capture_output=True, text=True, timeout=60)
     assert kq.returncode == 0, kq.stderr
     j = json.loads(f.read_text(encoding="utf-8"))
-    assert j["cap_nhat"] == "x" and j["kiem_so"] == {"n": 3, "pe": ["LECH"], "pb": [], "nn": ["NN0"]}
+    loi = {k: v for k, v in j["kiem_so"]["loi"].items() if v}
+    assert j["cap_nhat"] == "x" and j["kiem_so"]["n"] == 4 and loi == {
+        "P/E biểu đồ khác đầu trang": ["LECH"], "nước ngoài giữ về 0": ["NN0"], "giá đóng cửa khác giá khớp cuối": ["BQ"]}

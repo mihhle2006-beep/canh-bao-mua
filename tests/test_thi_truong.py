@@ -469,9 +469,9 @@ def test_tra_cuu_dn_nguon(monkeypatch):
 def test_tra_cuu_dn_xoay_vong(tmp_path, monkeypatch):
     from thi_truong import tra_cuu_dn as T
     ra = str(tmp_path)
-    T._ghi({"cap_nhat": "2026-01-01"}, f"{ra}/gia/AAA.json")
+    T._ghi({"cap_nhat": "2026-01-01", "kieu": T.KIEU_GIA}, f"{ra}/gia/AAA.json")
     T._ghi({"cap_nhat": "2026-01-01"}, f"{ra}/dn/AAA.json")
-    T._ghi({"cap_nhat": "2026-02-01"}, f"{ra}/gia/BBB.json")
+    T._ghi({"cap_nhat": "2026-02-01", "kieu": T.KIEU_GIA}, f"{ra}/gia/BBB.json")
     T._ghi({"cap_nhat": "2026-02-01"}, f"{ra}/dn/BBB.json")
     assert T.thu_tu(["BBB", "AAA", "CCC"], ra, "2026-03-01") == ["CCC", "AAA", "BBB"]     # chưa có → cũ nhất trước
     assert T.thu_tu(["ZZZ", "CCC"], ra, "2026-03-01") == ["ZZZ", "CCC"]                     # cùng độ cũ: giữ thứ tự (vốn hoá)
@@ -540,6 +540,24 @@ def test_tra_cuu_dn_cau_dao_va_han(monkeypatch):
         assert len(goi) == 1 + them, (ngay, ma_sk)
 
 
+def test_gia_dong_cua_upcom_la_gia_khop_cuoi(monkeypatch):
+    """closePriceAdjusted của UPCoM là giá bình quân → c = giá khớp cuối × hệ số điều chỉnh, giữ bình quân ở bq (tham chiếu phiên sau)."""
+    from thi_truong import tinh
+    from thi_truong import tra_cuu_dn as T
+    x = {"tradingDate": "2026-12-30", "closePrice": 27000, "closePriceAdjusted": 14705, "highestPrice": 31000, "highestPriceAdjusted": 15500,
+         "lowestPriceAdjusted": 13050, "openPriceAdjusted": 13150}
+    g = T.gon_gia([x])
+    assert (g["c"], g["c0"], g["bq"]) == ([13.5], [27.0], [14.71]) and tinh.ngay_dai([x])[0][1] == 13500
+    assert "bq" not in T.gon_gia([{**x, "closePriceAdjusted": 13500}])                      # HOSE: hai giá bằng nhau
+    assert T.gon_gia([{k: v for k, v in x.items() if k != "highestPrice"}])["c"] == [14.71]  # nguồn thiếu giá gốc → như cũ
+    so = []
+    monkeypatch.setattr(T, "_lay_gia_iq", lambda ma, san, n: so.append(n) or T.gon_gia([x]))
+    cu = {"d": ["2026-12-30"], "c": [13.5]}
+    T.lay_gia("AAA", "UPCoM", cu)                                                            # file cách tính cũ → tải đủ
+    T.lay_gia("AAA", "UPCoM", {**cu, "kieu": T.KIEU_GIA})                                    # file mới → chỉ tải phiên mới
+    assert so[0] == T.SO_PHIEN and so[1] < T.SO_PHIEN
+
+
 def test_nuoc_ngoai_giu_khong_ve_0_khi_noi_file():
     from thi_truong import tra_cuu_dn as T
     cu = {"d": ["2026-12-28", "2026-12-29"], "c": [10, 10], "nn_pt": [26.4, 0]}
@@ -588,7 +606,7 @@ def test_tra_cuu_dn_gia_noi(monkeypatch):
     hom = _d.today()
     ngay = [(hom - timedelta(days=k)).isoformat() for k in range(6, -1, -1)]          # 7 ngày, cũ → mới
     cu = {"d": ngay[:5], "o": [1] * 5, "h": [1] * 5, "l": [1] * 5, "c": [10.0, 10.1, 10.2, 10.3, 10.4], "c0": [1] * 5,
-          "v": [1] * 5, "nn": [0.1] * 5}
+          "v": [1] * 5, "nn": [0.1] * 5, "kieu": T.KIEU_GIA}
     goi = []
 
     def gia(ma, san, so):

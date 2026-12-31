@@ -1148,11 +1148,13 @@ async function tai_bctc_dai(ma) {                // BCTC VNDirect từ 2008 – 
 }
 
 // ---------------------------------------------------------------- giá hiện tại & chỉ báo
+const tham_chieu = (g, i) => g.bq?.[i - 1] ?? g.c[i - 1];                // UPCoM: tham chiếu = giá bình quân phiên trước, không phải giá khớp cuối
 function gia_nay(ma, k) {                      // nghìn đồng
   const l = LIVE[ma];
   if (l && l.gia) return {gia: l.gia, tc: l.tc, pt: l.pt / 100, cao: l.cao, thap: l.thap, tran: l.tran, san: l.san_gia, gt: l.gt, live: true};
   const g = k.g, n = g?.c?.length;
-  if (n) return {gia: g.c[n - 1], tc: n > 1 ? g.c[n - 2] : null, pt: n > 1 ? g.c[n - 1] / g.c[n - 2] - 1 : null,
+  const tc = n > 1 ? tham_chieu(g, n - 1) : null;
+  if (n) return {gia: g.c[n - 1], tc, pt: tc ? g.c[n - 1] / tc - 1 : null,
     cao: g.h[n - 1], thap: g.l[n - 1], mo: g.o[n - 1], gt: g.gt[n - 1], kl: g.v[n - 1], ngay: g.d[n - 1]};
   if (k.r?.gia) return {gia: k.r.gia / 1000};
   return {};
@@ -4709,7 +4711,7 @@ function lich_su_gia(ma, k) {
     chart = ve_ket_hop(nhan, [{ten: "Tự doanh ròng", v: g.td.slice(-sl), mau: "#0f8a4a", am: "#d1342b"}], null, {h: 230, w: W_RONG()});
   } else {
     tieu = ["Ngày", "Đóng cửa", "+/−", "Mở", "Cao", "Thấp", "KL khớp", "GT (tỷ)", "Thoả thuận (tỷ)"];
-    dong = i => { const d = i > 0 ? g.c[i] - g.c[i - 1] : null, p = i > 0 ? g.c[i] / g.c[i - 1] - 1 : null;
+    dong = i => { const tc = i > 0 ? tham_chieu(g, i) : null, d = tc ? g.c[i] - tc : null, p = tc ? g.c[i] / tc - 1 : null;
       return [ngay_vn(g.d[i]), `<b class="${mau(d)}">${so(g.c[i], 2)}</b>`, `<span class="${mau(d)}">${d != null ? (d > 0 ? "+" : "") + so(d, 2) : ""} (${pt(p, 2)})</span>`, so(g.o[i], 2), so(g.h[i], 2), so(g.l[i], 2), so(g.v[i], 0), so(g.gt[i], 1), g.tt?.[i] ? so(g.tt[i], 1) : ""]; };
   }
   const tabs = [["gia", "Giá"]].concat(g.nn ? [["nn", "Nước ngoài"]] : [], g.dat_m ? [["cc", "Cung cầu"]] : [], g.td ? [["td", "Tự doanh"]] : []);
