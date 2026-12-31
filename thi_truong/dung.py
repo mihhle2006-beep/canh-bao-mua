@@ -135,16 +135,23 @@ def chua_mo_cua(out):
     return v is not None and not v.get("gt") and not (out.get("thanh_khoan") or {}).get("khop")
 
 
+def tai_trang(goc):
+    """du_lieu.json ĐANG CHẠY trên trang (goc = địa chỉ thư mục thi_truong/ trên Pages). Lỗi tải / sai dạng → OSError / ValueError."""
+    import urllib.request
+    with urllib.request.urlopen(goc.rstrip("/") + "/du_lieu.json", timeout=60) as r:
+        out = json.load(r)
+    if not isinstance(out, dict) or not out.get("phien"):
+        raise ValueError("du_lieu.json trên trang không hợp lệ")
+    return out
+
+
 def dung_lai_trang(goc, ra=FILE_RA, in_tien_do=print):
     """Lượt ĐỔI CODE ngoài giờ giao dịch (14/11/2026): thị trường đã đóng – không gọi nguồn (Vietcap gap-chart hay quá hạn
     lúc đêm, mỗi lượt chờ vài phút rồi hỏng); lấy du_lieu.json (+ quy_ls.json) ĐANG CHẠY trên trang (goc = địa chỉ thư
     mục thi_truong/ trên Pages), chỉ làm mới phần cục bộ: tín hiệu bot, mã đang giữ. Lỗi tải → OSError / ValueError."""
     import urllib.request
     goc = goc.rstrip("/") + "/"
-    with urllib.request.urlopen(goc + "du_lieu.json", timeout=60) as r:
-        out = json.load(r)
-    if not isinstance(out, dict) or not out.get("phien"):
-        raise ValueError("du_lieu.json trên trang không hợp lệ")
+    out = tai_trang(goc)
     if chua_mo_cua(out):
         raise ValueError("bản trên trang chụp trước giờ mở cửa (chưa có giao dịch)")
     cu = {c.get("ten"): c.get("cam") for c in ((out.get("chien_luoc") or {}).get("chien_luoc") or []) if c.get("cam")}
@@ -546,28 +553,65 @@ def _cho_mo_cua(luc, ps, co_nen):
     return bool(ps == f"{luc:%Y-%m-%d}" and not co_nen and PHUT_MO <= luc.hour * 60 + luc.minute < PHUT_HET_ATO)
 
 
+def _phu(ten, ham, neu_loi, in_tien_do=print):
+    """Phần PHỤ của bảng: nguồn lỗi → ghi log, dùng neu_loi, không làm hỏng cả lượt (01/01/2027 thử cho từng nguồn chết: tham chiếu phái
+    sinh, bảng cổ phiếu tác động, bảng chỉ số, danh sách mã – lỗi 1 lần là mất cả bảng)."""
+    try:
+        x = ham()
+        return neu_loi if x is None else x
+    except Exception as e:                                          # noqa: BLE001
+        in_tien_do(f"⚠ thiếu {ten}: {type(e).__name__}: {str(e)[:100]}")
+        return neu_loi
+
+
+def _bu_chi_so(the, nen1, phien):
+    """Bảng chỉ số lỗi / trả rỗng (trước 01/01/2027: rỗng thì trang vẫn đăng VN-Index trống, thanh khoản 0) → thẻ chỉ số còn thiếu lấy từ
+    nến 1' cùng nguồn (giá cuối, đóng cửa phiên trước, GTGD luỹ kế). Không có VN-Index → ValueError (lượt lỗi, không đăng bảng hỏng)."""
+    co = {x["ma"]: x for x in the if x.get("gia")}
+    if "VNINDEX" in co:                                             # bảng chỉ số còn sống → giữ nguyên thẻ của nó
+        return the
+    for ma in nguon.CHI_SO:
+        if ma not in co:
+            x = the_du_phong(ma, nen1.get(ma), ps=f"{phien:%Y-%m-%d}")
+            if x:
+                df = tinh.nen_phien(nen1.get(ma), phien)
+                if "gt_luy_ke" in df:
+                    x["gt"] = _r(df["gt_luy_ke"].max(), 0)
+                co[ma] = x
+    if "VNINDEX" not in co:
+        raise ValueError("không có VN-Index (bảng chỉ số và nến 1' đều trống)")
+    return [co[m] for m in nguon.CHI_SO if m in co]
+
+
 def chup(cb, ra=FILE_RA, luc=None, in_tien_do=print):
     luc = luc or tinh.gio_vn()
     ma_cs = list(nguon.CHI_SO) + ["VN30F1M"]
     nen1 = nguon.song_song(lambda m: nguon.nen(m, "ONE_MINUTE", 1600 if m == "VNINDEX" else 400), ma_cs, 6)
-    ci = nguon.chi_so()
+    ci = _phu("bảng chỉ số (dùng nến 1')", nguon.chi_so, [], in_tien_do)
     dv = tinh.nen_phien(nen1.get("VNINDEX"))
     phien = dv.index[-1].normalize() if len(dv) else luc.normalize()
     if phien_moi(luc, phien, nen1.get("VN30F1M"), ci):
         phien, dv = luc.normalize(), dv.iloc[:0]
     ps = f"{phien:%Y-%m-%d}"
-    the = _the_chi_so(ci, nen1, phien)
+    the = _bu_chi_so(_the_chi_so(ci, nen1, phien), nen1, phien)
     vn30 = next((x["gia"] for x in the if x["ma"] == "VN30"), None)
-    f = _phai_sinh(nen1.get("VN30F1M"), nguon.nen("VN30F1M", "ONE_DAY", 5), vn30, phien)
+    f = _phai_sinh(nen1.get("VN30F1M"), _phu("tham chiếu phái sinh", lambda: nguon.nen("VN30F1M", "ONE_DAY", 5), None, in_tien_do),
+                   vn30, phien)
     if f:
         the.append(f)
     # bảng giá: mọi mã HOSE (cả ETF / CW – tính GTGD & khối ngoại cả sàn) + mã lọc HNX / UPCoM
-    tat = nguon.tat_ca_ma()
-    hsx = [d["symbol"] for d in tat if d.get("board") == "HSX"]
+    tat = _phu("danh sách mã (chỉ dùng mã đã chuẩn bị)", nguon.tat_ca_ma, [], in_tien_do)
+    hsx = [d["symbol"] for d in tat or [] if d.get("board") == "HSX"]
     B = tinh.chuan_bang(nguon.bang_gia(list(dict.fromkeys(hsx + cb["vu"]))))
+    if not len(B) or B.index.isin(cb["vu"]).sum() < 0.9 * len(cb["vu"]):          # mất 1 lô 400 mã: bảng lọc cụt mà job vẫn xanh
+        raise ValueError(f"bảng giá chỉ có {B.index.isin(cb['vu']).sum() if len(B) else 0}/{len(cb['vu'])} mã")
     in_tien_do(f"phiên {ps}: bảng giá {len(B)} mã")
     H = B[B["san"] == "HSX"]
     vni = next((x for x in the if x["ma"] == "VNINDEX"), {})
+    if vni.get("tang") is None:                                       # thẻ bù từ nến 1': độ rộng đếm từ bảng giá
+        cp_h = H[(H["loai"] == "STOCK") & H["co_gd"]]
+        vni.update({"tang": int((cp_h["pt"] > 0).sum()), "giam": int((cp_h["pt"] < 0).sum()), "dung": int((cp_h["pt"] == 0).sum()),
+                    "tran": int((cp_h["tt"] == "tran").sum()), "san": int((cp_h["tt"] == "san").sum())})
     # thanh khoản: khớp = tổng GT khớp các mã HOSE; tổng = GTGD chỉ số; dự kiến theo hồ sơ 1' 20 phiên
     ho_so = cb.get("ho_so")
     truoc = [v for d, v in (ho_so or {}).get("ngay", []) if d < ps][-20:]
@@ -588,7 +632,7 @@ def chup(cb, ra=FILE_RA, luc=None, in_tien_do=print):
            "tong20": _r(sum(v for _, v in td_ls[:20]), 0) if td_ls else None,
            "ls": [_r(v, 1) for _, v in td_ls[:20]][::-1]}
     # tác động lên VN-Index
-    tac = nguon.tac_dong()
+    tac = _phu("tác động lên VN-Index", nguon.tac_dong, {}, in_tien_do) or {}
     pt = B["pt"].to_dict()
 
     def _tac(ds):

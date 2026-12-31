@@ -186,15 +186,20 @@ HAN_CU = {"vn_tin_dung": 135, "vn_du_no": 135, "vn_m2_ytd": 135, "vn_tg_dc": 135
           "vn_ca": 270, "vn_fpi": 270, "vn_fdi_rong": 270, "vn_bop": 270, "vn_roa_nh": 240, "vn_roe_nh": 240}                                              # cán cân vãng lai quý: NHNN công bố ~5 tháng sau đầu quý
 TONG_QUAN = ["vn_gdp", "vn_cpi", "vn_cpi_loi", "vn_tin_dung", "vn_sxcn", "vn_banle", "vn_xk", "vn_bot", "vn_fdi", "vn_lnh",
              "vn_10n", "usdvnd"]
-# Mục tiêu năm 2026 (Nghị quyết Quốc hội về kế hoạch phát triển KT-XH 2026): GDP từ 10 %, CPI khoảng 4,5 %
-MUC_TIEU = {"vn_gdp": (10.0, "tăng"), "vn_cpi": (4.5, "trần")}
+# Mục tiêu theo NĂM SỐ LIỆU (Nghị quyết Quốc hội về kế hoạch phát triển KT-XH; 2027: NQ 47/2026/QH16 ngày 07/11/2026) – GDP từ 10 %,
+# CPI bình quân khoảng 4,5 %. Năm chưa có trong bảng → không ghi mục tiêu; cong_cu/nhin_truoc.py nhắc trước khi hết.
+MUC_TIEU = {2026: {"vn_gdp": (10.0, "tăng"), "vn_cpi": (4.5, "trần")},
+            2027: {"vn_gdp": (10.0, "tăng"), "vn_cpi": (4.5, "trần")}}
 # Nhịp kinh tế: (khoá chỉ tiêu | khoá dẫn xuất, tên hàng, hướng)
 NHIP = [("vn_cpi", "Lạm phát (CPI YoY)", -1), ("vn_cpi_loi", "Lạm phát lõi", -1), ("vn_sxcn", "Sản xuất công nghiệp", 1),
         ("vn_banle", "Bán lẻ (YoY)", 1), ("yy:vn_xk", "Xuất khẩu (cùng kỳ)", 1), ("vn_bot", "Cán cân thương mại", 1),
         ("yy:vn_fdi", "FDI giải ngân (cùng kỳ)", 1), ("yy:vn_khach", "Khách quốc tế (cùng kỳ)", 1),
         ("vn_lnh", "Lãi suất liên ngân hàng", -1), ("vn_dtnh", "Dự trữ ngoại hối", 1)]
-# Lịch công bố: Cục Thống kê công bố số liệu tháng ngày 6 tháng sau (quý: ngày 6 tháng đầu quý sau); FOMC 2026 (lịch Fed)
-FOMC_2026 = ["2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09"]
+# Lịch công bố: Cục Thống kê công bố số liệu tháng ngày 6 tháng sau (quý: ngày 6 tháng đầu quý sau). FOMC: ngày Fed CÔNG BỐ
+# LÃI SUẤT (giờ Mỹ); lịch 2027 bản sửa 12/11/2026 – họp 26–27/10 chỉ bàn chiến lược (không quyết lãi suất), họp 12/2027 dời lên 16–17/11.
+# Hết lịch → cong_cu/nhin_truoc.py nhắc (nguồn: federalreserve.gov/monetarypolicy/fomccalendars.htm).
+FOMC = ["2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09",
+        "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-11-17", "2028-01-26"]
 THU = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
 
 
@@ -369,8 +374,8 @@ def chi_tieu(spec, s, nguon="", hom_nay=None):
         han = HAN_CU.get(k) or {"D": 10, "M": 95, "Q": 150, "Y": 550}[ts]   # số tháng công bố trễ tới ~75 ngày sau ngày 1
         r["cu"] = (pd.Timestamp(hom_nay) - d).days > han and k not in KHONG_CU
     # ghi chú + tốt / xấu
-    if k in MUC_TIEU:
-        mt, loai = MUC_TIEU[k]
+    if k in MUC_TIEU.get(d.year, {}):
+        mt, loai = MUC_TIEU[d.year][k]
         dat = v >= mt if loai == "tăng" else v <= mt
         r["tot"] = 1 if dat else -1
         r["ghi"] = (("Đạt" if dat else "Dưới") if loai == "tăng" else ("Trong" if dat else "Vượt")) + \
@@ -444,7 +449,7 @@ def nhip(ch, so_thang=18, nam=5):
 
 # ------------------------------------------------------------------ lịch công bố
 def lich(hom_nay, so=6):
-    """Lịch dự kiến: Cục Thống kê ngày 6 hằng tháng (số liệu tháng trước; tháng 1/4/7/10 kèm GDP quý), FOMC (lịch Fed 2026)."""
+    """Lịch dự kiến: Cục Thống kê ngày 6 hằng tháng (số liệu tháng trước; tháng 1/4/7/10 kèm GDP quý), FOMC (lịch Fed)."""
     hom_nay = pd.Timestamp(hom_nay).normalize()
     out = []
     for i in range(0, 4):
@@ -459,7 +464,7 @@ def lich(hom_nay, so=6):
             q = (tr.month - 1) // 3 + 1
             out.append({"ngay": f"{m:%Y-%m-%d}", "thu": THU[m.weekday()], "ten": f"GDP Q{q}/{tr.year}",
                         "mo": "Tăng trưởng GDP quý, lao động – việc làm", "nguon": TC})
-    for f in FOMC_2026:
+    for f in FOMC:
         d = pd.Timestamp(f)
         if d >= hom_nay:
             out.append({"ngay": f, "thu": THU[d.weekday()], "ten": "Fed công bố lãi suất (FOMC)", "mo": "Mỹ – Fed funds",
@@ -605,7 +610,7 @@ def ban_tin(h):
     if "vn_gdp" in h:
         r = h["vn_gdp"]
         muc.append({"tieu": "Tăng trưởng", "cau": f"GDP {r['ky']} {gt('vn_gdp', dau=True)}% so cùng kỳ"
-                    + (f", {r['ghi'].lower()} năm 2026" if r["ghi"] else "") + "."})
+                    + (f", {r['ghi'].lower()} năm {r['ngay'][:4]}" if r["ghi"] else "") + "."})
     return {"ky": (f"Tháng {pd.Timestamp(ky).month}/{pd.Timestamp(ky).year}" if ky else ""), "muc": muc}
 
 

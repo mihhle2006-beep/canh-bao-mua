@@ -5,7 +5,7 @@ Nguyên tắc (11/2026): **thứ gì KÍN để ở repo riêng tư, việc CH�
 
 | Repo | Công khai? | Chứa gì |
 |---|---|---|
-| **canh-bao-mua** (repo này) | công khai | 46 workflow · bot cảnh báo (`canh_bao/`, `chay.py`) · bộ lọc (`bo_loc/`) · công cụ sở hữu (`cong_cu/so_huu`) · kết quả công khai (tín hiệu, lịch sử ★, backtest điểm vào) |
+| **canh-bao-mua** (repo này) | công khai | 47 workflow · bot cảnh báo (`canh_bao/`, `chay.py`) · bộ lọc (`bo_loc/`) · công cụ sở hữu (`cong_cu/so_huu`) · kết quả công khai (tín hiệu, lịch sử ★, backtest điểm vào) |
 | **danh-muc** | kín | thư viện chung `ptcp/` (luật Quỹ Bứt Phá, chỉ báo, backtest, định giá, BCTC…) · danh mục thật `dmuc/` + file danh mục / tiền / lệnh / Trứng vàng · script nghiên cứu (backtest quỹ, báo cáo mã, siêu cổ phiếu) · kho dữ liệu `du_lieu/` (BCTC, BCTN, bất thường) – xem `CAU_TRUC.md` trong danh-muc |
 | **gia_lap** | kín | giao dịch giả lập (tài khoản ảo theo đúng luật), sức khoẻ hệ thống, tổng kết tuần |
 | Bo_Loc | kín | phần bộ lọc riêng (PTĐTTC) – không chạy từ đây |
@@ -32,6 +32,7 @@ Kết quả: tin / file Telegram, hoặc mục **Artifacts** cuối trang lần 
 | Danh muc hang ngay | 15:02 T2–T6 (vòng chiều gọi; lịch 14:50 dự phòng) · 08:30 / trong phiên khi có `nhap.txt` mới | danh mục THẬT: nhập lệnh, tóm tắt, dashboard, Excel, tiền nhàn rỗi; đầu tháng + phân rã hiệu suất tháng trước (thật so giả lập) → Telegram (chạy kín) | danh-muc `dmuc` |
 | Gia lap | 16:30 (kiểm lại 17:30, 18:53) T2–T6 | tài khoản giả lập theo luật | gia_lap |
 | Suc khoe he thong | 19:55 T2–T6 | các workflow có chạy / lỗi không, NAV giả lập | gia_lap |
+| Nhin truoc | 10:23 thứ Bảy (đồng hồ gọi) + chạy tay (chọn ngày) | biết lỗi TRƯỚC khi tới ngày: chạy cả 3 bộ test dưới đồng hồ giả ở các mốc sắp tới (đầu tháng / quý / năm, Tết, nghỉ lễ, nửa đêm, 29/02) + nhắc danh sách nhập tay sắp hết hạn; chỉ báo khi có việc, không tự sửa | repo này `cong_cu/nhin_truoc.py` |
 | Tong ket tuan (gia lap) | 20:17 thứ Sáu (bấm tay tích `chi_lich_nghi` = chỉ cập nhật lịch nghỉ) | tổng kết tuần giả lập · job `lich_nghi`: cập nhật lịch nghỉ giao dịch `cong_cu/ngay_nghi.json` (thư viện holidays mới nhất + cấu hình + phiên thật VNINDEX + quét tin) – đồng hồ, bộ lọc, máy Mac dùng chung | gia_lap · repo này `cong_cu/ngay_nghi.py` |
 | BCTC moi hang dem | 22:13 hằng ngày | tải BCTC kỳ mới vào kho → kéo theo Bat thuong BCTC | danh-muc `ptcp.kho_bctc` |
 | Doc bao cao thuong nien | 22:17 hằng ngày | đọc BCTN mới (chiến lược DN, OCR) | danh-muc `ptcp.chien_luoc_dn` |

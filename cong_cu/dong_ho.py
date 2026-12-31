@@ -68,6 +68,7 @@ LICH = [
     ("bctc_moi_dem.yml", "13 22 * * *", {}, 300),
     ("doc_bctn.yml", "17 22 * * *", {}, 300),
     ("lenh_tele.yml", "37 * * * *", {}, 40),
+    ("nhin_truoc.yml", "23 10 * * 6", {}, 600),                             # test dưới đồng hồ giả ở các mốc sắp tới
     ("tra_cuu.yml", "53 7 * * 6", {"lich": "53 0 * * 6"}, 600),
     ("kho_bctc.yml", "47 0 * * 7", {"lich": "47 17 * * 6"}, 600),
     ("kho_bctc.yml", "37 1 * * *", {"lich": "37 18 * * *"}, 240),         # bổ sung đêm: UPCoM + BCTC dài VNDirect
