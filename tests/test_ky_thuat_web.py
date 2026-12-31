@@ -185,10 +185,10 @@ console.log(JSON.stringify([[v("khang_cu", 99, 100, .1)], [v("ho_tro", 80, 81, .
     assert kq[0]["tom"] == "Chưa có hỗ trợ · kháng cự 99,00" and kq[2]["so"] == "Cách KC 5,0%"   # vùng gần nhất
 
 
-def test_doan_van_tach_y_va_so_kieu_viet():
+def test_doan_van_noi_y_va_so_kieu_viet():
     h = open("docs/ma/index.html", encoding="utf-8").read()
     ham = "\n".join(h[h.index(f"const {t} = "):h.index(";\n" if t == "esc" else "\nconst ", h.index(f"const {t} = ") + 5) + 1] for t in ("esc", "vn_chu", "doan_van"))
     r = subprocess.run(["node", "-e", ham + """
-console.log(doan_van("NIM ở mức 2.63%, công nghiệp 4.0 , toàn thế\\u00a0giới.\\n\\nTăng 4.0% <b>"));"""], capture_output=True, text=True, timeout=30)
+console.log(doan_van("NIM ở mức 2.63%, công nghiệp 4.0 , toàn thế\\u00a0giới.\\n\\nDịch vụ thẻ\\nTăng 4.0% <b>"));"""], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
-    assert r.stdout.strip() == '<div class="than van"><p>NIM ở mức 2,63%, công nghiệp 4.0, toàn thế giới.</p><p>Tăng 4,0% &lt;b&gt;</p></div>'
+    assert r.stdout.strip() == '<div class="than van">NIM ở mức 2,63%, công nghiệp 4.0, toàn thế giới. Dịch vụ thẻ. Tăng 4,0% &lt;b&gt;</div>'
