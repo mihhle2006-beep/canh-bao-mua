@@ -36,7 +36,7 @@ TAG = "sao-luu-tra-cuu"
 GIU = 0.8                                       # còn ít hơn 80 % so với mốc → coi là mất dữ liệu
 CU_GIO = 20                                     # bản sao lưu mới hơn ngần này giờ → chưa cần làm bản mới
 TUAN_NGAY = 7
-LECH_SO = 0.03                                  # quá 3 % số mã có P/E · P/B · nước ngoài lệch → lỗi chung của nguồn / code, không phải vài mã lẻ
+LECH_SO = 0.03                                  # một kiểu sai số ở quá 3 % số mã → lỗi chung của nguồn / code, không phải vài mã lẻ
 # thu_muc: chỗ để trong repo · chinh: tệp danh mục (đếm mục ở khoá `dem`) · con: thư mục con bắt buộc · tep: tệp bắt buộc khác ·
 # bo: thư mục con của kho khác · it: số mục tối thiểu khi không có mốc · ngay: khoá ngày dữ liệu · mem / cung: tuổi tối đa (ngày)
 # trước khi tự gọi lại `wf` / trước khi báo lỗi
@@ -389,11 +389,10 @@ def _ngay(s):
 
 def soi_so(s, in_ra=print):
     """ds.json["kiem_so"] → danh sách lỗi (rỗng = ổn)."""
-    if not (s or {}).get("n"):
+    if not (s or {}).get("n") or not s.get("loi"):
         return ["tra-cuu: chưa soi được số (thi_truong/kiem_so.js)"]
     loi = []
-    for k, ten in (("pe", "P/E biểu đồ khác đầu trang"), ("pb", "P/B biểu đồ khác đầu trang"), ("nn", "nước ngoài giữ về 0")):
-        ds = s.get(k) or []
+    for ten, ds in s["loi"].items():
         in_ra(f"  {ten}: {len(ds)}/{s['n']} mã")
         if len(ds) > LECH_SO * s["n"]:
             loi.append(f"tra-cuu: {ten} {len(ds)}/{s['n']} mã ({', '.join(ds[:5])}…)")

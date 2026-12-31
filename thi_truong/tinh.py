@@ -6,6 +6,8 @@ ngoại / tự doanh TỶ đồng, % là phần trăm.
 import numpy as np
 import pandas as pd
 
+from .nguon import dong_cua
+
 LECH_GIO = pd.Timedelta(hours=7)
 
 
@@ -169,7 +171,7 @@ def tom_lich_su(ds, truoc_ngay=None):
         d = str(x.get("tradingDate") or "")[:10]
         if not d or (truoc_ngay and d >= truoc_ngay):
             continue
-        dong.append((d, _so(x.get("closePriceAdjusted")) or _so(x.get("closePrice")),
+        dong.append((d, _so(dong_cua(x)),
                      _so(x.get("highestPriceAdjusted")) or _so(x.get("highestPrice")),
                      _so(x.get("lowestPriceAdjusted")) or _so(x.get("lowestPrice")),
                      _so(x.get("totalMatchVolume")), _so(x.get("totalMatchValue")) / 1e9,
@@ -201,7 +203,7 @@ def ngay_dai(ds):
     dong = {}
     for x in ds or []:
         d = str(x.get("tradingDate") or "")[:10]
-        c = _so(x.get("closePriceAdjusted")) or _so(x.get("closePrice"))
+        c = _so(dong_cua(x))
         if d and c > 0:
             h = _so(x.get("highestPriceAdjusted")) or _so(x.get("highestPrice")) or c
             lo = _so(x.get("lowestPriceAdjusted")) or _so(x.get("lowestPrice")) or c

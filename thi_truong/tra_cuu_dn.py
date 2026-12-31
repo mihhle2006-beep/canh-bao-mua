@@ -144,9 +144,9 @@ def gon_gia(ds, td=None):
     dong = sorted((x for x in ds or [] if x.get("tradingDate")), key=lambda x: x["tradingDate"])
     k = lambda x, a, b=None: x.get(a) if x.get(a) is not None else (x.get(b) if b else None)   # noqa: E731
     out = {"d": [], "o": [], "h": [], "l": [], "c": [], "c0": [], "v": [], "gt": [], "tt": [], "nn_m": [], "nn_b": [],
-           "nn": [], "nn_pt": [], "dat_m": [], "dat_b": [], "td": []}
+           "nn": [], "nn_pt": [], "dat_m": [], "dat_b": [], "td": [], "bq": []}
     for x in dong:
-        c = k(x, "closePriceAdjusted", "closePrice")
+        c = nguon.dong_cua(x)
         if not c:
             continue
         out["d"].append(_ngay(x["tradingDate"]))
@@ -154,6 +154,7 @@ def gon_gia(ds, td=None):
                           ("l", "lowestPriceAdjusted", "lowestPrice")):
             out[ten].append(_r((k(x, a, b) or c) / 1000))
         out["c"].append(_r(c / 1000))
+        out["bq"].append(_r((x.get("closePriceAdjusted") or c) / 1000))
         out["c0"].append(_r((x.get("closePrice") or c) / 1000))
         out["v"].append(int(x.get("totalMatchVolume") or 0))
         out["gt"].append(_r((x.get("totalValue") or x.get("totalMatchValue") or 0) / 1e9))
@@ -171,6 +172,8 @@ def gon_gia(ds, td=None):
         out["td"].append((td or {}).get(out["d"][-1]))
     if not any(v is not None for v in out["td"]):
         del out["td"]
+    if all(abs(b - c) <= 0.002 * c for b, c in zip(out["bq"], out["c"])):
+        del out["bq"]                                              # chỉ UPCoM có: giá bình quân = tham chiếu phiên sau (tính +/− %)
     return out
 
 
@@ -259,12 +262,15 @@ def noi_gia(cu, moi, so=SO_PHIEN):
     return {k: v[-so:] for k, v in out.items()}
 
 
+KIEU_GIA = 2                                                       # đổi cách tính cột giá → tăng: file cũ được tải đủ lại 1 lần
+
+
 def lay_gia(ma, san="", cu=None):
     """Lịch sử giá: đã có file (không phải nguồn dự phòng) → CHỈ tải các phiên mới rồi nối (nhanh, ít lượt gọi IQ); giá
     cũ bị điều chỉnh / thiếu ngày trùng → tải đủ SO_PHIEN; IQ lỗi → nến gap-chart (dự phòng) khi chưa có file."""
     cu = cu if cu and cu.get("d") and not cu.get("du_phong") else None
     try:
-        if cu:
+        if cu and cu.get("kieu") == KIEU_GIA:
             ngay = (date.today() - date.fromisoformat(cu["d"][-1])).days
             moi = _lay_gia_iq(ma, san, min(SO_PHIEN, max(5, ngay * 5 // 7 + 5)))
             ghep = noi_gia(cu, moi) if moi["d"] else cu
@@ -639,9 +645,9 @@ def thu_tu(ds_ma, ra, hom_nay=None, lam_moi=False):
     hom_nay = hom_nay or date.today().isoformat()
 
     def tuoi(m):
-        g = (_doc(os.path.join(ra, "gia", f"{m}.json")) or {}).get("cap_nhat") or ""
+        g = _doc(os.path.join(ra, "gia", f"{m}.json")) or {}
         dn = _doc(os.path.join(ra, "dn", f"{m}.json")) or {}
-        return min(g, dn.get("cap_nhat") or ""), dn.get("phien_ban") == PHIEN_BAN_DN
+        return min(g.get("cap_nhat") or "", dn.get("cap_nhat") or ""), dn.get("phien_ban") == PHIEN_BAN_DN and g.get("kieu") == KIEU_GIA
     ds = [(*tuoi(m), i, m) for i, m in enumerate(ds_ma)]
     return [m for t, moi, i, m in sorted(ds) if t < hom_nay or (lam_moi and not moi)]
 
@@ -659,7 +665,7 @@ def chay(ds_ma, ra, san=None, phut=25, luong=6, in_ra=print, lam_moi=False):
         ok, t0 = True, time.time()
         try:
             g_cu = _doc(os.path.join(ra, "gia", f"{m}.json"))
-            _ghi({**lay_gia(m, san.get(m, ""), g_cu), "cap_nhat": hom_nay}, os.path.join(ra, "gia", f"{m}.json"))
+            _ghi({**lay_gia(m, san.get(m, ""), g_cu), "cap_nhat": hom_nay, "kieu": KIEU_GIA}, os.path.join(ra, "gia", f"{m}.json"))
         except Exception:                                           # noqa: BLE001
             ok = False
         _do("gia", ok, time.time() - t0)

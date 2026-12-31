@@ -1,10 +1,13 @@
-// SOI SỐ TRANG TRA CỨU MÃ mỗi lượt dữ liệu (01/01/2027 – P/E biểu đồ lệch đầu trang ở 49 / 171 mã mà không ai biết): chạy CHÍNH
-// hàm vẽ P/E · P/B của docs/ma/index.html cho mọi mã, so điểm cuối với P/E · P/B đầu trang; + "Nước ngoài giữ" về 0 đột ngột.
-// Kết quả → ds.json["kiem_so"] = {n, pe: [mã lệch > 3 %], pb, nn}; cong_cu/du_phong.py tuoi đọc hằng ngày, quá nhiều → nhắn Telegram.
+// SOI SỐ TRANG TRA CỨU MÃ mỗi lượt dữ liệu (01/01/2027 – P/E biểu đồ lệch đầu trang ở 49 / 171 mã mà không ai biết): cùng một
+// số lấy từ hai chỗ phải khớp nhau. P/E · P/B chạy CHÍNH hàm vẽ của docs/ma/index.html. Mỗi kiểu lỗi trong LOI đều đã có thật.
+// Kết quả → ds.json["kiem_so"] = {n, loi: {tên lỗi: [mã]}}; cong_cu/du_phong.py tuoi đọc hằng ngày, quá nhiều mã → nhắn Telegram.
 //   node thi_truong/kiem_so.js <thư mục du_lieu>
 "use strict";
 const fs = require("fs"), path = require("path");
-const LECH = 0.03;
+const LECH = 0.03, GAN = 20;                             // lệch > 3 % · chỉ xét 20 phiên gần nhất
+const LOI = {pe: "P/E biểu đồ khác đầu trang", pb: "P/B biểu đồ khác đầu trang", nn: "nước ngoài giữ về 0", cp: "số cổ phiếu cũ",
+  ln: "LNST 4 quý khác BCTC", dc: "giá đóng cửa khác giá khớp cuối", nen: "nến có giá ngoài cao – thấp", nhay: "giá nhảy quá biên độ HOSE",
+  tre: "thiếu phiên mới nhất (vốn hoá ≥ 1.000 tỷ)"};
 
 function nap(file) {
   const h = fs.readFileSync(file, "utf8"), cat = (a, b) => { const i = h.indexOf(a), j = h.indexOf(b, i + 1); if (i < 0 || j < 0) throw new Error("index.html: không thấy " + a); return h.slice(i, j); };
@@ -14,11 +17,21 @@ function nap(file) {
 
 function soi(dl, ds, F) {
   const doc = (thu_muc, ma) => { try { return JSON.parse(fs.readFileSync(path.join(dl, thu_muc, ma + ".json"), "utf8")); } catch (e) { return null; } };
-  const kq = {n: 0, pe: [], pb: [], nn: []};
-  for (const {ma} of ds) {
-    const r = doc("ma", ma), g = doc("gia", ma), n = doc("dn", ma);
+  const kq = Object.fromEntries(Object.keys(LOI).map(k => [k, []])), cuoi = {}; let so = 0;
+  for (const {ma, san, von} of ds) {
+    const r = doc("ma", ma), g = doc("gia", ma), n = doc("dn", ma), b = doc("bctc", ma);
     if (!r || !g?.c0?.length || !n) continue;
-    kq.n++;
+    so++;
+    const L = g.d.length, i0 = Math.max(1, L - GAN), co = f => { for (let i = i0; i < L; i++) if (g.v[i] > 0 && f(i)) return true; return false; };
+    if (von >= 1000) cuoi[ma] = g.d[L - 1];
+    // hệ số điều chỉnh (điều chỉnh ÷ gốc) chỉ đổi ở ngày chốt quyền và chỉ đi lên tới 1
+    if (co(i => (g.c[i - 1] / g.c0[i - 1]) / (g.c[i] / g.c0[i]) > 1.01)) kq.dc.push(ma);
+    if (co(i => Math.max(g.o[i], g.c[i]) > g.h[i] * 1.002 || Math.min(g.o[i], g.c[i]) < g.l[i] * 0.998)) kq.nen.push(ma);
+    if (san === "HOSE" && co(i => g.v[i - 1] > 0 && Math.abs(g.c[i] / g.c[i - 1] - 1) > 0.105)) kq.nhay.push(ma);
+    if (n.ct?.so_cp && r.von && r.gia && Math.abs(r.von * 1e9 / r.gia / n.ct.so_cp - 1) > 0.01) kq.cp.push(ma);
+    const q = b?.q || [], me = (b?.kd?.isa22 || []).slice(0, q.length).slice(-4), l4 = r.ln4q, t = q.length ? q[q.length - 1] : "";
+    if (me.length === 4 && me.every(v => v != null) && l4) { const s = me.reduce((a, v) => a + v, 0), v = l4.v[l4.ky.indexOf(`20${t.slice(3)}-Q${t[1]}`)];
+      if (v != null && Math.abs(s - v) > Math.max(1, Math.abs(v) * LECH)) kq.ln.push(ma); }
     const nn = g.nn_pt || [];
     if (nn.length && !nn[nn.length - 1] && nn.slice(-20).some(v => v > 0.1)) kq.nn.push(ma);
     const gia = g.c0[g.c0.length - 1] * 1000, P = r.eps > 0 && gia / r.eps < 150 && n.cs?.ky?.length ? F.chuoi_pe({r, g, n: F.sua_cs(n, r), gd: doc("gia_dai", ma)}, ma) : null;
@@ -27,13 +40,15 @@ function soi(dl, ds, F) {
     if (lech(P.pe[z], gia / r.eps)) kq.pe.push(ma);
     if (r.bvps > 0 && lech(P.pb[z], gia / r.bvps)) kq.pb.push(ma);
   }
-  return kq;
+  const moi = Object.values(cuoi).sort().pop();
+  for (const ma in cuoi) if (cuoi[ma] < moi) kq.tre.push(ma);
+  return {n: so, loi: Object.fromEntries(Object.entries(kq).map(([k, v]) => [LOI[k], v]))};
 }
 
 if (require.main === module) {
   const dl = process.argv[2], f = path.join(dl, "ds.json"), d = JSON.parse(fs.readFileSync(f, "utf8"));
   const kq = d.kiem_so = soi(dl, d.ds, nap(path.join(__dirname, "..", "docs", "ma", "index.html")));
   fs.writeFileSync(f + ".tam", JSON.stringify(d)); fs.renameSync(f + ".tam", f);
-  console.log(`Soi số ${kq.n} mã: ` + [["pe", "P/E"], ["pb", "P/B"], ["nn", "nước ngoài về 0"]].map(([k, t]) => `${t} ${kq[k].length}${kq[k].length ? " (" + kq[k].slice(0, 15).join(", ") + ")" : ""}`).join(" · "));
+  console.log(`Soi số ${kq.n} mã:\n` + Object.entries(kq.loi).map(([t, v]) => `  ${t}: ${v.length}${v.length ? " (" + v.slice(0, 15).join(", ") + ")" : ""}`).join("\n"));
 }
 module.exports = {nap, soi};

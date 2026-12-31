@@ -169,6 +169,18 @@ def lich_su_ngay(ma, so=260):
     return d.get("content", d) if isinstance(d, dict) else d
 
 
+def dong_cua(x):
+    """Giá đóng cửa điều chỉnh của 1 dòng price-history. closePriceAdjusted của mã UPCoM là giá BÌNH QUÂN phiên (tham chiếu hôm
+    sau; CC1 30/12/2026: 29,41 trong khi khớp cuối 27,0) → giá khớp cuối × hệ số điều chỉnh (cao điều chỉnh ÷ cao gốc)."""
+    try:
+        c, h, h0 = float(x["closePrice"]), float(x["highestPriceAdjusted"]), float(x["highestPrice"])
+        if c > 0 and h > 0 and h0 > 0:
+            return c * h / h0
+    except (KeyError, TypeError, ValueError):
+        pass
+    return x.get("closePriceAdjusted") or x.get("closePrice")
+
+
 def tu_doanh_ma(ma, so=20):
     j = goi(f"{IQ}/company/{ma}/proprietary-history?timeFrame=ONE_DAY&page=0&size={so}")
     d = j.get("data", j) if isinstance(j, dict) else j

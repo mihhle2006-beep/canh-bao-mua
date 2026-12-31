@@ -251,7 +251,7 @@ def test_tuoi_tu_goi_lai_khi_cu_va_bao_khi_qua_han():
     kho.luc = "2026-12-29T01:00:00Z"
     for t in D.KHO.values():
         kho.k[f"{t['nen']}.tar.zst"] = (b"x", 1, kho.luc)
-    tr = {"ma/du_lieu/ds.json": {"cap_nhat": "2026-12-28", "ds": [1], "kiem_so": {"n": 100, "pe": ["A"] * 3}}, "ma/du_lieu/quant/ds.json": {"ngay": "2026-12-29", "ma": {"A": 1}},
+    tr = {"ma/du_lieu/ds.json": {"cap_nhat": "2026-12-28", "ds": [1], "kiem_so": {"n": 100, "loi": {"P/E": ["A"] * 3}}}, "ma/du_lieu/quant/ds.json": {"ngay": "2026-12-29", "ma": {"A": 1}},
           "vi_mo/du_lieu.json": {"cap_nhat": "2026-12-29 19:39", "the": [1]}}
     chay = lambda b=bg: D.tuoi(REPO, kho, b, lambda u: tr.get(u.split("canh-bao-mua/")[1]), goi.append, lambda *_: None)   # noqa: E731
     assert chay() == [] and goi == []
@@ -268,8 +268,8 @@ def test_tuoi_tu_goi_lai_khi_cu_va_bao_khi_qua_han():
 
 def test_soi_so_nhieu_ma_lech_thi_bao():
     soi = lambda s: D.soi_so(s, lambda *_: None)                                           # noqa: E731
-    assert soi({"n": 100, "pe": ["A"] * 3, "pb": [], "nn": []}) == []                       # vài mã lẻ: không nhắn
-    assert len(soi({"n": 100, "pe": ["A"] * 4, "pb": [], "nn": ["B"] * 90})) == 2
+    assert soi({"n": 100, "loi": {"P/E": ["A"] * 3, "P/B": []}}) == []                      # vài mã lẻ: không nhắn
+    assert len(soi({"n": 100, "loi": {"P/E": ["A"] * 4, "P/B": [], "nước ngoài": ["B"] * 90}})) == 2
     assert soi(None) and soi({"n": 0})                                                      # không soi được cũng phải báo
 
 
