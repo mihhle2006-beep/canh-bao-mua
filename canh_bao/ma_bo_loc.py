@@ -169,6 +169,12 @@ def phien_ke(ngay):
     return d + _lich_phien(d)
 
 
+def het_tuan(ngay):
+    """`ngay` là phiên cuối tuần? (thứ Sáu, hoặc phiên cuối trước ngày lễ kéo hết tuần – VD thứ Năm 31/12/2026)."""
+    d = _ngay(ngay)
+    return phien_tu(d) == d and phien_ke(d).to_period("W-FRI") != d.to_period("W-FRI")
+
+
 def phien_tu(ngay):
     """Phiên giao dịch đầu tiên từ `ngay` trở đi: ngày nghỉ (VD 01/01) → phiên mở cửa lại; ngày giao dịch → chính nó."""
     d = _ngay(ngay)

@@ -100,3 +100,12 @@ def test_phien_sau_ngay_nghi(tmp_path):
     f.write_text(json.dumps({"ds_mua": {"hieu_luc": "2027-01-01", "ma": [{"ma": "AAA"}]}}), encoding="utf-8")
     assert diem_vao.doc_ds_mua("2027-01-04 10:00", f) == [{"ma": "AAA"}]
     assert diem_vao.doc_ds_mua("2027-01-05 10:00", f) == [] and diem_vao.doc_ds_mua("2026-12-31 10:00", f) == []
+
+
+def test_het_tuan_theo_lich_nghi():
+    """Excel tuần gửi ở phiên cuối tuần: thứ Sáu nghỉ lễ → phiên trước đó (trước đây tuần ấy không gửi)."""
+    from canh_bao import ma_bo_loc
+    co = ["2026-12-31", "2027-01-08", "2027-02-03", "2027-04-15", "2027-04-29", "2027-09-01"]
+    khong = ["2027-01-01", "2027-01-07", "2027-01-09", "2027-02-02", "2027-07-26"]
+    assert all(ma_bo_loc.het_tuan(d) for d in co) and not any(ma_bo_loc.het_tuan(d) for d in khong)
+    assert f"{ma_bo_loc.phien_ke('2027-07-26'):%Y-%m-%d}" == "2027-07-28"                          # nghỉ lễ mới từ 2027
