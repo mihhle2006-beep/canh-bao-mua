@@ -108,13 +108,13 @@ DNSE = {
     "VN30F1M": _nen([("2026-11-13 14:45", 1098.0), ("2026-11-16 09:16", 1115.5)]),
 }
 COT = ["ma", "san", "nganh", "gia", "pt", "gt", "kl_x", "mcd", "nn", "nn5", "nn20", "chuoi", "tc", "tran", "san_gia", "cao",
-       "thap", "tt", "gt20", "bit", "rsi", "co_gd", "p5", "p10", "p20", "nn10"]
+       "thap", "tt", "gt20", "bit", "rsi", "co_gd", "p5", "p10", "p20", "nn10", "pdn", "p1n"]
 
 
 def _dong(ma, gia, tc):
     d = dict(ma=ma, san="HSX", nganh=0, gia=gia, pt=1.0, gt=50.0, kl_x=1.2, mcd=0.6, nn=1.5, nn5=3.0, nn20=9.0, chuoi=2,
              tc=tc, tran=round(tc * 1.07, 2), san_gia=round(tc * 0.93, 2), cao=gia, thap=gia, tt=0, gt20=40.0, bit=0, rsi=55,
-             co_gd=1, p5=1.0, p10=2.0, p20=3.0, nn10=5.0)
+             co_gd=1, p5=1.0, p10=2.0, p20=3.0, nn10=5.0, pdn=4.0, p1n=5.0)
     return [d[k] for k in COT]
 
 
@@ -148,7 +148,7 @@ def _nen_ma():
                                    [1000, 2000, 3000])}
 
 
-CB = {"ls": {"AAA": {"day_du": {"ngay": "2026-11-13", "c": [10000.0 + 10 * i for i in range(30)]}}}}
+CB = {"ls": {"AAA": {"day_du": {"ngay": "2026-11-13", "c": [10000.0 + 10 * i for i in range(30)], "cn": {"2025": 10000.0}}}}}
 
 
 def test_du_phong_cung_phien(tmp_path, monkeypatch):
@@ -173,6 +173,7 @@ def test_du_phong_cung_phien(tmp_path, monkeypatch):
     assert (a[i["gia"]], a[i["tc"]], a[i["pt"]], a[i["cao"]], a[i["thap"]]) == (10.6, 10.0, 6.0, 10.9, 10.1)
     assert a[i["gt"]] == round((10.2 * 1000 + 10.5 * 2000 + 10.6 * 3000) / 1e6, 2) and a[i["tran"]] == 10.7
     assert a[i["p5"]] == round((10600 / CB["ls"]["AAA"]["day_du"]["c"][-5] - 1) * 100, 2)
+    assert a[i["pdn"]] == 6.0 and a[i["p1n"]] is None and b[i["pdn"]] == 4.0                   # lãi từ đầu năm theo giá mới
     assert a[i["nn"]] == 1.5 and b == _dong("BBB", 20.0, 20.2)                              # số Vietcap khác giữ
     hm = {r[0]: r for r in out["ban_do"]["dong"]}
     assert hm["AAA"][3] == 6.0 and hm["AAA"][2] == round(1000.0 * 10.6 / 10.1) and hm["BBB"][3] == -1.0

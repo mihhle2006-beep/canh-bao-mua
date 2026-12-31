@@ -232,7 +232,7 @@ body.co-ds main{margin-right:300px}
 /* ĐIỆN THOẠI: chạm 2 lần nhanh (đặt điểm vẽ) / bấm ô nhập chữ nhỏ làm Safari PHÓNG TO cả trang (thanh công cụ bị cắt) →
    tắt phóng to khi chạm đúp, ô nhập ≥ 16px (Safari chỉ tự phóng ô < 16px), vùng biểu đồ toàn màn hình nhận mọi cử chỉ */
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}
-@media (pointer:coarse){input,textarea,select{font-size:16px!important}}
+@media (pointer:coarse){input,textarea,select{font-size:16px!important}}select{text-overflow:ellipsis}
 .fs .fs-bd{touch-action:none}
 /* điện thoại NẰM NGANG ở trang Biểu đồ: ẩn thanh đầu trang (xoay dọc để chuyển trang), thanh công cụ 1 hàng vuốt ngang */
 @media (pointer:coarse) and (max-height:520px){body:has(.fs.trang) header.dau{display:none}.fs.trang{top:0}.fs .fs-tren .ten{display:none}
@@ -411,7 +411,7 @@ a.chip:hover{border-color:var(--nhan);text-decoration:none}
 .nhung header.dau,.nhung #rail,.nhung #ds-td,.nhung .fs-tren .ten{display:none!important}
 .nhung .fs-tren,.nhung .fs-day{flex-wrap:nowrap;overflow-x:auto;padding:3px 6px;gap:5px;font-size:12px}.nhung .chu-bd{font-size:12px;line-height:1.35}.nhung .fs-tren>*,.nhung .fs-day>*{flex-shrink:0}.nhung .fs-tren .nut,.nhung .fs-day .nut{flex-wrap:nowrap;white-space:nowrap}
 .chu-bd .cg-mo{pointer-events:auto;border:0;background:none;cursor:pointer;font-size:13px;line-height:1;padding:0 4px 0 0;color:#4b5565}
-.chu-bd{position:absolute;left:8px;top:6px;z-index:3;max-width:calc(100% - 78px);font-size:12px;line-height:1.5;background:#ffffffd9;border-radius:6px;padding:2px 6px;pointer-events:none}
+.chu-bd{position:absolute;left:8px;top:6px;z-index:3;max-width:calc(100% - 78px);font-size:12px;line-height:1.5;background:#ffffff8c;border-radius:6px;padding:2px 6px;pointer-events:none;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 4px #fff}
 .chu-bd b{font-weight:650}
 .cg-g{color:#6b7280}.cg-n{pointer-events:auto;border:0;background:none;cursor:pointer;font-size:13px;line-height:1;padding:2px 4px;border-radius:4px;color:#374151;opacity:0;transition:opacity .12s}
 .cg-d,.chu-pane{pointer-events:auto}.cg-d:hover .cg-n,.chu-pane:hover .cg-n,.cg-n:focus-visible,.cg-an .cg-n{opacity:1}.cg-n:hover,.cg-n:focus-visible{background:#e5ebf3;color:#111827}
@@ -741,7 +741,7 @@ header.dau{background:var(--nhan-dam);box-shadow:0 1px 0 rgba(0,0,0,.12)}
 .ma-gia .lon{font-size:36px;font-weight:750;letter-spacing:-1px;line-height:1.05}
 .ma-gia .pill{font-size:14px;padding:3px 10px;margin-left:8px;vertical-align:6px}.ma-gia .nho{font-size:12.5px;margin-top:4px}
 .ma-nhan{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.ma-nhan .huy{margin:0}
+.ma-nhan .huy,.dong .huy{margin:0}
 .huy{font-size:12.5px;font-weight:600;border-radius:8px;padding:4px 10px;line-height:1.35}
 .huy.hl{background:var(--luoi);color:var(--chu2)}
 .tab a{font-size:14.5px;font-weight:550;color:var(--chu2)}.tab a[aria-current]{font-weight:700;color:var(--nhan-dam);border-bottom-width:3px}
@@ -818,6 +818,16 @@ small{font-size:12px}.ss-ten{paint-order:stroke;stroke:#fff;stroke-width:3px;str
 .sub{align-items:center}.sub>span{flex:none}
 .o-tieu+.nhom-chip{margin-top:10px}
 .han-cb{margin:0 0 10px;font-size:14px;color:var(--chu2)}
+/* 31/12/2026 – soi trình bày: cụm chữ không gãy giữa chừng, cột số trượt dưới cột tên mờ dần (không đọc nhầm số bị che nửa) */
+.nw{white-space:nowrap}
+p,.nhan-xet,.hh-ghi,.khoi-dau .phu,.luoi-so .c{text-wrap:pretty}
+.khoi-dau .phu .nut-tai{margin-left:8px}
+.bctc td:first-child::after,.bctc th:first-child::after{content:"";position:absolute;left:100%;top:0;bottom:0;width:18px;background:linear-gradient(90deg,var(--nen-o,var(--the)),transparent);pointer-events:none}.bctc tr.c1{--nen-o:var(--nhat)}
+.than .dong{padding-left:0;padding-right:0}
+.cc-tron{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.cc-tron>:first-child{flex:0 0 180px}.cc-tron>:last-child{flex:1;min-width:200px}
+.pt-dem .cham:first-child{margin-left:0}
+.ss-dk input{min-width:140px}.o-pv{min-width:140px}
+table.sk{table-layout:fixed}table.sk th:nth-child(1){width:150px}table.sk th:nth-child(2){width:150px}table.sk th:nth-child(4),table.sk th:nth-child(5){width:120px}
 @media (min-width:601px) and (max-width:1000px){       /* máy tính bảng: đầu trang 2 hàng thay vì 3, ô công cụ 3 × 2 */
   .dau-trong .chuyen{order:2;margin-left:auto}.dau-trong .lien{order:3;flex:1 0 100%;margin:0;justify-content:flex-start}.dau-trong{gap:6px 12px}
   .cong-cu{grid-template-columns:repeat(3,minmax(0,1fr))}.bd-cong .goi{display:none}
@@ -838,13 +848,13 @@ small{font-size:12px}.ss-ten{paint-order:stroke;stroke:#fff;stroke-width:3px;str
   /* đầu mã: mã và giá cùng một hàng, nhãn một hàng vuốt ngang */
   .ma-tren{padding:14px 16px 10px;gap:2px 12px}
   .ma-ten h2{font-size:26px;flex-wrap:nowrap;gap:7px}.ma-ten .ten-dd{font-size:13.5px;margin-top:4px}
-  .ten-gon{display:inline}.ten-dai{display:none}
+  .ten-gon{display:inline}.ten-dai{display:none}.ma-ten .ten-dd{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.35}
   .nut-td{margin-left:0!important;padding:6px!important;border:0!important;background:none!important}.nut-td span{display:none}
   .ma-gia{text-align:right}.ma-gia .lon{display:block;font-size:30px}
   .ma-gia .pill{display:block;background:none!important;padding:0;margin:3px 0 0;font-size:14px}.ma-gia .nho{font-size:12px;margin-top:1px}
   .ma-nhan{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px -16px 0;padding:0 16px}.ma-nhan::-webkit-scrollbar{display:none}.ma-nhan .huy{flex:none}
   .ma-dau .tab{padding:0 6px}.ma-dau .tab a{font-size:14px;padding:11px 3px;letter-spacing:-.2px}
-  .tab2{padding:8px 12px 10px;gap:2px}.tab2 a{padding:6px 12px;font-size:14px}
+  .tab2{padding:8px 12px 10px;gap:0}.tab2 a{padding:6px 10px;font-size:14px}
   /* biểu đồ: hai hàng nút rồi tới nến; chữ hướng dẫn chỉ hiện trên máy tính */
   .the:has(>.nen-dk+.bd-khung)>.khoi-dau h2,.the:has(>.nen-dk+.bd-khung)>.khoi-dau .phu:not(:has(.g,.gdk)),.bd-cong .goi{display:none}
   .the:has(>.nen-dk+.bd-khung)>.khoi-dau .phu{font-size:0;display:block}.the:has(>.nen-dk+.bd-khung)>.khoi-dau .phu :is(.g,.gdk){font-size:13px;display:block;margin-bottom:6px}   /* chỉ giữ cảnh báo: giá chưa cập nhật / hôm nay GDKHQ */
@@ -863,7 +873,7 @@ small{font-size:12px}.ss-ten{paint-order:stroke;stroke:#fff;stroke-width:3px;str
   .bang-boc td:first-child,.bang-boc th:first-child{position:sticky;left:0;z-index:1;background:var(--the);white-space:normal;min-width:0;max-width:42vw}
   .bctc td:first-child,.bctc th:first-child{min-width:132px}
   .bang-boc tr.c1 td:first-child{background:var(--nhat)}.bang-boc.cuon td:first-child,.bang-boc.cuon th:first-child{box-shadow:1px 0 0 var(--vien)}
-  .bang-boc.mep:not(.het){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),rgba(0,0,0,.15));mask-image:linear-gradient(90deg,#000 calc(100% - 28px),rgba(0,0,0,.15))}
+  .mep:not(.het){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),rgba(0,0,0,.15));mask-image:linear-gradient(90deg,#000 calc(100% - 28px),rgba(0,0,0,.15))}
   td{padding:10px 9px}th{padding:8px 9px}
   /* đoạn dài: 3 dòng + nút Xem thêm (gap_chu) */
   .gap{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.phu.gap,.o-phu.gap{-webkit-line-clamp:1}
@@ -894,7 +904,7 @@ small{font-size:12px}.ss-ten{paint-order:stroke;stroke:#fff;stroke-width:3px;str
   .loc-dau .dem{align-self:center;text-align:right;margin:0}
   .loc-bo{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 0 8px;padding:4px 16px 8px;gap:8px;border:0;background:none;border-radius:0}.loc-bo::-webkit-scrollbar{display:none}
   .loc-bo .nhom-bat{flex:none}.loc-bo .nhan-bat{display:none}.loc-bo .ds-bat{flex-wrap:nowrap;gap:8px}.loc-bo .bat{flex:none;font-size:13.5px;padding:7px 13px}
-  .loc-dau:has(>.bat):not(:has(>select)){display:flex;flex-wrap:wrap}.loc-dau>.bat{width:auto;flex:none;font-size:13.5px;padding:7px 13px}.loc-dau:has(>.bat):not(:has(>select))>.dem{flex:1 0 auto;width:auto;white-space:nowrap}
+  .loc-dau:has(>.bat):not(:has(>select)){display:flex;flex-wrap:wrap}.loc-dau>.bat{width:auto;flex:none;font-size:13.5px;padding:7px 13px}.loc-dau:has(>.bat):not(:has(>select))>.dem{flex:1 0 auto;width:auto;white-space:nowrap;text-align:left}
   .loc-dau>.dem:has(.nut){flex:1 0 100%;display:flex;gap:8px;justify-content:flex-start}
   #noi-dung>p,.han-cb,.luoi-tren{padding-left:16px;padding-right:16px}#noi-dung>p{margin:0;padding-top:8px;padding-bottom:10px;font-size:14px}
   /* trang Biểu đồ: mã và khung giờ một hàng, bỏ dòng tên công ty, nến cao thêm ~100px */
@@ -909,7 +919,14 @@ small{font-size:12px}.ss-ten{paint-order:stroke;stroke:#fff;stroke-width:3px;str
   table.xep .xn{order:2;font-size:13px;color:var(--mo)}table.xep .xn[data-n]::before{content:attr(data-n) " "}table.xep .xn[data-s]::after{content:" " attr(data-s)}table.xep .xn br{display:none}table.xep .xk{display:none}
   table.xep .x-dau{flex:0 0 auto}
   .khoi-dau .phai{margin-left:0;flex:1 0 100%}.khoi-dau .phai:has(>[data-pp]:only-child){flex:0;height:0}.khoi-dau .phai>[data-pp]{position:absolute;right:16px;top:14px;padding:4px 11px}.khoi-dau:has([data-pp]) h2{padding-right:118px;min-width:100%}.khoi-dau .phai .nut{width:100%}
-  .rrg-bang td:first-child,.rrg-bang th:first-child{min-width:158px}
+  .rrg-bang td:first-child,.rrg-bang th:first-child{min-width:168px;padding-left:52px;text-indent:-36px}.rrg-o{text-indent:0}
+  .pt-the>.muc{width:auto;justify-self:stretch;margin-right:0;text-align:center}
+  .cc-tron>:first-child{flex:1 0 100%;max-width:200px;margin:0 auto}.cc-tron>:last-child{flex:1 0 100%}
+  .ss-dk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ss-dk label{display:grid;gap:3px;color:var(--chu2)}.ss-dk select{width:100%;min-width:0}.ss-dk:has(input){display:flex}.ss-dk input{flex:1 0 100%;min-width:0}
+  .khoi-dau:has(.phu .nut-tai) .phu{padding-top:6px}.o-pv{min-width:56px}table:has(.o-pv) th{white-space:normal}td.o-ng{white-space:normal;min-width:88px;line-height:1.35}
+  .dm-form input,.dm-form input[name=ma]{flex:3 1 180px;width:0}.dm-form input[name=ma],.dm-form button{flex:2 1 110px}.dm-form button{height:38px}
+  details .nut-gap{padding-left:0}
+  .dm-than{padding:10px 16px 4px}.dm-nhap{padding-left:0;padding-right:0}.dm-than .trong{padding:14px 0;text-align:left}
   .ct-luoi{padding:0 12px;margin-top:8px}
   .hh-ghi{padding:8px 16px 14px}:is(.hh-ghi,.dm-ghi).gap{padding-bottom:0;margin-bottom:0}.hh-ghi+.nut-gap{padding-top:6px}
   .nhung,.nhung body{--day:0px}.nhung main{padding-bottom:0}
@@ -962,12 +979,12 @@ small{font-size:12px}.ss-ten{paint-order:stroke;stroke:#fff;stroke-width:3px;str
 "use strict";
 const DL = "du_lieu/", TT = "../thi_truong/du_lieu.json";
 // ô công cụ ở trang đầu: [địa chỉ, tên, mô tả ngắn, màu nền biểu tượng, nét SVG 24×24] – Thị trường / Tổng hợp ở nút chuyển trang
-const CONG_CU = [["#bieu-do", "Biểu đồ", "nến · chỉ báo · công cụ vẽ", "#2E7D32", '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
-  ["#loc", "Lọc cổ phiếu", "theo KQKD & kỹ thuật", "#1f6feb", '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>'],
+const CONG_CU = [["#bieu-do", "Biểu đồ", "nến · chỉ báo · vẽ", "#2E7D32", '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+  ["#loc", "Lọc cổ phiếu", "KQKD · kỹ thuật", "#1f6feb", '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>'],
   ["#nganh", "Ngành", "bội số · dòng tiền", "#e8710a", '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'],
-  ["#lich", "Lịch sự kiện", "cổ tức · ĐHCĐ · KQKD", "#9b3fd1", '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
-  ["#rrg", "RRG", "mã nào đang mạnh lên", "#0e9fb3", '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>'],
-  ["#danh-muc", "Danh mục của tôi", "lãi lỗ · rủi ro · tỷ trọng", "#b88a00", '<path d="M3 7h18v13H3zM8 7V4h8v3"/>']];
+  ["#lich", "Lịch sự kiện", "cổ tức · ĐHCĐ", "#9b3fd1", '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
+  ["#rrg", "RRG", "mã đang mạnh lên", "#0e9fb3", '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>'],
+  ["#danh-muc", "Danh mục", "lãi lỗ · rủi ro", "#b88a00", '<path d="M3 7h18v13H3zM8 7V4h8v3"/>']];
 const o_cong_cu = ([u, t, p, mau_ic, d]) => `<a href="${u}"><span class="ic" style="background:${mau_ic}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></span><span><b>${t}</b><small>${p}</small></span></a>`;
 const TAB = [["tong-quan", "Tổng quan"], ["tin", "Tin tức"], ["ho-so", "Hồ sơ"], ["lanh-dao", "Lãnh đạo"], ["co-dong", "Cổ đông"],
   ["co-tuc", "Cổ tức"], ["tai-chinh", "Báo cáo tài chính"], ["phan-tich", "Phân tích"], ["ky-thuat", "Kỹ thuật"], ["chi-so", "Chỉ số"], ["dinh-gia", "Định giá"], ["quant", "Quant"], ["lich-su", "Lịch sử giá"],
@@ -1002,7 +1019,7 @@ const pc_html = (r, ma) => r?.pc && TEN_PC[r.pc] ? `<span class="huy ${TEN_PC[r.
 function vgm_html(v) {                          // "B A C B" → Giá trị B · Tăng trưởng A · Động lượng C · Tổng B
   if (!v) return "";
   const c = v.split(" "), lop = x => x === "A" ? "t" : x === "F" ? "g" : x === "–" ? "m" : "";
-  return c.map((x, i) => `${i === 3 ? "<b>" : ""}${VGM_TEN[i]} <span class="${lop(x)}">${esc(x)}</span>${i === 3 ? "</b>" : ""}`).join(" · ");
+  return cum(c.map((x, i) => `${i === 3 ? "<b>" : ""}${VGM_TEN[i]} <span class="${lop(x)}">${esc(x)}</span>${i === 3 ? "</b>" : ""}`));
 }
 const KHO = {};                     // mã → {r, g, n, b}
 const ST = {ky: "q", bang: "kd", ls: "gia", ls_n: 30, nen: 130, ma_tb: [20, 50], kl: true, sk: "tat", khung: "D", duoi: "kl", cd: "co-cau", cs: 0, cs_chon: null, tl: "BCTC", pt: "the", dp6: true, ema: [], dc: 0, mk: true, nguon: "vc", tin_n: 20, pel: "pe", pen: 1250, thang: null, ss_x: "roe", ss_y: "pb_h", ss_s: "von", ss_peers: {}, ss_an: {}, hs: 5};
@@ -1016,7 +1033,9 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "
 const url = u => /^https?:\/\//i.test(u || "") ? esc(u) : "";
 const so = (v, l = 0) => v == null || !isFinite(v) ? "–" : (so[l] ||= new Intl.NumberFormat("vi-VN", {minimumFractionDigits: l, maximumFractionDigits: l})).format(v);
 const ty = v => v == null || !isFinite(v) ? "–" : so(v, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2);
-const pt = (v, l = 0, dau = true) => v == null || !isFinite(v) ? "–" : (dau && v > 0 ? "+" : "") + so(v * 100, l) + "%";
+const pt = (v, l = 0, dau = true) => { if (v == null || !isFinite(v)) return "–"; const x = Math.abs(v * 100) < .5 / 10 ** l ? 0 : v * 100; return (dau && x > 0 ? "+" : "") + so(x, l) + "%"; };   // làm tròn ra 0 → "0%", không phải "-0%" / "+0%"
+const cum = ds => ds.filter(Boolean).map((x, i, a) => `<span class="nw">${x}${i < a.length - 1 ? " ·" : ""}</span>`).join(" ");   // các cụm nối bằng "·": chỉ xuống dòng giữa hai cụm, dấu "·" ở lại cuối dòng trên
+const ten_sk = ten => vn_chu(ten).replace(/^[A-Z][A-Z0-9]{2} [-–] /, "").replace(/ [-–] /g, " · ").replace(/đăng k[íý] (mua|bán)/gi, (_, x) => "đăng ký " + x.toLowerCase()).replace(/tỉ lệ/g, "tỷ lệ");   // "CLM - Hủy niêm yết…" → "Hủy niêm yết…"
 const mau = v => v == null || !isFinite(v) ? "" : v > 0 ? "t" : v < 0 ? "g" : "d";
 const kl = v => v == null ? "–" : Math.abs(v) >= 1e9 ? so(v / 1e9, 2) + " tỷ" : Math.abs(v) >= 1e5 ? so(v / 1e6, 2) + " tr" : so(v, 0);
 const KN_VC = {"BUY": "MUA", "O-PF": "KHẢ QUAN", "M-PF": "TRUNG LẬP", "U-PF": "KÉM KHẢ QUAN", "SELL": "BÁN"}, kn_vc = x => KN_VC[String(x || "").toUpperCase()] || x || "";
@@ -1383,7 +1402,7 @@ function ve_duong(nhan, chuoi, o = {}) {              // nhiều đường; o.da
   for (let k = 0; k <= 3; k++) { const v = mn + (mx - mn) * k / 3; s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#edf0f4"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="${CO()}" fill="#66726b">${f(v)}</text>`; }
   if (o.dai) { const {tb: a, sd} = o.dai;
     s += `<rect x="${L}" y="${Y(a + sd)}" width="${W - L - R}" height="${Y(a - sd) - Y(a + sd)}" fill="#2E7D32" opacity=".08"/>`;
-    for (const [v, t] of [[a, "TB"], [a + sd, "+1σ"], [a - sd, "−1σ"]]) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2E7D32" stroke-dasharray="${t === "TB" ? "0" : "4 4"}" opacity=".5"/><text x="${W - R - 2}" y="${Y(v) - 3}" text-anchor="end" font-size="${CO()}" fill="#1f6feb">${t} ${f(v)}</text>`; }
+    for (const [v, t] of [[a, "TB"], [a + sd, "+1σ"], [a - sd, "-1σ"]]) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2E7D32" stroke-dasharray="${t === "TB" ? "0" : "4 4"}" opacity=".5"/><text x="${W - R - 2}" y="${Y(v) - 3}" text-anchor="end" font-size="${CO()}" fill="#1f6feb">${t} ${f(v)}</text>`; }
   chuoi.forEach((c, j) => { let p = ""; c.v.forEach((v, i) => { if (v == null || !isFinite(v)) return; p += (p ? "L" : "M") + X(i) + " " + Y(v); });
     s += `<path d="${p}" fill="none" stroke="${c.mau || MAU[j]}" stroke-width="1.8"/>`;
     c.v.forEach((v, i) => { if (v == null || !isFinite(v)) return; s += `<circle cx="${X(i)}" cy="${Y(v)}" r="6" fill="transparent"><title>${esc(c.ten)} ${esc(nhan[i])}: ${f(v)}</title></circle>`; }); });
@@ -3082,11 +3101,11 @@ async function ve_bd_gia(el, x0, them = {}) {
     if (i == null || i < 0 || i >= n) { i = n - 1; rd = false; }
     if (i < 0) return;
     const goc = x.tam && i === n - 1 && x.tc ? x.tc : i > 0 ? x.c[i - 1] : null, p = goc ? x.c[i] / goc - 1 : null, m_ = mau(p);
-    const o_ = (t, v) => ` <span class="cg-g">${t}</span> <b class="${m_}">${so(v, 2)}</b>`, an = CG_GON ? "Hiện chỉ báo" : "Ẩn chỉ báo";
+    const o_ = (t, v) => ` <span class="nw"><span class="cg-g">${t}</span> <b class="${m_}">${so(v, 2)}</b></span>`, an = CG_GON ? "Hiện chỉ báo" : "Ẩn chỉ báo";
     PH.forEach((f, j) => { const k = "p:" + DUOI[j]; cp[j].innerHTML = (CB.kieu[k]?.chu === false ? esc(cb_tieu_de(k)) : f(i)) + " " + nut(k); });
     cg.innerHTML = `<button type="button" class="cg-mo" data-cgmo title="${an}" aria-label="${an}" aria-expanded="${!CG_GON}">${CG_GON ? "▸" : "▾"}</button>` + (bao ? `<span class="g">${bao}</span><br>` : "") +
       `${PHUT(kh) ? gio_vn(x.d[i]) : ngay_vn(x.d[i])}${x.tam && i === n - 1 ? " (tạm)" : ""}` + o_("O", x.o[i]) + o_("H", x.h[i]) + o_("L", x.l[i]) + o_("C", x.c[i]) +
-      (goc ? ` <span class="${m_}">${x.c[i] > goc ? "+" : ""}${so(x.c[i] - goc, 2)} (${pt(p, 2)})</span>` : "") + (CG_GON ? "" :
+      (goc ? ` <span class="nw ${m_}">${x.c[i] > goc ? "+" : ""}${so(x.c[i] - goc, 2)} (${pt(p, 2)})</span>` : "") + (CG_GON ? "" :
       dg("kl", () => `KL <b>${kl(x.v[i])}</b>${klma?.[i] != null ? ` TB20 <b style="color:${mk("kl", "tb")}">${kl(klma[i])}</b>` : ""}${x.nn?.[i] != null ? ` NN <b class="${mau(x.nn[i])}">${x.nn[i] > 0 ? "+" : ""}${so(x.nn[i], 1)} tỷ</b>` : ""}`, false) +
       (ST.ma_tb.length ? dg("ma", () => ST.ma_tb.map(m => `MA${m} ${gt("ma", String(m), ma[m]?.[i])}`).join(" ") + kt_chu("ma")) : "") +
       (ST.ema.length ? dg("ema", () => ST.ema.map(m => `EMA${m} ${gt("ema", String(m), em[m]?.[i])}`).join(" ") + kt_chu("ema")) : "") +
@@ -3224,7 +3243,7 @@ async function ve_nh_he(ma, k) {
   const he = Object.fromEntries(ds.map(r => [r.k, r])), cs = k.n?.cs || {}, L = (cs.ky || []).length;
   const ma_cs = key => L && cs[key]?.[L - 1] != null ? cs[key][L - 1] * 100 : null;
   const ss = [["ROE", ma_cs("roe"), he.vn_roe_nh], ["ROA", ma_cs("roa"), he.vn_roa_nh]].filter(([, v, h]) => v != null && h)
-    .map(([t, v, h]) => `${t} <b>${esc(ma)}</b> ${so(v, 2)} % (${esc(cs.ky[L - 1])}) · toàn hệ thống ${so(h.gt, 2)} %/năm (${esc(h.ky)}, quy năm) → ` +
+    .map(([t, v, h]) => `${t} <b>${esc(ma)}</b> ${so(v, 2)}% (${esc(cs.ky[L - 1])}) · toàn hệ thống ${so(h.gt, 2)}%/năm (${esc(h.ky)}, quy năm) → ` +
       `<b class="${v >= h.gt ? "t" : "g"}">${v >= h.gt ? "cao hơn" : "thấp hơn"} ${so(Math.abs(v - h.gt), 2)} đpt</b>`).join("<br>");
   el.innerHTML = the("Ngân hàng – toàn hệ thống", `NHNN · HNX · <a href="../../bang-thi-truong/#vi-mo">Vĩ mô › Tiền tệ</a>`,
     (ss ? `<p class="nhan-xet" style="margin:0;padding:10px 14px 4px">${ss}</p>` : "") +
@@ -3333,19 +3352,19 @@ function goc_he_thong(ma, k, x, gn) {
   if (r.lnst_f) d.push(["LNST năm dự phóng", `${so(r.lnst_f, 0)} tỷ${r.ht_kh ? ` · đã đạt ${pt(r.ht_kh, 0, false)} kế hoạch` : ""}`]);
   const cs = canslim_dong((DS || []).find(x => x.ma === ma) || r); if (cs) d.push(["CANSLIM", cs]);
   const vg = dong_ds(ma).vgm; if (vg) d.push(["Xếp hạng VGM", vgm_html(vg)]);
-  const dd = dong_ds(ma); if (dd.q || dd.pc) d.push(["Chất lượng · phong cách", `${dd.q ? `Chất lượng <b class="${dd.q === "A" ? "t" : dd.q === "F" ? "g" : ""}">${esc(dd.q)}</b>` : ""}${dd.pc ? " · " + pc_html(dd) : ""}`]);
+  const dd = dong_ds(ma); if (dd.q || dd.pc) d.push(["Chất lượng · phong cách", `${dd.q ? `Chất lượng <b class="${dd.q === "A" ? "t" : dd.q === "F" ? "g" : ""}">${esc(dd.q)}</b>` : ""} ${pc_html(dd)}`]);
   return d.map(([a, b]) => `<div class="dong"><span class="n">${a}</span><span class="v">${b}</span></div>`).join("") || `<div class="trong">Chưa có dữ liệu</div>`;
 }
 
 function canslim_dong(r) {                     // C · A · N · S · L (+ M thị trường) – thi_truong/canslim_web.py
   if (r.cs == null) return "";
-  const cs = META.canslim || {}, ok = (b, t, v) => `<span class="${b ? "t" : "g"}" title="${esc(t)}">${b ? "✓" : "✗"} ${v}</span>`;
+  const cs = META.canslim || {}, ok = (b, t, v) => `<span class="nw ${b ? "t" : "g"}" title="${esc(t)}">${b ? "✓" : "✗"} ${v}</span>`;
   const ng = cs.nguong || {};
   const o = [ok(r.ln_yoy >= .25, ng.C || "", `C ${pt(r.ln_yoy, 0)}`), ok(r.ln4_yoy >= .2, ng.A || "", `A ${pt(r.ln4_yoy, 0)}`),
     ok(r.cach52 >= -15, ng.N || "", `N ${r.cach52 != null ? so(r.cach52, 0) + "%" : "–"}`),
-    ok(r.kl_x >= 1.2, ng.S || "", `S ${r.kl_x != null ? so(r.kl_x, 1) + "×" : "–"}`), ok(r.rs >= 70, ng.L || "", `L RS ${r.rs ?? "–"}`)];
-  const m = cs.m ? ` · <span class="${cs.m === "tăng" ? "t" : cs.m === "giảm" ? "g" : ""}" title="${esc(ng.M || "")}">M ${esc(cs.m)}</span>` : "";
-  return `<b>${r.cs}/5</b> · ${o.join(" ")}${m}`;
+    ok(r.kl_x >= 1.2, ng.S || "", `S ${r.kl_x != null ? so(r.kl_x, 1) + " lần" : "–"}`), ok(r.rs >= 70, ng.L || "", `L RS ${r.rs ?? "–"}`)];
+  const m = cs.m ? ` <span class="nw ${cs.m === "tăng" ? "t" : cs.m === "giảm" ? "g" : ""}" title="${esc(ng.M || "")}">M ${esc(cs.m)}</span>` : "";
+  return `<b class="nw">${r.cs}/5 ·</b> ${o.join(" ")}${m && " ·" + m}`;
 }
 
 // SO SÁNH CÙNG NGÀNH (kiểu FireAnt / FiinTrade): mã này + tối đa 9 mã cùng ngành vốn hoá lớn nhất; hàng trung vị cả ngành
@@ -3358,7 +3377,7 @@ function so_sanh_nganh(ma) {
   ds.push(r0); ds.sort((a, b) => (b.von || 0) - (a.von || 0));
   const tv = k => k === "pe_h" || k === "pb_h" ? tv_boi(r0.nganh, k.slice(0, 2)) : trung_vi(cung.map(r => r[k]));
   const COT_SS = [["pe_h", "P/E", v => v > 0 ? so(v, 1) : "–"], ["pb_h", "P/B", v => v > 0 ? so(v, 2) : "–"], ["roe", "ROE", v => v != null ? pt(v, 1, false) : "–"],
-    ["ln_yoy", "LN quý YoY", v => `<span class="${mau(v)}">${pt(v)}</span>`], ["ln4_yoy", "LN 4Q YoY", v => `<span class="${mau(v)}">${pt(v)}</span>`],
+    ["ln_yoy", "LN quý YoY", v => `<span class="${mau(+(v ?? NaN).toFixed(2))}">${pt(v)}</span>`], ["ln4_yoy", "LN 4Q YoY", v => `<span class="${mau(+(v ?? NaN).toFixed(2))}">${pt(v)}</span>`],
     ["bien", "Biên gộp", v => v != null ? pt(v, 1, false) : "–"], ["von", "Vốn hoá (tỷ)", v => v != null ? so(v, 0) : "–"]];
   const vgm = r => r.vgm ? `<b class="${r.vgm.endsWith("A") ? "t" : r.vgm.endsWith("F") ? "g" : ""}">${esc(r.vgm.split(" ")[3])}</b>` : "–";
   const hang = (r, la) => `<tr class="${la ? "nay" : "bam"}"${la ? "" : ` data-ma="${esc(r.ma)}"`}><td class="trai">${la ? `<b>${esc(r.ma)}</b>` : `<a href="#${esc(r.ma)}">${esc(r.ma)}</a>`}</td>`
@@ -3400,7 +3419,7 @@ async function hien_lich() {
   const thu = d => ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"][new Date(d + "T00:00:00Z").getUTCDay()];
   const nhom_ngay = {}; for (const r of ds) (nhom_ngay[r.ngay] = nhom_ngay[r.ngay] || []).push(r);
   const dong = r => `<tr class="bam" data-ma="${esc(r.ma)}"><td class="trai ma x0"><a href="#${esc(r.ma)}/co-tuc"><b>${esc(r.ma)}</b></a>${GIU.has(r.ma) ? '<span class="the-chu giu">giữ</span>' : TD.has(r.ma) ? '<span class="the-chu bot">theo dõi</span>' : ""}</td>
-    <td class="trai x2"><span class="sk-nhan sk-${esc(r.nhom)}">${esc(NHOM_SK[r.nhom] || r.nhom)}</span></td><td class="trai bo xr">${esc(vn_chu(r.ten))}</td>
+    <td class="trai x2"><span class="sk-nhan sk-${esc(r.nhom)}">${esc(NHOM_SK[r.nhom] || r.nhom)}</span></td><td class="trai bo xr">${esc(ten_sk(r.ten))}</td>
     <td class="xn${r.chot ? "" : " xk"}" data-n="chốt quyền">${r.chot ? ngay_vn(r.chot) : "–"}</td><td class="xn${r.thuc_hien ? "" : " xk"}" data-n="thực hiện">${r.thuc_hien ? ngay_vn(r.thuc_hien) : "–"}</td></tr>`;
   const bo = [["", "Tất cả"], ...Object.entries(NHOM_SK)].map(([k, t]) => `<button class="bat" data-sk="${k}" aria-pressed="${LICH.nhom === k}">${esc(t)}</button>`).join("");
   $("#noi-dung").innerHTML = `<div class="loc-dau">${bo}<button class="bat" id="sk-td" aria-pressed="${LICH.td}">Chỉ mã theo dõi / đang giữ</button>
@@ -3529,8 +3548,7 @@ function so_sanh_tq(ma) {
   const diem = ds.filter(m => !an.includes(m)).map(m => DS.find(x => x.ma === m)).filter(Boolean).map(x => ({ma: x.ma, x: ss_gt(x, X), y: ss_gt(x, Y), s: S ? ss_gt(x, S) : 1, r: x}));
   const ve = diem.filter(d => d.x != null && d.y != null), thieu = diem.filter(d => d.x == null || d.y == null).map(d => d.ma);
   const chon = (id, gt) => `<select data-ss="${id}">${(id === "s" ? [["", "Đều nhau"]] : []).concat(SS_CS.map(c => [c[0], c[1]])).map(([k_, t]) => `<option value="${k_}"${k_ === gt ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
-  const dk = `<div class="ss-dk"><label>Trục X ${chon("x", X)}</label><label>Trục Y ${chon("y", Y)}</label><label>Độ lớn ${chon("s", S)}</label>
-    <input id="ss-peers" value="${esc(ds.slice(1).join(", "))}" placeholder="Mã so sánh, cách nhau dấu phẩy" title="Thay đổi nhóm so sánh"><button class="nut-tai" id="ss-ap">Đổi nhóm</button><button class="nut-tai" id="ss-mac">Cùng ngành</button></div>`;
+  const dk = `<div class="ss-dk"><label>Trục X ${chon("x", X)}</label><label>Trục Y ${chon("y", Y)}</label><label>Độ lớn ${chon("s", S)}</label></div><div class="ss-dk"><input id="ss-peers" value="${esc(ds.slice(1).join(", "))}" placeholder="Mã so sánh, cách nhau dấu phẩy" title="Thay đổi nhóm so sánh"><button class="nut-tai" id="ss-ap">Đổi nhóm</button><button class="nut-tai" id="ss-mac">Cùng ngành</button></div>`;
   let svg = `<div class="trong">Chưa đủ số liệu ${esc(SS_CS.find(c => c[0] === X)?.[1] || X)} / ${esc(SS_CS.find(c => c[0] === Y)?.[1] || Y)} cho nhóm này.</div>`;
   if (ve.length >= 2) {
     const W = W_RONG(), H = innerWidth < 700 ? 340 : 440, L = 62, R = 24, T = 20, B = 44;
@@ -3570,7 +3588,7 @@ function so_nganh(ma, k) {
     const a = cung.map(x => x[k_]).filter(v => v != null && isFinite(v) && (k_.startsWith("p") ? v > 0 && v < 200 : true));
     const v = r[k_]; if (v == null || a.length < 3) return "";
     const hang = a.filter(x => (huong > 0 ? x < v : x > v)).length / a.length;
-    return `<tr><td class="trai">${t}</td><td><b>${f(v)}</b></td><td>${f(trung_vi(a))}</td><td style="min-width:140px"><div class="thanh-pt"><span style="width:${hang * 100}%;background:${hang >= .66 ? "#0f8a4a" : hang <= .33 ? "#d1342b" : "#e8a400"}"></span></div></td><td>${so(hang * 100, 0)}</td></tr>`;
+    return `<tr><td class="trai">${t}</td><td><b>${f(v)}</b></td><td>${f(trung_vi(a))}</td><td class="o-pv"><div class="thanh-pt"><span style="width:${hang * 100}%;background:${hang >= .66 ? "#0f8a4a" : hang <= .33 ? "#d1342b" : "#e8a400"}"></span></div></td><td>${so(hang * 100, 0)}</td></tr>`;
   }).join("");
   return dong ? the("Xếp hạng trong ngành", `${esc(r.nganh)} · ${cung.length} mã · phân vị: 100 = tốt nhất ngành`, `<div class="bang-boc"><table><thead><tr><th class="trai">Chỉ số</th><th>${esc(ma)}</th><th>Trung vị ngành</th><th></th><th>Phân vị</th></tr></thead><tbody>${dong}</tbody></table></div>`) : "";
 }
@@ -4348,13 +4366,13 @@ async function chi_so(ma, k) {
   const nhom = NHOM_CS.map(([t, ds]) => [t, ds.filter(([key]) => cs[key]?.slice(-8).some(x => x))]).filter(([, ds]) => ds.length);
   if (r.suc_khoe?.loai === "NH" || cs.netInterestMargin) { const i = nhom.findIndex(x => x[0] === "Ngân hàng"); if (i > 0) nhom.unshift(...nhom.splice(i, 1)); }
   const chon = Math.min(ST.cs, nhom.length - 1), [ten_n, ds] = nhom[chon], ng = (CS_NGANH || {})[r.nganh] || {};
-  const so_ky = innerWidth < 700 ? 4 : 8, ky = cs.ky.slice(-so_ky), L = cs.ky.length;
+  const so_ky = innerWidth < 700 ? 3 : 8, ky = cs.ky.slice(-so_ky), L = cs.ky.length;
   const tv_cs = key => { const v = key === "pe" || key === "pb" ? tv_boi(r.nganh, key) : ng[key]?.[0]; return BOI_SO.has(key) && !(v > 0) ? null : v; };
   const sach = (key, v) => v == null || (BOI_SO.has(key) && !(v > 0)) ? null : v;
   const dong = ds.map(([key, t, kieu]) => {
     const v = cs[key].slice(-so_ky).map(x => sach(key, x)), f = f_cs(kieu), cur = sach(key, cs[key][L - 1]), tv = tv_cs(key);
     let ss = "";
-    if (cur != null && tv != null && kieu !== "ty") { const a = kieu === "%a" ? Math.abs(cur) : cur, b = kieu === "%a" ? Math.abs(tv) : tv, tot = THAP_TOT.has(key) ? a <= b : a >= b; ss = f(a) === f(b) ? `<span class="m">ngang</span>` : `<span class="${tot ? "t" : "g"}">${tot ? "tốt hơn" : "kém hơn"}</span>`; }
+    if (cur != null && tv != null && kieu !== "ty") { const a = kieu === "%a" ? Math.abs(cur) : cur, b = kieu === "%a" ? Math.abs(tv) : tv, tot = THAP_TOT.has(key) ? a <= b : a >= b; ss = f(a) === f(b) || Math.abs(a - b) < .01 * Math.abs(b) ? `<span class="m">ngang</span>` : `<span class="${tot ? "t" : "g"}">${tot ? "tốt hơn" : "kém hơn"}</span>`; }
     return `<tr class="${ST.cs_chon === key ? "chon" : ""}"><td class="trai cs-ten" data-cs="${key}">${esc(t)}</td>${v.map(x => `<td>${x == null ? "–" : f(x)}</td>`).join("")}<td><b>${tv != null ? f(tv) : "–"}</b></td><td>${ss}</td></tr>`;
   }).join("");
   const sel = ds.find(x => x[0] === ST.cs_chon) || ds[0];
@@ -4362,7 +4380,7 @@ async function chi_so(ma, k) {
   const bo_v = BOI_SO.has(sel[0]) ? cs[sel[0]].filter((x, i) => x != null && vv[i] == null).length : 0;
   const bieu = ve_duong(cs.ky, [{ten: sel[1], v: vv, mau: "#2E7D32"}].concat(tv != null ? [{ten: "Trung vị ngành", v: cs.ky.map(() => sel[2] === "%a" ? Math.abs(tv) : tv), mau: "#e8a400"}] : []), {fmt: f, h: 240, w: W_RONG()});
   return `<div class="sub">${nhom.map(([t], i) => `<button data-csn="${i}" aria-pressed="${i === chon}">${esc(t)}</button>`).join("")}</div>` +
-    the(ten_n, `4 quý gần nhất mỗi kỳ · Vietcap · ngành ${esc(r.nganh || "–")} · bấm tên chỉ số để xem biểu đồ ${nut_tai("tai-cs", "Tải Excel")}`,
+    the(ten_n, `mỗi cột là 4 quý gần nhất · Vietcap · ngành ${esc(r.nganh || "–")} · bấm tên chỉ số để xem biểu đồ ${nut_tai("tai-cs", "Tải Excel")}`,
       `<div class="bang-boc"><table><thead><tr><th class="trai">Chỉ số</th>${ky.map(x => `<th>${esc(x)}</th>`).join("")}<th>Trung vị ngành</th><th>So ngành</th></tr></thead><tbody>${dong}</tbody></table></div>` +
       `<div class="khoi-dau" style="border-top:1px solid var(--luoi)"><h2 style="font-size:14px">${esc(sel[1])}</h2><span class="phu">${esc(cs.ky[0])} – ${esc(cs.ky[L - 1])}</span></div><div class="bieu" style="padding:6px 8px">${bieu}</div>${chu_giai([[sel[1], "#2E7D32"]].concat(tv != null ? [["Trung vị ngành", "#e8a400"]] : []))}${bo_v ? `<p class="hh-ghi">Bỏ ${bo_v} quý lỗ hoặc lãi gần bằng 0: hệ số khi đó âm hay quá lớn, không so được.</p>` : ""}`) + so_nganh(ma, k) + so_sanh_tq(ma);
 }
@@ -4376,7 +4394,7 @@ function dgc_html(ma, dc, r, g) {                       // thẻ Định giá ch
     `<p class="dgc-chan">Vạch giữa là giá đang có. Thanh sang phải: giá trị cao hơn giá.${chua ? " Thanh Quant mờ: mô hình chưa kết luận chắc." : ""}</p></div>`;
 }
 const y_ds = x => { const a = String(x || "").split(" · ").map(v => v.trim()).filter(Boolean);                  // câu nối bằng dấu chấm giữa → danh sách ý
-  return a.length ? `<ul class="y-ds">${a.map(v => `<li${/^⚠/.test(v) ? ' class="canh"' : ""}>${esc(v.replace(/^⚠\uFE0F?\s*/, ""))}</li>`).join("")}</ul>` : ""; };
+  return a.length ? `<ul class="y-ds">${a.map(v => `<li${/^⚠/.test(v) ? ' class="canh"' : ""}>${esc(v.replace(/^⚠\uFE0F?\s*/, "").replace(/−/g, "-"))}</li>`).join("")}</ul>` : ""; };
 function dinh_gia(ma, k) {
   const r = k.r || {}, n = k.n || {}, ct = n.ct || {}, gn = gia_nay(ma, k), g = gn.gia ? gn.gia * 1000 : r.gia;
   const pe = r.eps > 0 && g ? g / r.eps : null, pb = r.bvps > 0 && g ? g / r.bvps : null, dg = r.gia_tri && g ? r.gia_tri / g - 1 : null;
@@ -4415,7 +4433,7 @@ function dinh_gia(ma, k) {
   const kh = r.ke_hoach || [];
   const ht = (x, c) => x.ht?.[c] != null ? `<br><span class="${x.ht[c] >= 100 ? "t" : "g"}">${so(x.ht[c], 0)}%</span>` : "";
   h += the("Kế hoạch ĐHCĐ", "tỷ đồng · % hoàn thành = thực tế năm ÷ kế hoạch", kh.length ? `<div class="bang-boc"><table><thead><tr><th class="trai">Năm</th><th>Doanh thu</th><th>LNTT</th><th>LNST</th><th class="trai">Nguồn</th></tr></thead><tbody>` +
-    kh.map(x => `<tr><td class="trai">${esc(x.nam)}</td><td>${ty(x.dt)}${ht(x, "dt")}</td><td>${ty(x.lntt)}${ht(x, "lntt")}</td><td>${ty(x.lnst)}${ht(x, "lnst")}</td><td class="trai">${url(x.link) ? `<a href="${url(x.link)}" target="_blank" rel="noopener">${esc(x.nguon || "tài liệu")}</a>` : esc(x.nguon)}</td></tr>`).join("") + `</tbody></table></div>`
+    kh.map(x => `<tr><td class="trai">${esc(x.nam)}</td><td>${ty(x.dt)}${ht(x, "dt")}</td><td>${ty(x.lntt)}${ht(x, "lntt")}</td><td>${ty(x.lnst)}${ht(x, "lnst")}</td><td class="trai o-ng">${url(x.link) ? `<a href="${url(x.link)}" target="_blank" rel="noopener">${esc(ngay_chu(x.nguon || "tài liệu"))}</a>` : esc(ngay_chu(x.nguon))}</td></tr>`).join("") + `</tbody></table></div>`
     : `<div class="trong">Chưa có kế hoạch ĐHCĐ đã đọc cho mã này.</div>`);
   return h;
 }
@@ -4443,7 +4461,10 @@ function chuoi_pe(k, ma) {                     // P/E, P/B theo ngày = giá đi
   const cuoi_q = (y, q) => new Date(Date.UTC(y, q * 3, 0)).toISOString().slice(0, 10);
   const gia_tai = d => { let lo = 0, hi = x.d.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (x.d[m] <= d) { r = m; lo = m + 1; } else hi = m - 1; } return r >= 0 ? x.c[r] : null; };
   const eps = new Map(), bv = new Map();       // ngày cuối quý → EPS / BVPS quy theo giá điều chỉnh (≤ 0 = lỗ / âm vốn)
-  cs.ky.forEach((t, i) => { const m = /^Q(\d)\.(\d\d)$/.exec(t); if (!m) return; const d = cuoi_q(2000 + +m[2], +m[1]), g = gia_tai(d); if (!g) return;
+  // P/E quý của Vietcap KHÔNG tính theo giá cuối quý: quý mới nhất theo giá ngày lấy số, quý cũ chốt ở giá ~105 ngày sau cuối quý (đo 26 mã, 2018–2026)
+  const lay_so = k.n.ngay_phan?.cs || k.n.cap_nhat || x.d[x.d.length - 1], quy = cs.ky.filter(t => /^Q[1-4]\.\d\d$/.test(t)), cuoi = quy[quy.length - 1];   // "Q5" = cả năm
+  cs.ky.forEach((t, i) => { const m = /^Q([1-4])\.(\d\d)$/.exec(t); if (!m) return; const d = cuoi_q(2000 + +m[2], +m[1]);
+    const chot = new Date(Date.parse(d) + 105 * 864e5).toISOString().slice(0, 10), g = gia_tai(t === cuoi || chot > lay_so ? lay_so : chot); if (!g) return;
     const pe = cs.pe?.[i], pb = cs.pb?.[i];
     if (pe != null) eps.set(d, pe > 0 ? g / pe : -1);
     if (pb != null) bv.set(d, pb > 0 ? g / pb : -1); });
@@ -4474,7 +4495,7 @@ async function ve_bd_pe(el, P) {
   const l = ch.addSeries(LW.LineSeries, {color: "#2E7D32", lineWidth: 2, priceLineVisible: false});
   l.setData(d.map((t, i) => v[i] == null ? {time: t} : {time: t, value: v[i], ...(i < v.length - 1 && v[i + 1] == null ? {color: "transparent"} : {})}));
   if (co.length > 20) { const m = tb(co), sd = Math.sqrt(tb(co.map(a => (a - m) ** 2)));
-    for (const [y, t, s] of [[m, "TB", 0], [m + sd, "+1σ", 2], [m - sd, "−1σ", 2]]) if (y > 0) l.createPriceLine({price: y, color: "#1f6feb", lineWidth: 1, lineStyle: s, axisLabelVisible: true, title: t}); }
+    for (const [y, t, s] of [[m, "TB", 0], [m + sd, "+1σ", 2], [m - sd, "-1σ", 2]]) if (y > 0) l.createPriceLine({price: y, color: "#1f6feb", lineWidth: 1, lineStyle: s, axisLabelVisible: true, title: t}); }
   const hien = [...v].reverse().find(a => a != null);
   if (hien != null && co.length > 20) {                          // P/E hiện tại ở phân vị nào của chính mã trong khoảng đang xem
     const pv = co.filter(a => a <= hien).length / co.length, nh = pv < .2 ? ["rẻ", "#0f8a4a"] : pv < .4 ? ["hơi rẻ", "#0f8a4a"] : pv <= .6 ? ["trung bình", "#4b5565"] : pv <= .8 ? ["hơi đắt", "#d1342b"] : ["đắt", "#d1342b"];
@@ -4492,8 +4513,8 @@ function co_dong(ma, k) {
   if (ST.cd === "co-cau") {
     if (!cc) return sub + the("Cơ cấu sở hữu", "", `<div class="trong">Chưa có số liệu</div>`);
     const ds = [["Nhà nước", cc.nha_nuoc, "#d1342b"], ["Nước ngoài", cc.nuoc_ngoai, "#9b3fd1"], ["Khác", cc.khac, "#e8a400"]];
-    h = the("Cơ cấu sở hữu", `${cc.tong_cp ? kl(cc.tong_cp) + " CP · " : ""}Vietcap`, `<div class="than" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div style="flex:0 0 180px">${ve_tron(ds)}</div>
-      <div style="flex:1;min-width:200px">${ds.map(([t, v, c]) => `<div class="dong"><span class="n"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c};margin-right:6px"></i>${t}</span><span class="v">${so(v, 2)}%</span></div>`).join("")}
+    h = the("Cơ cấu sở hữu", `${cc.tong_cp ? kl(cc.tong_cp) + " CP · " : ""}Vietcap`, `<div class="than cc-tron"><div>${ve_tron(ds)}</div>
+      <div>${ds.map(([t, v, c]) => `<div class="dong"><span class="n"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c};margin-right:6px"></i>${t}</span><span class="v">${so(v, 2)}%</span></div>`).join("")}
       <div class="dong"><span class="n">trong đó: HĐQT & ban điều hành</span><span class="v">${so(cc.hdqt, 2)}%</span></div><div class="dong"><span class="n">trong đó: tổ chức</span><span class="v">${so(cc.to_chuc, 2)}%</span></div></div></div>`);
   } else if (ST.cd === "lon") {
     const cd = n.cd || [];
@@ -4588,7 +4609,7 @@ function bang_su_kien(sk, loc_k, nay, so_dong = 60) {
   const loc = {tat: () => true, div: x => x.ma_sk === "DIV" || x.nhom === "DIVIDEND", ph: x => x.ma_sk === "ISS", dh: x => /AGM|EGM/.test(x.ma_sk) || x.nhom === "SHAREHOLDER_MEETING", nb: x => /^DD/.test(x.ma_sk)};
   const ds = sk.filter(loc[loc_k] || loc.tat);
   return the("Lịch sự kiện", `${sk.length} sự kiện · Vietcap`, ds.length ? `<div class="bang-boc"><table class="xep"><thead><tr><th class="trai">Ngày GDKHQ / diễn ra</th><th class="trai">Sự kiện</th><th>Chốt quyền</th><th>Thực hiện</th></tr></thead><tbody>` +
-    ds.slice(0, so_dong).map(x => `<tr style="${x.ngay > nay ? "background:#eef6ff" : ""}"><td class="trai xn">${ngay_vn(x.ngay)}${x.ngay > nay ? ` <span class="huy bot">sắp tới</span>` : ""}</td><td class="trai bo xr">${esc(vn_chu(x.ten || x.loai))}${x.gia_tri && x.ma_sk === "DIV" ? ` <span class="m">(${so(x.gia_tri, 0)} đ/CP)</span>` : ""}</td><td class="xn${x.chot ? "" : " xk"}" data-n="chốt quyền">${ngay_vn(x.chot)}</td><td class="xn${x.thuc_hien ? "" : " xk"}" data-n="thực hiện">${ngay_vn(x.thuc_hien)}</td></tr>`).join("") + `</tbody></table></div>`
+    ds.slice(0, so_dong).map(x => `<tr style="${x.ngay > nay ? "background:#eef6ff" : ""}"><td class="trai xn">${ngay_vn(x.ngay)}${x.ngay > nay ? ` <span class="huy bot">sắp tới</span>` : ""}</td><td class="trai bo xr">${esc(ten_sk(x.ten || x.loai))}${x.gia_tri && x.ma_sk === "DIV" && !/VND/.test(x.ten) ? ` <span class="m">(${so(x.gia_tri, 0)} đ/CP)</span>` : ""}</td><td class="xn${x.chot ? "" : " xk"}" data-n="chốt quyền">${ngay_vn(x.chot)}</td><td class="xn${x.thuc_hien ? "" : " xk"}" data-n="thực hiện">${ngay_vn(x.thuc_hien)}</td></tr>`).join("") + `</tbody></table></div>`
     : `<div class="trong">Chưa có sự kiện</div>`, nut([["tat", "Tất cả"], ["div", "Cổ tức"], ["ph", "Phát hành"], ["dh", "ĐHCĐ"], ["nb", "Nội bộ"]], loc_k, "sk"));
 }
 function co_tuc(ma, k) {
@@ -4599,7 +4620,7 @@ function co_tuc(ma, k) {
   let h = `<div class="ct-luoi">` +
     o("Lợi suất 12 tháng", "", loi != null ? `${so(loi, 2)}%` : "–", S.t12.length ? `${so(S.t12_tong, 0)}đ/CP · ${S.t12.length} đợt` : "chưa trả tiền 12 tháng qua", gn.gia ? `Theo giá ${so(gn.gia, 2)}` : "") +
     o("Tiền mặt gần nhất", dot(ct), ct ? `${so(ct.gia_tri, 0)} <span class="m">đ/CP</span>` : "–", ct ? `GDKHQ ${ngay_vn(ct.ngay)}` : "", ct?.thuc_hien ? `Thanh toán ${ngay_vn(ct.thuc_hien)}` : "") +
-    o("Cổ phiếu gần nhất", cpg ? `Năm ${cpg.ngay.slice(0, 4)}` : "", cpg ? `${ty_le_cp(cpg.ty_le * 100)} <span class="m">${so(cpg.ty_le * 100, 0)}%</span>` : "–", cpg ? `GDKHQ ${ngay_vn(cpg.ngay)}` : "", S.so_nam ? `Chia cổ phiếu ${S.nam_cp}/${S.so_nam} năm` : "") +
+    o("Cổ phiếu gần nhất", "", cpg ? `${ty_le_cp(cpg.ty_le * 100)} <span class="m">${so(cpg.ty_le * 100, 0)}%</span>` : "–", cpg ? `GDKHQ ${ngay_vn(cpg.ngay)}` : "", S.so_nam ? `Chia cổ phiếu ${S.nam_cp}/${S.so_nam} năm` : "") +
     o("Trả tiền liên tiếp", "", `${S.lien} <span class="m">năm</span>`, S.nam_cuoi ? `Đến năm ${S.nam_cuoi.nam}` : "", chi != null ? `Tỷ lệ chi trả ≈ ${so(chi, 0)}% EPS 4 quý` : "") + `</div>`;
   const nhan = [];                                        // điểm nhấn tự động
   if (S.lien >= 2) { const tron = S.theo[S.theo.length - 2], a = S.dau_lien?.tien, b = (S.nam_cuoi === S.theo[S.theo.length - 1] && tron?.tien > 0 ? tron : S.nam_cuoi)?.tien;   // năm nay chưa hết → so năm trọn gần nhất
@@ -4760,12 +4781,15 @@ function he_thong(ma, k) {
       return `<div class="bt"><span class="muc ${c}">${esc(x.muc || "–")}</span><b>${esc(x.loai)}</b> <span class="m">· ${esc(x.ky || x.nam)}</span><p>${esc(vn_chu(x.mo_ta))}${x.so_lieu ? ` <span class="m">(${esc(vn_chu(x.so_lieu))})</span>` : ""}</p>${x.ket_luan ? `<p><b>Kết luận:</b> ${esc(vn_chu(x.ket_luan))}</p>` : ""}${x.trich ? `<blockquote>${esc(x.trich)}</blockquote>` : ""}</div>`; }).join("")
       : `<div class="trong">${bt ? "Không có bất thường." : "Chưa dò bất thường cho mã này."}</div>`);
   const cl = r.chien_luoc || [];
-  h += the("Chiến lược doanh nghiệp qua các năm", "báo cáo thường niên (OCR) – chủ đề & đoạn định hướng · cờ ĐỔI chiến lược", cl.length ? cl.map((x, i) => `<details${i === 0 ? " open" : ""}><summary>${esc(x.nam)}${x.doi?.length ? ` <span class="g">· đổi: ${esc(x.doi.join(", "))}</span>` : ""}</summary>
+  h += the("Chiến lược doanh nghiệp qua các năm", "báo cáo thường niên (OCR) – chủ đề & đoạn định hướng · cờ ĐỔI chiến lược", cl.length ? cl.map((x, i) => `<details${i === 0 ? " open" : ""}><summary>${esc(x.nam)}${x.doi?.length ? ` <span class="g">· đổi: ${esc(x.doi.map(z => DOI_CL[z] || z).join(", "))}</span>` : ""}</summary>
     <div style="margin-top:6px">${(x.chu_de || []).map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>${x.doan ? `<p>${esc(x.doan)}</p>` : ""}${url(x.pdf) ? `<p><a href="${url(x.pdf)}" target="_blank" rel="noopener">Báo cáo thường niên ${esc(x.nam)} (PDF)</a></p>` : ""}</details>`).join("")
     : `<div class="trong">Chưa đọc báo cáo thường niên cho mã này.</div>`);
   return h;
 }
 
+const DOI_CL = {"tai cau truc": "tái cấu trúc", "tai co cau": "tái cơ cấu", "chuyen huong": "chuyển hướng", "chien luoc moi": "chiến lược mới", "giai doan moi": "giai đoạn mới", "chuyen doi mo hinh": "chuyển đổi mô hình",
+  "thay doi chien luoc": "thay đổi chiến lược", "dinh vi lai": "định vị lại", "tam nhin moi": "tầm nhìn mới", "chuyen sang": "chuyển sang", "thoai von khoi": "thoái vốn khỏi", "thoai von toan bo": "thoái vốn toàn bộ", "rut khoi": "rút khỏi",
+  "dung hoat dong": "dừng hoạt động", "dung kinh doanh": "dừng kinh doanh", "ngung san xuat": "ngừng sản xuất", "ngung kinh doanh": "ngừng kinh doanh"};   // cụm TU_DOI (ptcp/chien_luoc_dn.py) – nguồn lưu không dấu
 // ---------------------------------------------------------------- trang đầu / lọc / ngành
 function gia_h(r) { const l = LIVE[r.ma]; return l && l.gia ? l.gia * 1000 : r.gia; }
 function hien_dau() {
@@ -4814,22 +4838,23 @@ function hien_dau() {
   if (matchMedia("(min-width: 820px)").matches) lon.focus({preventScroll: true});
   $("#cuoi").textContent = `${DS.length} mã · BCTC tới ${(META.quy || []).slice(-1)[0] || ""} · cập nhật ${ngay_chu(META.cap_nhat)}`;
 }
-const COT = [["ma", "Mã", 1], ["nganh", "Ngành", 1], ["gia_h", "Giá"], ["pe_h", "P/E"], ["pb_h", "P/B"], ["roe", "ROE"], ["ln_q", "LNST quý"],
+const COT = [["ma", "Mã", 1], ["nganh", "Ngành", 1], ["gia_h", "Giá"], ["pdn", "Từ đầu năm"], ["pe_h", "P/E"], ["pb_h", "P/B"], ["roe", "ROE"], ["ln_q", "LNST quý"],
   ["ln_yoy", "LN quý YoY"], ["ln4_yoy", "LN 4Q YoY"], ["dt_yoy", "DT YoY"], ["bien", "Biên gộp"], ["lien", "Quý tăng liền"], ["f", "F-Score"],
   ["dg_h", "So giá trị HL"], ["vgm_d", "VGM"], ["cs", "CANSLIM"], ["rs", "RS"], ["von", "Vốn hoá"], ["rui_ro_bctc", "Rủi ro BCTC"]];
 const HH = r => r.san !== "UPCoM";                     // quỹ chỉ mua HOSE + HNX: lọc / gợi ý mặc định bỏ UPCoM (09/11/2026 thêm ~800 mã)
 const LOC = {tim: "", san: "hh", nganh: "", sx: "von", tang: false, bat: new Set(), kt: false, xh: ""};
 // chế độ KỸ THUẬT (thi_truong/ky_thuat_web.py + canslim_web.py ghi vào ds.json, giá đóng cửa phiên gần nhất)
-const COT_KT = [["ma", "Mã", 1], ["nganh", "Ngành", 1], ["gia_h", "Giá"], ["p1t", "1 tháng"], ["p3t", "3 tháng"], ["p6t", "6 tháng"], ["p1n", "1 năm"],
+const COT_KT = [["ma", "Mã", 1], ["nganh", "Ngành", 1], ["gia_h", "Giá"], ["p1t", "1 tháng"], ["p3t", "3 tháng"], ["p6t", "6 tháng"], ["pdn", "Từ đầu năm"], ["p1n", "1 năm"], ["pnt", "Năm trước"],
   ["tr50", "So MA50"], ["tr200", "So MA200"], ["rsi", "RSI 14"], ["kl_d", "KL / TB20"], ["atr", "Biến động ngày"], ["cach52", "Cách đỉnh 52T"], ["rs", "RS"], ["nen", "Nền tích lũy"], ["von", "Vốn hoá"]];
-const BAT_KT = {vuot: ["Vừa vượt nền", r => r.vuot, "Giá vừa đóng cửa vượt đỉnh nền tích lũy"], nen: ["Đang trong nền", r => r.nen > 0, "Nền ≥ 15 phiên, biên độ ≤ 15%, đỉnh nền ≥ 85% đỉnh 52 tuần"],
+const BAT_DN = ["Lãi từ đầu năm", r => r.pdn > 0, "Giá cao hơn phiên cuối năm trước (giá điều chỉnh, đã gồm cổ tức) – xếp mã lãi nhiều nhất lên đầu"];
+const BAT_KT = {dn: BAT_DN, p1n: ["Lãi 1 năm qua", r => r.p1n > 0, "Giá cao hơn 250 phiên trước (giá điều chỉnh, đã gồm cổ tức) – xếp mã lãi nhiều nhất lên đầu"], vuot: ["Vừa vượt nền", r => r.vuot, "Giá vừa đóng cửa vượt đỉnh nền tích lũy"], nen: ["Đang trong nền", r => r.nen > 0, "Nền ≥ 15 phiên, biên độ ≤ 15%, đỉnh nền ≥ 85% đỉnh 52 tuần"],
   vcp: ["VCP", r => r.vcp, "Nền co hẹp dần biên độ (Volatility Contraction Pattern)"], d52: ["Đỉnh 52 tuần", r => r.d52, "Giá đóng cửa cao nhất 52 tuần"],
   tren: ["Trên MA50 & MA200", r => r.tr50 > 0 && r.tr200 > 0, "Giá nằm trên cả MA50 và MA200"], rs: ["RS ≥ 80", r => r.rs >= 80, "Sức mạnh giá thuộc 20% mạnh nhất thị trường"],
   kl: ["KL đột biến ≥ 2×", r => r.kl_d >= 2, "Khối lượng phiên cuối ≥ 2 lần trung bình 20 phiên"],
   qb: ["Quá bán (RSI < 30)", r => r.rsi < 30, "RSI 14 phiên dưới 30"], qm: ["Quá mua (RSI > 70)", r => r.rsi > 70, "RSI 14 phiên trên 70"],
   lon: ["Vốn hoá ≥ 1.000 tỷ", r => r.von >= 1000, "Bỏ mã vốn hoá nhỏ"], td: ["Đang theo dõi", r => TD.has(r.ma), "Mã đã bấm + Theo dõi (lưu trong trình duyệt)"]};
 const cot_loc = () => LOC.kt ? COT_KT : COT, bat_loc = () => LOC.kt ? BAT_KT : BAT, nhom_bat = () => LOC.kt ? NHOM_BAT_KT : NHOM_BAT;
-const BAT = {tang: ["LN quý > +20%", r => r.ln_yoy > .2, "LNST quý gần nhất cao hơn cùng quý năm trước trên 20%"],
+const BAT = {dn: BAT_DN, tang: ["LN quý > +20%", r => r.ln_yoy > .2, "LNST quý gần nhất cao hơn cùng quý năm trước trên 20%"],
   toc: ["Tăng tốc", r => r.tang_toc === "Có" && r.ln_yoy > 0, "LNST quý đang tăng so cùng kỳ VÀ tăng nhanh hơn quý trước"],
   re: ["Rẻ ≥ 20%", r => r.dg_h >= .2, "Giá trị hợp lý cao hơn giá hiện tại từ 20% trở lên (định giá hệ thống hoặc EPS × P/E ngành)"],
   pe: ["P/E < ngành", r => r.pe_h > 0 && r.pe_nganh > 0 && r.pe_h < r.pe_nganh, "P/E dương và thấp hơn P/E trung vị cùng ngành"],
@@ -4839,9 +4864,9 @@ const BAT = {tang: ["LN quý > +20%", r => r.ln_yoy > .2, "LNST quý gần nhấ
   rs: ["RS ≥ 80", r => r.rs >= 80, "Sức mạnh giá thuộc 20% mạnh nhất thị trường (40% lãi 3 tháng + 20% mỗi mức 6, 9, 12 tháng)"],
   cs: ["CANSLIM ≥ 4", r => r.cs >= 4, "Đạt ít nhất 4/5 chữ C · A · N · S · L"],
   lon: ["Vốn hoá ≥ 1.000 tỷ", r => r.von >= 1000, "Bỏ mã vốn hoá nhỏ"], td: ["Đang theo dõi", r => TD.has(r.ma), "Mã đã bấm + Theo dõi (lưu trong trình duyệt)"]};
-const NHOM_BAT = [["Tăng trưởng", ["tang", "toc"]], ["Định giá", ["re", "pe"]], ["Chất lượng", ["roe", "f", "sach"]], ["Động lượng", ["rs", "cs"]],
+const NHOM_BAT = [["Tăng trưởng", ["tang", "toc"]], ["Định giá", ["re", "pe"]], ["Chất lượng", ["roe", "f", "sach"]], ["Động lượng", ["dn", "rs", "cs"]],
   ["Khác", ["lon", "td"]]];
-const NHOM_BAT_KT = [["Nền giá", ["vuot", "nen", "vcp", "d52"]], ["Xu hướng", ["tren", "rs", "kl"]], ["RSI", ["qb", "qm"]], ["Khác", ["lon", "td"]]];
+const NHOM_BAT_KT = [["Nền giá", ["vuot", "nen", "vcp", "d52"]], ["Xu hướng", ["dn", "p1n", "tren", "rs", "kl"]], ["RSI", ["qb", "qm"]], ["Khác", ["lon", "td"]]];
 // XẾP HẠNG (thi_truong/xep_hang_web.py): hạng VGM + phong cách kiểu Stockopedia – 1 ô chọn thay 3 nút lồng nhau (20/11/2026)
 const XH = [["", "Mọi xếp hạng", null], ["A", "Hạng A (VGM)", r => (r.vgm || "").endsWith("A")], ["AB", "Hạng A – B (VGM)", r => /[AB]$/.test(r.vgm || "")],
   ["sieu", "Siêu cổ phiếu", r => r.pc === "sieu"], ["ko_bay", "Không phải bẫy", r => !!r.pc && !["bay_dl", "bay_gt", "kem"].includes(r.pc)],
@@ -4884,7 +4909,7 @@ function hien_loc() {
     <div class="loc-bo">${nhom_bat().map(([ten, ks]) => `<div class="nhom-bat"><span class="nhan-bat">${esc(ten)}</span><div class="ds-bat">${ks.filter(k => BAT[k]).map(k =>
       `<button class="bat" data-bat="${k}" aria-pressed="${LOC.bat.has(k)}" title="${esc(BAT[k][2] || "")}">${esc(BAT[k][0])}</button>`).join("")}</div></div>`).join("")}</div>
     <div class="the"><div class="bang-boc"><table id="bang-loc" class="sort"><thead><tr>${COT.map(([k, t, tr]) => `<th data-k="${k}" class="${tr ? "trai" : ""}${k === "nganh" ? " an-dt" : ""}">${esc(t)}</th>`).join("")}</tr></thead><tbody></tbody></table></div></div>
-    <p class="m" style="font-size:12px">${LOC.kt ? "Kỹ thuật tính theo giá đóng cửa phiên gần nhất (giá điều chỉnh): lãi 1 / 3 / 6 tháng, 1 năm · % trên / dưới MA50, MA200 · RSI 14 · KL phiên cuối ÷ TB 20 phiên · ATR 14 ÷ giá · RS: hạng sức mạnh giá 0–99 · nền tích lũy ≥ 15 phiên, biên độ ≤ 15%, đỉnh nền ≥ 85% đỉnh 52 tuần (như mục Tự vẽ của Biểu đồ)." : "Giá, P/E, P/B, so giá trị hợp lý theo giá trong phiên. LNST quý tỷ đồng."} Bấm tiêu đề cột để sắp xếp, bấm dòng để xem chi tiết.</p>`;
+    <p class="m" style="font-size:12px">${LOC.kt ? "Kỹ thuật tính theo giá đóng cửa phiên gần nhất (giá điều chỉnh): lãi 1 / 3 / 6 tháng, từ đầu năm, 1 năm, cả năm trước (đã gồm cổ tức) · % trên / dưới MA50, MA200 · RSI 14 · KL phiên cuối ÷ TB 20 phiên · ATR 14 ÷ giá · RS: hạng sức mạnh giá 0–99 · nền tích lũy ≥ 15 phiên, biên độ ≤ 15%, đỉnh nền ≥ 85% đỉnh 52 tuần (như mục Tự vẽ của Biểu đồ)." : "Giá, P/E, P/B, so giá trị hợp lý theo giá trong phiên. LNST quý tỷ đồng."} Bấm tiêu đề cột để sắp xếp, bấm dòng để xem chi tiết.</p>`;
   document.querySelectorAll("[data-lkt]").forEach(b => b.onclick = () => { const v = b.dataset.lkt === "1"; if (v === LOC.kt) return; LOC.kt = v; LOC.bat.clear(); LOC.sx = v ? "rs" : "von"; LOC.tang = false; hien_loc(); });
   $("#l-tim").oninput = e => { LOC.tim = e.target.value.trim().toUpperCase(); ve_loc(); };
   $("#l-san").onchange = e => { LOC.san = e.target.value; ve_loc(); };
@@ -4892,7 +4917,8 @@ function hien_loc() {
   $("#l-xh").onchange = e => { LOC.xh = e.target.value; ve_loc(); };
   $("#l-xls").onclick = async e => { const b = e.target; b.disabled = true; b.textContent = "Đang tạo…"; await xlsx_loc(); b.disabled = false; b.textContent = "Tải Excel"; };
   $("#l-xoa").onclick = () => { LOC.bat.clear(); LOC.xh = ""; LOC.tim = ""; LOC.nganh = ""; hien_loc(); };
-  document.querySelectorAll("[data-bat]").forEach(b => b.onclick = () => { const k = b.dataset.bat; LOC.bat.has(k) ? LOC.bat.delete(k) : LOC.bat.add(k); b.setAttribute("aria-pressed", LOC.bat.has(k)); ve_loc(); });
+  document.querySelectorAll("[data-bat]").forEach(b => b.onclick = () => { const k = b.dataset.bat; LOC.bat.has(k) ? LOC.bat.delete(k) : LOC.bat.add(k);
+    const s = {dn: "pdn", p1n: "p1n"}[k]; if (s && LOC.bat.has(k)) { LOC.sx = s; LOC.tang = false; } b.setAttribute("aria-pressed", LOC.bat.has(k)); ve_loc(); });
   document.querySelectorAll("#bang-loc th").forEach(th => th.onclick = () => { const k = th.dataset.k; LOC.tang = LOC.sx === k ? !LOC.tang : ["ma", "nganh", "pe_h", "pb_h"].includes(k); LOC.sx = k; ve_loc(); });
   ve_loc();
   $("#cuoi").textContent = `BCTC tới ${(META.quy || []).slice(-1)[0] || ""} · cập nhật ${ngay_chu(META.cap_nhat)}`;
@@ -5438,7 +5464,7 @@ function gap_chu() {
   GAP_HEN = 0; if (!matchMedia("(max-width:600px)").matches) return;
   const ds = [...document.querySelectorAll("#noi-dung :is(.nhan-xet,.van,.dm-ghi,.hh-ghi,.bt p,details[open]>p,.khoi-dau .phu,.o-phu)")].filter(x => !x.dataset.gap && !x.querySelector("button,svg") && !(x.matches(".phu") && x.querySelector("a")));
   ds.forEach(x => { x.dataset.gap = "1"; x.classList.add("gap"); });
-  const dai = ds.map(x => x.scrollHeight - x.clientHeight > 6), bang = [...document.querySelectorAll("#noi-dung .bang-boc:not([data-gap])")], rong = bang.map(x => x.scrollWidth - x.clientWidth > 8);
+  const dai = ds.map(x => x.scrollHeight - x.clientHeight > 6), bang = [...document.querySelectorAll("#noi-dung :is(.bang-boc,.sub,.tab2,.nen-dk,.bd-cong,.nut,.ma-nhan,.loc-bo):not([data-gap])")], rong = bang.map(x => x.scrollWidth - x.clientWidth > 8);
   ds.forEach((x, i) => { if (!dai[i]) return x.classList.remove("gap"); if (x.matches(".phu,.o-phu")) { x.onclick = () => x.classList.toggle("gap"); return; }
     const khoa = x.textContent.slice(0, 60); if (GAP_MO.has(khoa)) x.classList.remove("gap");
     const b = document.createElement("button"); b.type = "button"; b.className = "nut-gap"; b.textContent = GAP_MO.has(khoa) ? "Thu gọn" : "Xem thêm";

@@ -382,6 +382,7 @@ def test_tra_cuu_dn_gon(tmp_path, monkeypatch):
     assert g["d"] == ["2026-11-02", "2026-11-03", "2026-11-04"] and g["c"][-1] == 20.54 and g["c0"][0] == 41.0
     assert g["nn"] == [2.0, 2.0, 2.0] and g["nn_pt"][0] == 20.0 and g["td"] == [None, 1.5, None] and g["gt"][0] == 20.5
     assert "td" not in T.gon_gia(ds)
+    assert T.gon_gia([{**ds[0], "foreignOwnedPercentage": 0}, *ds[1:]])["nn_pt"] == [20.0, 20.0, 20.0]      # phiên mới nhất chưa có số → giữ mức trước
     cs = T.gon_chi_so([{"year": 2026, "quarter": 2, "pe": 8.0, "roe": 0.2, "npl": 0, "marketCap": 5e12},
                        {"year": 2025, "quarter": 4, "pe": 9.0, "roe": 0.18, "npl": 0, "marketCap": 4e12}])
     assert cs["ky"] == ["Q4.25", "Q2.26"] and cs["pe"] == [9.0, 8.0] and "npl" not in cs and cs["marketCap"] == [4000, 5000]
@@ -1034,6 +1035,21 @@ def test_tom_lich_su_dong_cua_tuan():
     a = tinh.tom_lich_su(ds)
     assert len(a["tuan"]) == tinh.TUAN_GIU and a["tuan"][-1][0] == "2026-11-20" and all(x[0] < y[0] for x, y in zip(a["tuan"], a["tuan"][1:]))
     assert a["tuan"][-1][1] == 100                                          # phiên mới nhất của tuần cuối (danh sách mới → cũ)
+
+
+def test_lai_tu_dau_nam():
+    from thi_truong import ky_thuat_web
+    d = [f"{x:%Y-%m-%d}" for x in pd.bdate_range("2024-12-25", "2026-12-31")]
+    gia = {"2024-12-31": 80.0, "2025-12-31": 100.0, "2026-12-31": 120.0}
+    c = [gia.get(x, 50.0) for x in d]
+    assert ky_thuat_web.lai_nam(d, c) == (0.2, 0.25)                        # từ đầu 2026 · cả năm 2025
+    assert ky_thuat_web.lai_nam(d + ["2027-01-04"], c + [132.0]) == (0.1, 0.2)   # sang năm mới: mốc là phiên cuối 2026
+    assert ky_thuat_web.lai_nam(["2026-12-31"], [120.0]) == (None, None) and ky_thuat_web.lai_nam([], []) == (None, None)
+    ds = [{"tradingDate": x + "T00:00:00", "closePriceAdjusted": v, "totalMatchVolume": 1, "totalMatchValue": 1e9} for x, v in zip(d, c)][::-1]
+    truoc = tinh.tom_lich_su(ds, truoc_ngay="2026-12-31")
+    assert dung.lai_nam(truoc, 120.0, "2026-12-31") == [20.0, 140.0]         # so phiên cuối 2025 · so 250 phiên trước (50)
+    assert dung.lai_nam(tinh.tom_lich_su(ds), 132.0, "2027-01-04")[0] == 10.0   # phiên đầu 2027 so phiên cuối 2026
+    assert dung.lai_nam(None, 120.0, "2026-12-31") == [None, None] and dung.lai_nam({"cn": {}}, 120.0, "2026-12-31") == [None, None]
 
 
 def test_chup_truoc_gio_mo_cua_giu_ban_phien_truoc(tmp_path, monkeypatch):
