@@ -63,7 +63,7 @@ globalThis.chuoi_gia = () => ({d: g.d, c: g.c});
 const chay = mc => { const r = {eps: 5000, bvps: 20000, ln4q: {ky: ["2026-Q3"], v: [50]}},
   n = sua_cs({ngay_phan: {cs: "2026-12-24"}, sk: [{ma_sk: "DIV", ngay: "2026-12-28", gia_tri: 4000}], cs: {ky: ["Q3.26", "Q5.26"], pe: [mc && 6, 1], pb: [mc && 2, 1], marketCap: [mc, 1]}}, r);
   const o = chuoi_pe({r, n, g}, "X"); return [...o.pe, ...o.pb]; };
-console.log(JSON.stringify([chay(400), chay(0)]));
+console.log(JSON.stringify([chay(400), chay(380), chay(0)]));             // 380: vốn hoá nguồn trễ 1 phiên
 """
     kq = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
     assert kq.returncode == 0, kq.stderr
@@ -76,12 +76,14 @@ def test_soi_so_bat_ma_lech(tmp_path):
     if not shutil.which("node"):
         pytest.skip("không có node")
     d = [f"2026-12-{i:02d}" for i in range(1, 32)]
+    nen_phut = {"t0": 1796094000, "dt": [0] + [1440] * 30, "c": [5000] + [0] * 14 + [-1000] + [0] * 15, "v": [1] * 31} | {k: [0] * 31 for k in "ohl"}    # nhảy giả 25 %
     phang = {k: [40] * 31 for k in ("o", "h", "l", "c", "c0", "v")}
     for ma, eps, nn, sai in (("KHOP", 5000, 20, {}), ("LECH", 2500, 20, {}), ("NN0", 5000, 0, {}), ("BQ", 5000, 20, {"c": [40] * 29 + [41, 40], "h": [42] * 31})):
-        for thu_muc, x in (("ma", {"eps": eps, "bvps": 20000, "ln4q": {"ky": ["2026-Q3"], "v": [50]}}),
+        for thu_muc, x in (("ma", {"ky": "Q3.26", "eps": eps, "bvps": 20000, "ln4q": {"ky": ["2026-Q3"], "v": [50]}}),
                            ("gia", phang | {"d": d, "nn_pt": [20] * 30 + [nn]} | sai),
-                           ("dn", {"ngay_phan": {"cs": "2026-12-24"}, "cs": {"ky": ["Q3.26"], "pe": [6], "pb": [2], "marketCap": [400]}})):
-            (tmp_path / thu_muc).mkdir(exist_ok=True)
+                           ("dn", {"ngay_phan": {"cs": "2026-12-24"}, "ct": {"so_cp": 1e7}, "cs": {"ky": ["Q3.26"], "pe": [6], "pb": [2], "marketCap": [400]}}),
+                           ("phut/5", nen_phut)):
+            (tmp_path / thu_muc).mkdir(exist_ok=True, parents=True)
             (tmp_path / thu_muc / f"{ma}.json").write_text(json.dumps(x), encoding="utf-8")
     f = tmp_path / "ds.json"
     f.write_text(json.dumps({"cap_nhat": "x", "ds": [{"ma": m, "san": "HOSE", "von": 1} for m in ("KHOP", "LECH", "NN0", "BQ")]}), encoding="utf-8")
@@ -90,4 +92,4 @@ def test_soi_so_bat_ma_lech(tmp_path):
     j = json.loads(f.read_text(encoding="utf-8"))
     loi = {k: v for k, v in j["kiem_so"]["loi"].items() if v}
     assert j["cap_nhat"] == "x" and j["kiem_so"]["n"] == 4 and loi == {
-        "P/E biểu đồ khác đầu trang": ["LECH"], "nước ngoài giữ về 0": ["NN0"], "giá đóng cửa khác giá khớp cuối": ["BQ"]}
+        "EPS đầu trang khác LNST 4 quý ÷ số cổ phiếu": ["LECH"], "nến phút khác thang giá nến ngày": ["KHOP", "LECH", "NN0", "BQ"], "nước ngoài giữ về 0": ["NN0"], "giá đóng cửa khác giá khớp cuối": ["BQ"]}

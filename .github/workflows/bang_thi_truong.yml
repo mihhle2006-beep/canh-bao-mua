@@ -29,6 +29,10 @@ on:
         description: "Chỉ dựng bảng → trang riêng bang-thi-truong (bỏ nến phút / bước giá / triển khai Pages canh-bao-mua)"
         type: boolean
         default: false
+      giu_bang:
+        description: "Nguồn bảng lỗi → giữ bảng đang chạy, vẫn đăng phần còn lại (Du lieu tra cuu gọi)"
+        type: boolean
+        default: false
       bo_qua_chot:
         description: "Vẫn đăng dù dữ liệu ít hơn trang đang chạy (chủ ý bớt mã / bớt mục)"
         type: boolean
@@ -104,6 +108,7 @@ jobs:
 
       - name: Dựng dữ liệu
         env:
+          GIU_BANG: ${{ inputs.giu_bang }}
           CHUAN_BI: ${{ (github.event.schedule == '7 12 * * 1-5' || inputs.chuan_bi) && '--chuan_bi' || '' }}
         run: |
           mkdir -p cache_thi_truong
@@ -118,10 +123,11 @@ jobs:
           if ! python -m thi_truong $CHUAN_BI $TU_TRANG --trang "$G"; then
             # Lượt ĐỔI CODE (push): nguồn lỗi (14/11/2026 02:50 – Vietcap gap-chart quá hạn cả request 5 nến) → vẫn triển
             # khai code mới với dữ liệu ĐANG CHẠY trên trang. Lượt dữ liệu (lịch / đồng hồ / bấm tay) vẫn báo lỗi → đồng hồ
-            # chạy lại 1 lần / nhắn Telegram, không đẩy bảng hỏng (phiên sai, thiếu chỉ số).
-            if [ "$GITHUB_EVENT_NAME" = push ] && curl -sf --max-time 60 "$G/du_lieu.json" -o docs/thi_truong/du_lieu.json; then
+            # chạy lại 1 lần / nhắn Telegram, không đẩy bảng hỏng (phiên sai, thiếu chỉ số). Lượt do Du lieu tra cuu gọi: như đổi
+            # code – 01/01/2027 01:45 Vietcap trả HTTP 400 cho bảng chỉ số làm cả trang Tra cứu mã không được cập nhật.
+            if { [ "$GITHUB_EVENT_NAME" = push ] || [ "$GIU_BANG" = true ]; } && curl -sf --max-time 60 "$G/du_lieu.json" -o docs/thi_truong/du_lieu.json; then
               curl -sf --max-time 60 "$G/quy_ls.json" -o docs/thi_truong/quy_ls.json || rm -f docs/thi_truong/quy_ls.json
-              echo "::warning::Nguồn dữ liệu lỗi – lượt đổi code: triển khai với dữ liệu đang chạy trên trang"
+              echo "::warning::Nguồn dữ liệu lỗi – triển khai với dữ liệu đang chạy trên trang"
             else
               exit 1
             fi

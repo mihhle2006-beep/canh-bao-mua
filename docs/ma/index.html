@@ -4481,9 +4481,11 @@ function chuoi_pe(k, ma) {                     // P/E, P/B theo ngày = giá đi
     const pe = cs.pe?.[i], pb = cs.pb?.[i];
     if (pe != null) eps.set(d, pe > 0 ? g / pe : -1);
     if (pb != null) bv.set(d, pb > 0 ? g / pb : -1); });
-  const qm = l4?.ky?.[l4.ky.length - 1], dm = qm && cuoi_q(+qm.slice(0, 4), +qm.slice(-1));   // nguồn chưa có vốn hoá quý mới nhất → EPS / BVPS đầu trang
-  if (dm && !eps.has(dm) && r_.eps) eps.set(dm, r_.eps > 0 ? r_.eps / 1000 : -1);
-  if (dm && !bv.has(dm) && r_.bvps > 0) bv.set(dm, r_.bvps / 1000);
+  const qm = l4?.ky?.[l4.ky.length - 1], dm = qm && cuoi_q(+qm.slice(0, 4), +qm.slice(-1));
+  // quý mới nhất lấy thẳng EPS / BVPS đầu trang: vốn hoá quý này của nguồn trễ 0–1 phiên tuỳ giờ lấy nên suy ra EPS sẽ lệch theo giá
+  const moi_nhat = M => dm && ![...M.keys()].some(d => d > dm);
+  if (r_.eps && moi_nhat(eps)) eps.set(dm, r_.eps > 0 ? r_.eps / 1000 : -1);
+  if (r_.bvps > 0 && moi_nhat(bv)) bv.set(dm, r_.bvps / 1000);
   const vc = [...eps.keys()].sort()[0];
   let uoc = false;
   if (vc && l4?.ky?.length) {                  // trước quý Vietcap đầu tiên: LNST 4 quý × hệ số khớp ở quý đó
