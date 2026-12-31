@@ -7,7 +7,7 @@ const fs = require("fs"), path = require("path");
 const LECH = 0.03, GAN = 20;                             // lệch > 3 % · chỉ xét 20 phiên gần nhất
 const LOI = {pe: "P/E biểu đồ khác đầu trang", pb: "P/B biểu đồ khác đầu trang", nn: "nước ngoài giữ về 0", cp: "số cổ phiếu cũ",
   ln: "LNST 4 quý khác BCTC", dc: "giá đóng cửa khác giá khớp cuối", nen: "nến có giá ngoài cao – thấp", nhay: "giá nhảy quá biên độ HOSE",
-  tre: "thiếu phiên mới nhất (vốn hoá ≥ 1.000 tỷ)", eps: "EPS đầu trang khác LNST 4 quý ÷ số cổ phiếu", bv: "BVPS đầu trang khác vốn chủ ÷ số cổ phiếu",
+  tre: "thiếu từ 2 phiên gần nhất (vốn hoá ≥ 1.000 tỷ)", eps: "EPS đầu trang khác LNST 4 quý ÷ số cổ phiếu", bv: "BVPS đầu trang khác vốn chủ ÷ số cổ phiếu",
   phut: "nến phút khác thang giá nến ngày"};
 const giua = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 
@@ -19,13 +19,14 @@ function nap(file) {
 
 function soi(dl, ds, F) {
   const doc = (thu_muc, ma) => { try { return JSON.parse(fs.readFileSync(path.join(dl, thu_muc, ma + ".json"), "utf8")); } catch (e) { return null; } };
-  const kq = Object.fromEntries(Object.keys(LOI).map(k => [k, []])), cuoi = {}; let so = 0;
+  const kq = Object.fromEntries(Object.keys(LOI).map(k => [k, []])), cuoi = {}; let so = 0, lich = [];
   for (const {ma, san, von} of ds) {
     const r = doc("ma", ma), g = doc("gia", ma), n = doc("dn", ma), b = doc("bctc", ma);
     if (!r || !g?.c0?.length || !n) continue;
     so++;
     const L = g.d.length, i0 = Math.max(1, L - GAN), co = f => { for (let i = i0; i < L; i++) if (g.v[i] > 0 && f(i)) return true; return false; };
     if (von >= 1000) cuoi[ma] = g.d[L - 1];
+    if (g.d[L - 1] > (lich[lich.length - 1] || "")) lich = g.d;
     // hệ số điều chỉnh (điều chỉnh ÷ gốc) chỉ đổi ở ngày chốt quyền và chỉ đi lên tới 1
     if (co(i => (g.c[i - 1] / g.c0[i - 1]) / (g.c[i] / g.c0[i]) > 1.01)) kq.dc.push(ma);
     if (co(i => Math.max(g.o[i], g.c[i]) > g.h[i] * 1.002 || Math.min(g.o[i], g.c[i]) < g.l[i] * 0.998)) kq.nen.push(ma);
@@ -33,7 +34,7 @@ function soi(dl, ds, F) {
     if (n.ct?.so_cp && r.von && r.gia && Math.abs(r.von * 1e9 / r.gia / n.ct.so_cp - 1) > 0.01) kq.cp.push(ma);
     const cp = n.ct?.so_cp, qn = n.cs?.ky?.lastIndexOf(r.ky), mc = n.cs?.marketCap?.[qn], pb = n.cs?.pb?.[qn], khac = (v, dau) => Math.abs(v / dau - 1) > LECH;
     const l = r.ln4q?.v?.[r.ln4q.v.length - 1];
-    if (cp && l && r.eps && khac(l * 1e9 / cp, r.eps)) kq.eps.push(ma);
+    if (cp && l && r.eps && Math.abs(l - r.eps * cp / 1e9) > Math.max(0.06, Math.abs(l) * LECH)) kq.eps.push(ma);          // 0,06: LNST lưu làm tròn 0,1 tỷ
     if (cp && mc > 0 && pb > 0 && r.bvps > 0 && khac(mc * 1e9 / pb / cp, r.bvps)) kq.bv.push(ma);
     const P5 = F.giai_phut(doc("phut/5", ma)), dong = new Map();
     if (P5) P5.d.forEach((s, i) => dong.set(new Date(s * 1000).toISOString().slice(0, 10), P5.c[i]));
@@ -50,8 +51,7 @@ function soi(dl, ds, F) {
     if (lech(P.pe[z], gia / r.eps)) kq.pe.push(ma);
     if (r.bvps > 0 && lech(P.pb[z], gia / r.bvps)) kq.pb.push(ma);
   }
-  const moi = Object.values(cuoi).sort().pop();
-  for (const ma in cuoi) if (cuoi[ma] < moi) kq.tre.push(ma);
+  for (const ma in cuoi) if (cuoi[ma] < lich[lich.length - 2]) kq.tre.push(ma);          // trễ 1 phiên: mã không khớp lệnh hôm đó, không phải lỗi
   return {n: so, loi: Object.fromEntries(Object.entries(kq).map(([k, v]) => [LOI[k], v]))};
 }
 
