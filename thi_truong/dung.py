@@ -246,7 +246,14 @@ def tin_hieu_bot(duong=None):
         return None
     ma = [[x.get("ma"), TEN_NHOM_BOT.get(x.get("nhom"), x.get("nhom") or ""), _r(x.get("tu")), _r(x.get("den")),
            _r(x.get("cl")), _r(x.get("mt1")), _r(x.get("mt3")), x.get("ly_do") or ""] for x in ds.get("ma") or [] if x.get("ma")]
-    return {"hieu_luc": ds.get("hieu_luc"), "ma": ma} if ma else None
+    hl = ds.get("hieu_luc")
+    if hl:                                              # ghi trúng ngày nghỉ lễ → phiên mở cửa lại
+        from cong_cu import ngay_nghi
+        d = pd.Timestamp(hl)
+        while ngay_nghi.nghi(d.to_pydatetime()):
+            d += pd.Timedelta(days=1)
+        hl = f"{d:%Y-%m-%d}"
+    return {"hieu_luc": hl, "ma": ma} if ma else None
 
 
 FILE_CL = os.path.join("thi_truong", "chien_luoc.json")   # chiến lược lọc mã kỳ gần nhất – workflow Sieu co phieu ghi mỗi quý

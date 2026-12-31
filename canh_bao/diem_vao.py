@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from . import cau_hinh as C
+from . import ma_bo_loc
 
 TEN_NHOM = {"MUA_MOI": "MUA MỚI", "VAO_NHU_MOI": "VÀO NHƯ LỆNH MỚI", "VAO_NUA": "VÀO ½ KHỐI LƯỢNG"}
 
@@ -34,7 +35,7 @@ def doc_ds_mua(bay_gio, path=None):
         return []
     ngay = f"{pd.Timestamp(bay_gio):%Y-%m-%d}"
     ds = tt.get("ds_mua") or {}
-    if ds.get("hieu_luc") != ngay:
+    if not ds.get("hieu_luc") or f"{ma_bo_loc.phien_tu(ds['hieu_luc']):%Y-%m-%d}" != ngay:      # ghi ngày nghỉ lễ → phiên mở cửa lại
         ds = (tt.get("lich_su_ds_mua") or {}).get(ngay) or {}
     return ds.get("ma") or []
 

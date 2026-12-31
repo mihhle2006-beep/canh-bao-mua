@@ -233,11 +233,18 @@ def _sao(k, sao):
     return f"★{sao[k['ma']]} " if k.get("ma") in sao else ""
 
 
+def _phien_mua(cl):
+    """Phiên danh sách mua có hiệu lực (file ghi trúng ngày nghỉ lễ → phiên mở cửa lại); chưa có → None."""
+    from .ma_bo_loc import phien_tu
+    hl = (cl.get("ds_mua") or {}).get("hieu_luc")
+    return phien_tu(hl) if hl else None
+
+
 def _khoi_tin_hieu(cl, cb):
     kn = cl.get("khuyen_nghi")
     if kn is None:                                                   # file cũ: chỉ có danh sách mua
         kn = (cl.get("ds_mua") or {}).get("ma") or []
-    hl = (cl.get("ds_mua") or {}).get("hieu_luc")
+    hl = _phien_mua(cl)
     mua, sao = _mua_theo_sao(cl, kn)
     khac = [k for k in kn if k.get("nhom") not in NHOM_MUA]
     out = [(f"<h3>Danh sách mua phiên {pd.Timestamp(hl):%d/%m}" if hl else "<h3>Danh sách mua phiên tới")
@@ -353,7 +360,7 @@ def _khoi_theo_doi(tt):
 
 def _khoi_tom_tat(cl, tdk):
     """Đầu trang – việc của phiên tới: mã mua (②) + lệnh giả định cần làm (④: bán / dời cắt lỗ / sát cắt lỗ)."""
-    hl = (cl.get("ds_mua") or {}).get("hieu_luc")
+    hl = _phien_mua(cl)
     mua, sao = _mua_theo_sao(cl)
     b = (tdk or {}).get("bang") or {}
     a, _, _ = tach_theo_doi(b.get("dang_mo") or [], [])
@@ -534,6 +541,23 @@ tbody tr:hover td{background:none}}
 """
 
 
+# thanh dưới trên điện thoại – y hệt Bảng thị trường (trang_bang/index.html), chỉ bản công khai
+THANH_DUOI = """<nav class="day" aria-label="Điều hướng nhanh"><a href="../bang-thi-truong/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="11" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="16" width="8" height="5" rx="1.5"/></svg>Thị trường</a><a href="ma/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5l-4.6-4.6"/></svg>Tra cứu</a><a href="ma/#bieu-do"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v3M7 15v4M17 3v5M17 16v5"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="14.5" y="8" width="5" height="8" rx="1"/></svg>Biểu đồ</a><a href="../bang-thi-truong/#theo-doi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/></svg>Theo dõi</a><details class="day-them"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Thêm</summary><div class="nen" onclick="this.parentNode.open=false"><div class="muc"><a href="ma/#loc">Lọc cổ phiếu</a><a href="ma/#nganh">Ngành</a><a href="ma/#lich">Lịch sự kiện</a><a href="ma/#rrg">RRG</a><a href="ma/#danh-muc">Danh mục của tôi</a><a href="./" class=dang aria-current=page>Tổng hợp</a></div></div></details></nav>"""
+CSS_THANH = """.day{display:none}
+@media (max-width:600px){
+  :root{--day:calc(56px + env(safe-area-inset-bottom,0px))}body{padding-bottom:var(--day)}.chuyen{display:none!important}
+  .day{position:fixed;left:0;right:0;top:auto;bottom:0;margin:0;z-index:60;height:var(--day);padding:0 0 env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;overflow:visible;background:#fff;border:0;border-top:1px solid #dfe5e1}
+  .day>a,.day>button,.day summary{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:100%;color:#667085;font-size:12px;font-weight:550;line-height:1.2;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .day svg{width:22px;height:22px;min-width:0;margin:0}.day .dang,.day [aria-pressed=true],.day details[open] summary{color:#1B5E20;font-weight:700}.day summary::-webkit-details-marker{display:none}
+  .day>a:focus-visible,.day>button:focus-visible,.day summary:focus-visible{outline:2px solid #2E7D32;outline-offset:-3px;border-radius:10px}
+  .day .nen{position:fixed;inset:0 0 var(--day);background:rgba(10,25,15,.45);display:flex;align-items:flex-end}
+  .day .muc{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:18px 16px;background:#fff;border-radius:18px 18px 0 0}
+  .day .muc a{padding:14px;border:0;border-radius:12px;background:#f4f7f5;color:#1d2430;font-size:14px;font-weight:600;text-decoration:none}.day .muc a.dang{background:#e8f5e9}
+}
+@media (pointer:coarse) and (max-height:520px){.day{display:none}body{padding-bottom:0}}
+"""
+
+
 def tao(path=None, giu=None, bay_gio=None, kq_bt=None):
     """Dựng trang. giu = [(vt, kb, mt)] → thêm mục danh mục thật (chỉ dùng cho bản RIÊNG, không ghi vào docs/)."""
     path = path or (FILE_RIENG if giu else C.FILE_TRANG)
@@ -560,11 +584,11 @@ def tao(path=None, giu=None, bay_gio=None, kq_bt=None):
     trang = (f'<!doctype html><html lang="vi"><head><meta charset="utf-8">'
              f'<meta name="viewport" content="width=device-width,initial-scale=1">'
              f'<link rel="icon" href="{FAVICON}">'
-             f'<title>Bảng tổng hợp{" (riêng)" if giu else ""}</title><style>{CSS}</style></head><body><main>'
+             f'<title>Bảng tổng hợp{" (riêng)" if giu else ""}</title><style>{CSS}{"" if giu else CSS_THANH}</style></head><body><main>'
              f'<header><div><h1>Bảng tổng hợp cảnh báo</h1><p>Cập nhật '
              f'{f"{luc:%H:%M %d/%m/%Y}" if luc is not None else "–"} (giờ VN)'
              f'{" · bản RIÊNG – không chia sẻ" if giu else ""}</p></div>{chuyen}</header><nav>{nav}</nav>{than}'
-             f'<footer>Công cụ tham khảo – không phải khuyến nghị đầu tư.</footer></main></body></html>')
+             f'<footer>Công cụ tham khảo – không phải khuyến nghị đầu tư.</footer></main>{"" if giu else THANH_DUOI}</body></html>')
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write(a4(trang))

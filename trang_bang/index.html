@@ -302,6 +302,20 @@ tbody tr:hover td{background:#f3f8f4}
 .chuyen a:hover{background:rgba(255,255,255,.14);color:#fff;text-decoration:none}
 .chuyen a[aria-current=page]{background:#fff;color:#1B5E20;font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 @media (max-width:600px){.lk.chuyen{gap:2px}.lk.chuyen a{background:none;border:0;padding:3px 10px;font-size:12px}.lk.chuyen a[aria-current]{display:none}}
+/* THANH DƯỚI trên điện thoại: cùng 5 mục với Tra cứu mã (trang Tổng hợp có bản y hệt trong canh_bao/trang_tong_hop.py) */
+.day{display:none}
+@media (max-width:600px){
+  :root{--day:calc(56px + env(safe-area-inset-bottom,0px))}body{padding-bottom:var(--day)}.chuyen{display:none!important}
+  .day{position:fixed;left:0;right:0;top:auto;bottom:0;margin:0;z-index:60;height:var(--day);padding:0 0 env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;overflow:visible;background:#fff;border:0;border-top:1px solid #dfe5e1}
+  .day>a,.day>button,.day summary{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:100%;color:#667085;font-size:12px;font-weight:550;line-height:1.2;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .day svg{width:22px;height:22px;min-width:0;margin:0}.day .dang,.day [aria-pressed=true],.day details[open] summary{color:#1B5E20;font-weight:700}.day summary::-webkit-details-marker{display:none}
+  .day>a:focus-visible,.day>button:focus-visible,.day summary:focus-visible{outline:2px solid #2E7D32;outline-offset:-3px;border-radius:10px}
+  .day .nen{position:fixed;inset:0 0 var(--day);background:rgba(10,25,15,.45);display:flex;align-items:flex-end}
+  .day .muc{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:18px 16px;background:#fff;border-radius:18px 18px 0 0}
+  .day .muc a{padding:14px;border:0;border-radius:12px;background:#f4f7f5;color:#1d2430;font-size:14px;font-weight:600;text-decoration:none}.day .muc a.dang{background:#e8f5e9}
+}
+@media (pointer:coarse) and (max-height:520px){.day{display:none}body{padding-bottom:0}}
+@media (max-width:600px){.dau .tab a{display:none}.nut button{min-height:32px}.day:has(#day-td[aria-pressed=true])>.dang{color:#667085;font-weight:550}}
 </style>
 </head>
 <body>
@@ -316,7 +330,7 @@ tbody tr:hover td{background:#f3f8f4}
       <button role="tab" id="tab-vm" aria-selected="false" data-tab="vm">Vĩ mô</button>
       <a href="../ma/#bieu-do" title="Biểu đồ giá (mã xem gần nhất) – gõ mã ngay trên biểu đồ để đổi">Biểu đồ</a>
     </div>
-    <div class="gg" id="tim-ma"><input placeholder="Nhập mã – VD HPG" aria-label="Tìm mã cổ phiếu" maxlength="10"
+    <div class="gg" id="tim-ma"><input placeholder="Nhập mã – VD HPG" aria-label="Tìm mã cổ phiếu" maxlength="30"
       autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list"><button class="xoa" type="button"
       aria-label="Xoá">×</button><ul role="listbox"></ul></div>
     <div class="tt-phien"><span class="cham" id="cham"></span><span id="trang-thai">Đang tải…</span></div>
@@ -475,6 +489,7 @@ tbody tr:hover td{background:#f3f8f4}
   </section>
 </main>
 <div class="goi-y" id="goi-y" role="tooltip"></div>
+<nav class="day" aria-label="Điều hướng nhanh"><a href="#" class=dang aria-current=page><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="11" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="16" width="8" height="5" rx="1.5"/></svg>Thị trường</a><a href="../ma/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5l-4.6-4.6"/></svg>Tra cứu</a><a href="../ma/#bieu-do"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v3M7 15v4M17 3v5M17 16v5"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="14.5" y="8" width="5" height="8" rx="1"/></svg>Biểu đồ</a><button type="button" id="day-td" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/></svg>Theo dõi</button><details class="day-them"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Thêm</summary><div class="nen" onclick="this.parentNode.open=false"><div class="muc"><a href="../ma/#loc">Lọc cổ phiếu</a><a href="../ma/#nganh">Ngành</a><a href="../ma/#lich">Lịch sự kiện</a><a href="../ma/#rrg">RRG</a><a href="../ma/#danh-muc">Danh mục của tôi</a><a href="../">Tổng hợp</a></div></div></details></nav>
 <script>
 "use strict";
 const URL_DL = "du_lieu.json";
@@ -533,16 +548,19 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&
   const dong = () => { kq = []; i = -1; ve(); };
   const goi = () => {
     o.classList.toggle("co", !!inp.value);
-    const q = inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ""), ten = (D && D.ten) || {};
+    const q = bo_dau(inp.value).toUpperCase().replace(/[^A-Z0-9]/g, ""), ten = (D && D.ten) || {};
     if (!GT && D && D.loc) { const c = D.loc.cot, im = c.indexOf("ma"), ig = c.indexOf("gt20"), it = c.indexOf("gt");
       GT = Object.fromEntries(D.loc.dong.map(r => [r[im], r[ig] ?? r[it] ?? 0])); }
     const g = m => (GT && GT[m]) || 0;
     kq = q ? Object.entries(ten).filter(([m]) => m.startsWith(q))
-      .sort((a, b) => (b[0] === q) - (a[0] === q) || g(b[0]) - g(a[0]) || a[0].localeCompare(b[0])).slice(0, 10) : [];
-    i = kq.length ? 0 : -1; ve(); };
+      .sort((a, b) => (b[0] === q) - (a[0] === q) || g(b[0]) - g(a[0]) || a[0].localeCompare(b[0])).slice(0, 10) : san();
+    if (q && !kq.length) kq = Object.entries(ten).filter(([, t]) => bo_dau(t).toUpperCase().replace(/[^A-Z0-9]/g, "").includes(q)).sort((a, b) => g(b[0]) - g(a[0])).slice(0, 10);   // không có mã khớp → theo tên
+    i = q && kq.length ? 0 : -1; ve(); };
+  const san = () => { let vx = []; try { vx = JSON.parse(localStorage.getItem("ma_vua_xem") || "[]"); } catch (e) {}      // chưa gõ → mã vừa xem ở Tra cứu, mã theo dõi
+    return [...new Set([...vx, ...TD])].filter(m => /^[A-Z0-9]{2,10}$/.test(m)).slice(0, 8).map(m => [m, D?.ten?.[m] || ""]); };
   const di = m => { m = (m || "").trim().toUpperCase(); if (/^[A-Z0-9]{2,10}$/.test(m)) location.href = GOC + "ma/#" + encodeURIComponent(m); };
   inp.addEventListener("input", goi);
-  inp.addEventListener("focus", () => inp.select());
+  inp.addEventListener("focus", () => { inp.select(); if (!inp.value) goi(); });
   document.addEventListener("keydown", e => {                 // phím tắt: / → ô tìm mã (như Tra cứu mã)
     if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches?.("input,textarea,select,[contenteditable]") && inp.offsetParent) {
       e.preventDefault(); inp.focus(); } });
@@ -752,7 +770,8 @@ function gy_tran_san(e) {
 $("#tk").addEventListener("pointermove", gy_tran_san);
 $("#tk").addEventListener("pointerdown", gy_tran_san);
 $("#tk").addEventListener("pointerleave", an_gy);
-$("#td-mo").onclick = () => { ST.nhom = "theo_doi"; ST.sap = null; luu_st(); doi_tab("loc"); };
+const mo_td = () => { ST.nhom = "theo_doi"; ST.sap = null; luu_st(); doi_tab("loc"); scrollTo(0, 0); };
+$("#td-mo").onclick = $("#day-td").onclick = mo_td;
 $("#td-xoa").onclick = () => { if (confirm("Bỏ hết mã ★ đánh dấu thêm trên máy này? (mã 💼 đang giữ vẫn hiện)")) { TD = []; luu_td(); ve_tat(); } };
 $("#td-chep").onclick = async () => {
   const u = location.origin + location.pathname + "#theo_doi=" + TD.join(",");
@@ -1130,7 +1149,7 @@ function ve_loc() {
   $("#loc-dau-bang").innerHTML = "<tr>" + cot.map(([c, t, trai, an]) => `<th data-c="${c}" class="${trai ? "trai" : ""}${c === "nganh" ? " cot-nganh" : ""}${an ? " an-dt" : ""}" ${c === sap ? `aria-sort="${chieu > 0 ? "ascending" : "descending"}"` : ""}>${t}</th>`).join("") + "</tr>";
   for (const th of document.querySelectorAll("#loc-dau-bang th")) th.onclick = () => { const c = th.dataset.c; if (c === "bien" || c === "nganh") return;
     if (ST.sap === c) ST.chieu = -ST.chieu; else { ST.sap = c; ST.chieu = c === "ma" ? 1 : -1; } ve_loc(); };
-  const than = $("#loc-than");
+  const than = $("#loc-than"); LOC_DS = ds.map(r => r.ma); $("#day-td").setAttribute("aria-pressed", String(la_td));
   if (!ds.length && !(la_td && TDX().length)) { than.innerHTML = `<tr><td colspan="${cot.length}" class="trong">${la_td ? "Chưa có mã nào – bấm ☆ cạnh mã ở các nhóm khác (hoặc tìm mã rồi bấm ☆) để thêm" : la_bot ? "Bot chưa có danh sách mua cho phiên này" : la_cl ? "Chưa có danh sách chiến lược" : "Không có mã nào khớp bộ lọc"}</td></tr>`; $("#loc-them").hidden = true; return; }
   const thieu = la_td ? TDX().filter(m => !L.some(r => r.ma === m)) : [];
   than.innerHTML = ds.slice(0, ST.so_dong).map(r => dong_html(r) + (la_bot ? dong_bot(r) : la_cl ? dong_cl(r, k) : "")).join("") + thieu.map(m =>
@@ -1570,6 +1589,7 @@ $("#vm-bang").onclick = async e => { const tr = e.target.closest("tr[data-k]"); 
 for (const id of ["#vm-lich", "#vm-tgn"]) $(id).onclick = e => { const x = e.target.closest(".d[data-cd]"); if (x && x.dataset.cd) vm_chon(x.dataset.cd, x.dataset.k); };
 $("#vm-tim").oninput = e => { ST.vm_tim = e.target.value; ve_cd(); };
 addEventListener("hashchange", () => {                  // #vi-mo/<chủ đề> khi trang đang mở
+  if (location.hash === "#theo-doi") return mo_td();
   const m = location.hash.match(/^#vi-mo(?:\/([a-z_]+))?/); if (!m) return;
   if (m[1]) ST.vm_cd = m[1]; ST.vm_tim = ""; if (ST.tab !== "vm") doi_tab("vm"); else ve_cd(); });
 // ---------- điều khiển ----------
@@ -1585,13 +1605,19 @@ document.addEventListener("keydown", e => {
   if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z" || e.target.closest?.("input:not([type=checkbox],[type=radio],[type=range]),textarea,[contenteditable]") || document.querySelector("dialog[open]")) return;
   const a = lui_doc(); let x; do x = a.pop(); while (x === location.pathname || x && x[0] !== "/" && !document.querySelector(x)?.matches("[aria-pressed=false],[aria-selected=false]"));   // bỏ mục đang đứng sẵn / không còn
   lui_ghi(a); if (!x) return; e.preventDefault(); LUI_BO = true;
-  if (x[0] === "/") location.href = x; else { document.querySelector(x).click(); LUI_BO = false; } });
+  if (x[0] === "/") { try { sessionStorage.setItem("lui_ve", "1"); } catch (e) {} location.href = x; } else { document.querySelector(x).click(); LUI_BO = false; } });
+// bấm 1 mã trong bảng → Tra cứu mã nhớ cả danh sách (‹ › sang mã kế, như docs/ma/index.html)
+let LOC_DS = [];
+document.addEventListener("click", e => { const o = e.target.closest?.(".lk-ma")?.closest("table"); if (!o) return;
+  const ds = o.querySelector("#loc-than") ? LOC_DS : [...new Set([...o.querySelectorAll(".lk-ma")].map(x => decodeURIComponent(x.getAttribute("href").split("#")[1])))];
+  if (ds.length > 1) try { sessionStorage.setItem("ma_duyet", JSON.stringify(ds)); } catch (e) {} }, true);
 const VE_XONG = {}; let LUOT_VE = 0;                     // tab nào đã vẽ với số liệu của lượt mấy: bấm lại tab chưa có gì mới thì hiện luôn, không vẽ lại
 function doi_tab(t, bam = false) {
   if (t !== ST.tab) lui_them(`.tab [data-tab="${ST.tab}"]`);
   ST.tab = t; luu_st();
   for (const b of document.querySelectorAll(".tab button")) b.setAttribute("aria-selected", String(b.dataset.tab === t));
   $("#tq").hidden = t !== "tq"; $("#loc").hidden = t !== "loc"; $("#quy").hidden = t !== "quy"; $("#vm").hidden = t !== "vm";
+  $("#day-td").setAttribute("aria-pressed", String(t === "loc" && ST.nhom === "theo_doi"));
   if (bam && VE_XONG[t] === LUOT_VE) ve_trang_thai(); else ve_tab();
   if (t === "vm") vao_vm(); else tat_song();
 }
@@ -1690,8 +1716,16 @@ document.querySelectorAll("#nd-kich button").forEach(x => x.setAttribute("aria-p
 $("#loc-tim").value = ST.tim;
 if (/^#vi-mo/.test(location.hash)) {                         // liên kết "Vĩ mô" từ trang Tổng hợp · #vi-mo/<chủ đề>
   ST.tab = "vm"; const m = location.hash.match(/^#vi-mo\/([a-z_]+)/); if (m) ST.vm_cd = m[1]; }
+if (location.hash === "#theo-doi") { ST.tab = "loc"; ST.nhom = "theo_doi"; ST.sap = null; }
+// quay lại từ trang khác (nút Quay lại, Ctrl+Z, tải lại): đúng chỗ đang cuộn, đủ số dòng đã mở, chữ đang tìm
+let VE_LAI = null;
+try { const c = JSON.parse(sessionStorage.getItem("bang_cuon")), kieu = performance.getEntriesByType("navigation")[0]?.type;
+  if (c && c.tab === ST.tab && (sessionStorage.getItem("lui_ve") || kieu !== "navigate")) { VE_LAI = c; ST.so_dong = c.so_dong; $("#loc-tim").value = ST.tim = c.tim; } sessionStorage.removeItem("lui_ve"); } catch (e) {}
+history.scrollRestoration = "manual";
+addEventListener("pagehide", () => { try { sessionStorage.setItem("bang_cuon", JSON.stringify({tab: ST.tab, y: Math.round(scrollY), so_dong: ST.so_dong, tim: ST.tim})); } catch (e) {} });
 doi_tab(["loc", "quy", "vm"].includes(ST.tab) ? ST.tab : "tq");
-tai();
+tai().then(() => { if (!VE_LAI) return; const het = performance.now() + 1500; let thoi = false; for (const x of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(x, () => { thoi = true; }, {passive: true, once: true});
+  (function thu() { if (thoi) return; scrollTo(0, VE_LAI.y); if (Math.abs(scrollY - VE_LAI.y) > 1 && performance.now() < het) requestAnimationFrame(thu); })(); });
 setInterval(() => { if (!document.hidden) tai().then(ve_trang_thai); }, 10000);   // trong giờ: lượt ~30 giây; ngoài giờ: chỉ bản nền
                                                                              // (dòng trạng thái vẽ lại cả khi không có lượt mới → thấy bảng đứng)
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") tai(); });

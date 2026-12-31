@@ -167,6 +167,9 @@ TRANG = [
     "phim:Control+z;co:[data-qs=''][aria-pressed='true'];phim:Control+z;la:#AAA/quant",   # Ctrl+Z: về tab trước, rồi mục con trước; hết thì đứng yên
     "bang/index.html||click:[data-tab='loc'];phim:Control+z;co:[data-tab='tq'][aria-selected='true']",
     "ma/index.html#AAA|#noi-dung|click:.ma-dau .tab a[href$='/tai-chinh'];co:.ma-dau[data-tab='tai-chinh'];click:.ma-dau .tab a[href$='/ho-so'];cho:900;co:.ma-dau[data-tab='ho-so']",   # đổi tab liên tiếp: lượt cũ không đè
+    "ma/index.html#AAA/tai-chinh|#noi-dung|click:#o-tim;go:cong ty mau b;phim:Enter;cho:600;la:#BBB/tai-chinh",   # tìm theo tên không dấu; mã mới giữ tab đang xem
+    "ma/index.html#loc|#bang-loc|click:#bang-loc a[href='#AAA'];cho:600;co:.duyet;phim:ArrowRight;cho:500;la:#BBB/tong-quan;phim:ArrowLeft;cho:500;la:#AAA/tong-quan",   # duyệt lần lượt danh sách vừa lọc
+    "ma/index.html#AAA|#noi-dung|click:.nut-ng;go:99,5;phim:Enter;co:.ng-ds [data-ng-xoa^='AAA'];phim:Escape;co:.nut-ng[aria-pressed='true']",   # nhắc giá: đặt được, chuông sáng
     "ma/index.html#BBB/quant|#noi-dung .trong",                 # mã chưa có bản quant
     "ma/index.html#AAA/lich-su|#noi-dung",
     "ma/index.html#AAA/ky-thuat|[data-ktc='xu']|click:[data-ktc='xu'];click:#kt-p-xu [data-pp]",   # Sáu trụ cột: bấm thẻ → mở đúng ngăn chi tiết, nút Phương pháp bấm được

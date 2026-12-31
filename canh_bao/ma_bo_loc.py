@@ -163,6 +163,18 @@ def _lich_phien(tu):
     return pd.offsets.CustomBusinessDay(holidays=[d for n in nam for d in ngay_nghi(n)])
 
 
+def phien_ke(ngay):
+    """Phiên giao dịch kế tiếp sau `ngay` (bỏ cuối tuần + ngày nghỉ lễ)."""
+    d = _ngay(ngay)
+    return d + _lich_phien(d)
+
+
+def phien_tu(ngay):
+    """Phiên giao dịch đầu tiên từ `ngay` trở đi: ngày nghỉ (VD 01/01) → phiên mở cửa lại; ngày giao dịch → chính nó."""
+    d = _ngay(ngay)
+    return _lich_phien(d).rollforward(d)
+
+
 def han_tu(ngay, phien_thuc=None, den=None):
     """Hạn = phiên giao dịch thứ BO_LOC_SO_PHIEN sau `ngay` (theo dõi phiên ngay+1 … ngay+N).
     phien_thuc: ngày có phiên THẬT (nến ngày VNINDEX) tới `den` → phiên đã qua đếm theo dữ liệu thật (lễ đột xuất,

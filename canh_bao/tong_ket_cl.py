@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from . import cau_hinh as C
+from .ma_bo_loc import phien_ke, phien_tu
 
 NHOM_MUA = ("MUA_MOI", "VAO_NHU_MOI", "VAO_NUA")
 TIEU_DE = {"MUA_MOI": "🟢 MUA MỚI", "VAO_NHU_MOI": "✅ VÀO NHƯ LỆNH MỚI", "VAO_NUA": "🟡 VÀO ½ KHỐI LƯỢNG",
@@ -87,7 +88,7 @@ def ds_khuyen_nghi(ra):
                     "rui_ro": _so(r.get("Rủi ro %")), "lai_ht": _so(r.get("Lãi HT (R)")),
                     "ly_do": dat_diem_mua(r, ngay, bool((ra.get("di_ngang") or {}).get("dang"))),
                     "khoi_luong": r.get("Khối lượng", ""),
-                    "hieu_luc": _ngay(r.get("Hiệu lực")), "vo_hieu": r.get("Vô hiệu khi", ""),
+                    "hieu_luc": (lambda d: d if d is None else phien_tu(d))(_ngay(r.get("Hiệu lực"))), "vo_hieu": r.get("Vô hiệu khi", ""),
                     "atr": _so((ra.get("atr") or {}).get(r["Mã"])),
                     "uu_tien": _so(r.get("Ưu tiên")), "diem_ut": _so(r.get("Điểm ưu tiên"))})
         k_ = out[-1]
@@ -343,7 +344,7 @@ def luu_ds_mua(ra, bay_gio, path=None):
     bd = ra.get("bat_day")
     if bd and not bd.get("loi") and bd.get("ngay"):   # hệ bắt đáy: lệnh ATO phiên tới (công khai – dữ liệu thị trường)
         cu["bat_day"] = {"ngay_du_lieu": bd["ngay"],
-                         "hieu_luc": f"{pd.Timestamp(bd['ngay']) + pd.offsets.BDay(1):%Y-%m-%d}",
+                         "hieu_luc": f"{phien_ke(bd['ngay']):%Y-%m-%d}",
                          "mua": list(bd.get("cho_mua") or []), "ban": dict(bd.get("cho_ban") or {}),
                          "giu": {m: {"ngay_mua": v.get("ngay_mua"), "gia_mua": v.get("gia_mua")}
                                  for m, v in (bd.get("giu") or {}).items()}}
@@ -700,7 +701,7 @@ def dong_bat_day(bd, hl=None):
         return ["", f"🎣 Hệ bắt đáy: chưa tính được ({bd['loi']})"]
     suat = tran / so
     if hl is None and bd.get("ngay"):
-        hl = pd.Timestamp(bd["ngay"]) + pd.offsets.BDay(1)
+        hl = phien_ke(bd["ngay"])
     giu, ban, mua = bd.get("giu") or {}, bd.get("cho_ban") or {}, bd.get("cho_mua") or []
     lai = lambda v: (v["gia"] / v["gia_mua"] - 1) * 100 if v.get("gia") and v.get("gia_mua") else np.nan    # noqa: E731
     hom = [f"mua {', '.join(bd['mua_moi'])}"] if bd.get("mua_moi") else []
