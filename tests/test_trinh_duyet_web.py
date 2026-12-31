@@ -165,6 +165,7 @@ TRANG = [
     "ma/index.html#AAA/quant|[data-qs='du-phong']|click:[data-qs='du-phong'];click:[data-qs='mang'];click:[data-qs='nganh'];click:[data-qs='soi-gia'];cho:200",   # Quant: đủ 5 mục
     "ma/index.html#BBB/quant|#noi-dung .trong",                 # mã chưa có bản quant
     "ma/index.html#AAA/lich-su|#noi-dung",
+    "ma/index.html#AAA/ky-thuat|[data-ktc='xu']|click:[data-ktc='xu'];click:#kt-p-xu [data-pp]",   # Sáu trụ cột: bấm thẻ → mở đúng ngăn chi tiết, nút Phương pháp bấm được
     "ma/index.html#bieu-do/AAA||cho:800",                       # biểu đồ toàn màn hình
     "ma/index.html#loc||cho:500",
     "ma/index.html#danh-muc|#dm-mau|click:#dm-mau;cho:1500",     # Danh mục của tôi: danh mục mẫu → bảng, rủi ro, tỷ trọng gợi ý

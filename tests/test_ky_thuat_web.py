@@ -18,6 +18,7 @@ def _chay(ma_js):
           h.index("// ---------------------------------------------------------------- hết chỉ báo kỹ thuật")]
     b = h[h.index("// ---------------------------------------------------------------- PHÂN TÍCH KỸ THUẬT – hàm thuần"):
           h.index("// ---------------------------------------------------------------- hết hàm thuần kỹ thuật")]
+    tro += "\n" + h[h.index("const vung_thanh ="):h.index("async function pt_tinh(")]                # thanh 3 vùng dùng chung với Thẻ điểm
     kq = subprocess.run(["node", "-e", tro + "\n" + a + "\n" + b + "\n" + ma_js], capture_output=True, text=True, timeout=60)
     assert kq.returncode == 0, kq.stderr
     return json.loads(kq.stdout)
@@ -64,17 +65,19 @@ console.log(JSON.stringify({a, b}));""")
     assert a["vg"]["nhan"] == "Gần kháng cự" and "Kháng cự 96,00–97,00" in " ".join(a["vg"]["ct"])
     assert b["vg"]["nhan"] == "Chưa đủ dữ liệu"
     assert "Khối ngoại ròng 20 phiên" in " ".join(a["dt"]["ct"])
+    assert a["xu"]["tom"] == "Giá trên MA20, MA50, MA200" and a["xu"]["hinh"].count("<i") == 5   # 5 nhóm phiếu = 5 ô
+    assert a["vg"]["so"].startswith("Cách KC") and "kháng cự 96,00" in a["vg"]["tom"] and b["vg"]["tom"] == ""
+    assert all(t["hinh"] for t in [*a.values(), *b.values()])                  # thẻ nào cũng có thanh → lưới đều nhau
 
 
 def test_o_hieu_suat_va_khoang_thap_cao():
     kq = _chay(CHUOI + """
 const k1 = hs_khoang(len, 5), k0 = hs_khoang(len, 0), kd = hs_khoang({d: ["2025-12-30", "2026-01-02"], h: [10, 12], l: [9, 11], c: [9.5, 11.5]}, 8);
-console.log(JSON.stringify({lop: [hs_lop(0.3), hs_lop(-0.07), hs_lop(0.01), hs_lop(0), hs_lop(null)], k1, k0, kd, ic: Object.keys(KT_IC).sort()}));""")
+console.log(JSON.stringify({lop: [hs_lop(0.3), hs_lop(-0.07), hs_lop(0.01), hs_lop(0), hs_lop(null)], k1, k0, kd}));""")
     assert kq["lop"] == ["t3", "g2", "t1", "", ""]
     assert "1 năm qua · từ" in kq["k1"] and "THẤP" in kq["k1"] and "Cách đáy" in kq["k1"]
     assert "1 ngày qua" in kq["k0"] and 'left:' in kq["k0"]
     assert "Từ đầu năm · từ 02/01/2026" in kq["kd"] and "THẤP 11,00" in kq["kd"]   # chỉ phiên của năm nay
-    assert kq["ic"] == sorted(["xu", "dl", "bd", "dt", "rs", "vg"])               # mỗi trụ (kt_tru id) có biểu tượng
 
 
 def test_xu_huong_thieu_du_lieu_va_di_ngang():
@@ -136,7 +139,7 @@ console.log(JSON.stringify({siet: kt_tru(mk(on))[2], cao: kt_tru(mk(vot))[2], on
   beta: kt_beta(c2, v), beta_ngan: kt_beta(c2.slice(0, 50), v.slice(0, 50)), hv0: hv0.at(-1), hv_dau: hv0[19]}));""")
     assert kq["siet"]["nhan"] == "Đang siết" and "thấp nhất 120 kỳ" in kq["siet"]["ct"][0]
     assert kq["cao"]["nhan"] == "Biến động cao" and "trên dải trên" in kq["cao"]["ct"][0]
-    assert kq["on"]["nhan"] == "Ổn định"
+    assert kq["on"]["nhan"] == "Bình thường"
     assert abs(kq["beta"] - 2) < 1e-6 and kq["beta_ngan"] is None              # lãi mã = 2 × lãi chỉ số · thiếu dữ liệu → bỏ
     assert abs(kq["hv0"]) < 1e-9 and kq["hv_dau"] is None                       # tăng đều → độ biến động 0 · chưa đủ 20 kỳ
 
@@ -161,11 +164,22 @@ const f = o => kt_tru(len, o)[4];
 console.log(JSON.stringify({
   manh: f({rs_pt: 85, rrg: [[99, 101], [99.5, 102]], cung: [["AAA", 90], ["BBB", 40]], hang: [2, 7]}),
   trai: f({rs_pt: 80, rrg: [[101, 99], [101, 98]]}),
+  hoi: f({rs_pt: 8, rrg: [[98, 100], [98.5, 100.4]]}),
   yeu: f({rs_pt: 12}),
   tam: f({rs_pt: 50, rrg: [[100.1, 100.2]]})}));""")
     m = kq["manh"]
     assert m["nhan"] == "Cải thiện" and m["muc"] == "t" and m["so"] == "RS 85"           # RS ≥ 70 + RRG cải thiện
     assert "xếp RS 2/7" in m["ct"][-1] and 'href="#AAA/ky-thuat"' in m["ct"][-1]
-    assert kq["trai"]["nhan"] == "Trung bình"                                          # RS mạnh nhưng RRG suy yếu
+    assert m["tom"] == "Mạnh hơn 85% số mã · RRG Cải thiện" and 'class="vach"' in m["hinh"]   # chữ + thanh trên thẻ
+    assert kq["trai"]["nhan"] == "Mạnh, đang chững" and kq["trai"]["muc"] == "d"       # RS mạnh nhưng RRG suy yếu
+    assert kq["hoi"]["nhan"] == "Yếu, đang hồi" and kq["hoi"]["muc"] == "d" and "Yếu hơn 92% số mã" in kq["hoi"]["tom"]   # RS yếu nhưng RRG đang lên
     assert kq["yeu"]["nhan"] == "Yếu hơn thị trường" and kq["yeu"]["muc"] == "g"       # RS < 30, chưa có RRG
     assert kq["tam"]["nhan"] == "Trung bình" and "gần tâm" in " ".join(kq["tam"]["ct"])
+
+
+def test_vung_gia_khong_con_ho_tro():
+    kq = _chay(CHUOI + """
+const v = (loai, lo, hi, cach) => ({loai, lo, hi, cach, cham: 2});
+console.log(JSON.stringify([[v("khang_cu", 99, 100, .1)], [v("ho_tro", 80, 81, .1)], [v("ho_tro", 80, 81, .1), v("khang_cu", 99, 100, .05)]].map(vung => kt_tru(len, {vung})[5])));""")
+    assert [t["nhan"] for t in kq] == ["Dưới mọi vùng", "Trên mọi vùng", "Giữa vùng"]
+    assert kq[0]["tom"] == "Chưa có hỗ trợ · kháng cự 99,00" and kq[2]["so"] == "Cách KC 5,0%"   # vùng gần nhất

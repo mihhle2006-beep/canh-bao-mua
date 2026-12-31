@@ -29,7 +29,7 @@ def test_tach_giu_nguyen_ma_nguon():
     assert len(khung.encode()) < 0.25 * len(s.encode()) and khung.rstrip().endswith("</body>\n</html>")
 
 
-@pytest.mark.parametrize("hong", [HTML, HTML.replace("__BAN__", BAN).replace('"use strict";\n', "", 1), "<html></html>"])
+@pytest.mark.parametrize("hong", [HTML, HTML.replace("__BAN__", BAN).replace('"use strict";\n', "", 1), "<html></html>"], ids=["chua_ghi_ban", "doi_cau_truc", "trang_la"])   # không đặt tên → pytest lấy cả trang làm tên, vượt giới hạn biến môi trường
 def test_khong_dung_dang_thi_giu_trang_mot_file(tmp_path, hong):
     """Chưa ghi mã bản / đổi cấu trúc trang → báo lỗi và KHÔNG đụng vào index.html (web vẫn chạy bản một file)."""
     for f in ("bieu_do.js", "doc_bd.js"):
