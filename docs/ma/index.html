@@ -13,12 +13,13 @@
    dữ liệu mã → thư viện, nối đuôi nhau). Đợt 1 = đủ để hiện tên mã, giá, nến; đợt 2 đi sau để không giành mạng. lay() dùng lại đúng lượt gọi này.
    DL_BAN: cong_cu/goi_trang.py ghi dấu NỘI DUNG các tệp ít đổi (danh sách mã…) → nội dung không đổi thì dùng bản trong máy (sw.js). */
 var SOM = {}, DL_BAN = {};
+var TT_TEP = "../thi_truong/du_lieu.json";                            // goi_trang.py đổi sang bản gọn du_lieu/thi_truong.json
 var DS_TEP = "du_lieu/" + (DL_BAN["ds_cot.json"] ? "ds_cot.json" : "ds.json");      // danh sách mã dạng cột: cùng nội dung, nhẹ hơn ~40%
 function url_dl(u) { var b = DL_BAN[u.replace("du_lieu/", "")]; return b ? [u + "?h=" + b, "default"] : [u + (u.indexOf("?") < 0 ? "?" : "&") + "t=" + Math.floor(Date.now() / 300000), "no-store"]; }
 (function () {
   var h = decodeURIComponent(location.hash.slice(1)).split("/"), m = h[0] === "bieu-do" ? h[1] : h[0], co = /^[A-Z0-9]{3}$/.test(m || "");
   function goi(u, sau) { var d = url_dl(u), g = function () { return fetch(d[0], {cache: d[1]}); }; return SOM[d[0]] = (sau ? sau.then(g) : g()).catch(function () { return null; }); }
-  var dot1 = Promise.all([DS_TEP, "../thi_truong/du_lieu.json"].concat(co ? ["ma", "gia", "dn", "gia_dai"].map(function (x) { return "du_lieu/" + x + "/" + m + ".json"; }).concat("du_lieu/du_phong.json") : []).map(function (u) { return goi(u); }));
+  var dot1 = Promise.all([DS_TEP, TT_TEP].concat(co ? ["ma", "gia", "dn", "gia_dai"].map(function (x) { return "du_lieu/" + x + "/" + m + ".json"; }).concat("du_lieu/du_phong.json") : []).map(function (u) { return goi(u); }));
   if (!co) return;
   ["quant/ds.json"].concat(!h[1] || h[1] === "tong-quan" ? ["bctc/" + m + ".json", "cau_truc_bctc.json", "chi_tieu.json"] : []).forEach(function (x) { goi("du_lieu/" + x, dot1); });
   dot1.then(function () { var l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = "lib/lightweight-charts.standalone.production.js?v=5.1.0"; document.head.appendChild(l); });
@@ -977,7 +978,7 @@ table.sk{table-layout:fixed}table.sk th:nth-child(1){width:150px}table.sk th:nth
 <nav class="rail" id="rail" aria-label="Công cụ"><button id="rail-td" title="Danh sách theo dõi (watchlist)" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5-4.8-4.6 6.6-.9z"/></svg></button><button id="rail-cp" title="Đọc biểu đồ – giải thích tự động: vùng giá, xu hướng, mẫu hình, điều kiện chọn mã, tín hiệu bot" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16l4.5-4.5 3.5 3 5-6"/><circle cx="16.5" cy="15.5" r="3.6"/><path d="M19.2 18.2 22 21"/></svg></button><button id="rail-full" title="Toàn màn hình" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></nav>
 <script>
 "use strict";
-const DL = "du_lieu/", TT = "../thi_truong/du_lieu.json";
+const DL = "du_lieu/";
 // ô công cụ ở trang đầu: [địa chỉ, tên, mô tả ngắn, màu nền biểu tượng, nét SVG 24×24] – Thị trường / Tổng hợp ở nút chuyển trang
 const CONG_CU = [["#bieu-do", "Biểu đồ", "nến · chỉ báo · vẽ", "#2E7D32", '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
   ["#loc", "Lọc cổ phiếu", "KQKD · kỹ thuật", "#1f6feb", '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>'],
@@ -1093,10 +1094,13 @@ async function lay_o() {
   }
   return null;
 }
+let TT_O = 0;                                            // bản nền: địa chỉ chỉ đổi 5 phút / lần (url_dl) → đã có thì thôi, không tải lại mỗi 30 giây
 async function tai_thi_truong() {
-  const [m0, o] = await Promise.all([lay(TT, false), lay_o()]);
-  const m = o && o.cap_nhat && (!m0 || !m0.cap_nhat || o.cap_nhat > m0.cap_nhat) ? o : m0;
-  if (!m) return;
+  const o5 = Math.floor(Date.now() / 300000);
+  const [m0, o] = await Promise.all([o5 === TT_O ? null : lay(TT_TEP, false), lay_o()]);
+  if (m0) TT_O = o5;
+  const m = [m0, o].reduce((a, x) => x && (!a || (x.cap_nhat || "") > (a.cap_nhat || "")) ? x : a, MKT);
+  if (!m || m === MKT) return;
   MKT = m; LIVE = {}; BOT = {};
   const c = m.loc?.cot || [];
   for (const r of m.loc?.dong || []) { const o = {}; c.forEach((k, i) => o[k] = r[i]); LIVE[o.ma] = o; }
@@ -6350,6 +6354,7 @@ async function nhac_kiem_cu() {                         // những phiên đã q
 async function kiem_ban_moi() {
   if (!/^[0-9a-f]{10}$/.test(BAN)) return;                       // chạy cục bộ / chưa qua bước triển khai
   try {
+    if (Date.parse((await fetch(location.pathname + "?ban=" + Date.now(), {method: "HEAD", cache: "no-store"})).headers.get("last-modified")) === Date.parse(document.lastModified)) return;   // chưa triển khai lại từ lúc mở → khỏi tải lại cả trang
     const t = await (await fetch(location.pathname + "?ban=" + Date.now(), {cache: "no-store"})).text();
     const m = t.match(/const BAN = "([0-9a-f]{10})"/);
     if (!m || m[1] === BAN) return;

@@ -135,10 +135,10 @@ def _site(tmp_path, monkeypatch):
     for ma, g0, s in (("AAA", 25000.0, 1), ("BBB", 60000.0, 2)):
         (dl / "gia" / f"{ma}.json").write_text(json.dumps(_gia(ma, g0, seed=s)), encoding="utf-8")
     _quant(dl / "quant")
-    goi_ban(site / "ma")                                         # chạy đúng bản đưa lên web: ghi mã bản + tách trang.js + dấu dữ liệu ít đổi
     bang = _du_lieu_bang(tmp_path, monkeypatch)
     (site / "thi_truong").mkdir()
     shutil.copy(bang, site / "thi_truong" / "du_lieu.json")
+    goi_ban(site / "ma")                                         # chạy đúng bản đưa lên web: ghi mã bản + tách trang.js + dấu dữ liệu ít đổi + giá thị trường bản gọn
     (site / "bang").mkdir()
     shutil.copy(os.path.join(GOC, "trang_bang", "index.html"), site / "bang" / "index.html")
     shutil.copy(bang, site / "bang" / "du_lieu.json")

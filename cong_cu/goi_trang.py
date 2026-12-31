@@ -10,6 +10,7 @@ nội dung y nguyên → trước đây lần nào mở cũng tải lại danh s
 trang.js không tải được → xoá bản đã giữ, tải lại trang 1 lần; vẫn hỏng → hiện nút tải lại (không để trang trắng).
 
 Cách dùng: python cong_cu/goi_trang.py _site/ma      (không tách được → giữ nguyên trang một file, thoát mã 1)"""
+import glob
 import hashlib
 import json
 import os
@@ -48,7 +49,9 @@ def tach(html):
     return khung.replace("</title>\n", "</title>\n" + KHOI % (ban, ban), 1), js, ban      # đứng trước khối TẢI SỚM: được tải đầu tiên
 
 
-IT_DOI = ("ds.json", "ds_cot.json", "quant/ds.json", "cau_truc_bctc.json", "chi_tieu.json")
+IT_DOI = ("ds.json", "ds_cot.json", "quant/ds.json", "cau_truc_bctc.json", "chi_tieu.json", "du_phong.json", "su_kien.json")
+TT_GOC = 'TT_TEP = "../thi_truong/du_lieu.json"'
+TT_BO = ("quy", "ban_do", "tac_dong", "vni_tuan", "chien_luoc", "nganh", "khoi_ngoai", "tu_doanh", "nhom")      # trang Tra cứu không đọc
 
 
 def dau_du_lieu(thu_muc):
@@ -78,14 +81,45 @@ def ds_cot(thu_muc):
         json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
 
 
+def thi_truong_gon(thu_muc):
+    """../thi_truong/du_lieu.json → du_lieu/thi_truong.json bỏ các phần chỉ Bảng thị trường dùng: mỗi lần mở trang nhẹ đi ~1/3. Chưa có tệp → bỏ qua."""
+    p = os.path.join(thu_muc, "..", "thi_truong", "du_lieu.json")
+    if not os.path.exists(p):
+        return False
+    with open(p, encoding="utf-8") as f:
+        d = json.load(f)
+    with open(os.path.join(thu_muc, "du_lieu", "thi_truong.json"), "w", encoding="utf-8") as f:
+        json.dump({k: v for k, v in d.items() if k not in TT_BO}, f, ensure_ascii=False, separators=(",", ":"))
+    return True
+
+
+def bam_ma(thu_muc):
+    """du_lieu/<loại>/<MÃ>.json → du_lieu/bam/<MÃ>.json {loại: 10 ký tự đầu SHA-1}: sw.js dùng bản trong máy khi nội dung chưa đổi."""
+    goc, bam = os.path.join(thu_muc, "du_lieu"), {}
+    for p in glob.glob(os.path.join(goc, "*", "*.json")):
+        loai, ma = os.path.basename(os.path.dirname(p)), os.path.basename(p)[:-5]
+        if loai != "bam" and re.fullmatch("[A-Z0-9]{3}", ma):
+            with open(p, "rb") as f:
+                bam.setdefault(ma, {})[loai] = hashlib.sha1(f.read()).hexdigest()[:10]
+    os.makedirs(os.path.join(goc, "bam"), exist_ok=True)
+    for ma, d in bam.items():
+        with open(os.path.join(goc, "bam", ma + ".json"), "w", encoding="utf-8") as f:
+            json.dump(d, f, separators=(",", ":"))
+
+
 def goi(thu_muc):
     p = os.path.join(thu_muc, "index.html")
     with open(p, encoding="utf-8") as f:
         khung, js, ban = tach(f.read())
     if khung.count(" DL_BAN = {};") != 1:
         raise ValueError("không thấy chỗ ghi dấu dữ liệu")
+    if khung.count(TT_GOC) != 1:
+        raise ValueError("không thấy chỗ ghi tệp giá thị trường")
     ds_cot(thu_muc)
+    bam_ma(thu_muc)
     khung = khung.replace(" DL_BAN = {};", f" DL_BAN = {json.dumps(dau_du_lieu(thu_muc))};")
+    if thi_truong_gon(thu_muc):
+        khung = khung.replace(TT_GOC, 'TT_TEP = "du_lieu/thi_truong.json"')
     for ten in ("bieu_do.js", "doc_bd.js"):
         q = os.path.join(thu_muc, ten)
         with open(q, encoding="utf-8") as f:

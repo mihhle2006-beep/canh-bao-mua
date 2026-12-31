@@ -2,10 +2,10 @@
 import fs from "node:fs"; import http from "node:http"; import path from "node:path"; import {createRequire} from "node:module";
 const {chromium, devices} = createRequire(import.meta.url)("playwright"), [site, moi] = process.argv.slice(2);
 const MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json"};
-let dem = 0, dem_ds = 0, ds_khac = false, ma = path.join(site, "ma"), che = null, tat = false;           // che: "404" | nội dung trả thay trang.js; tat: máy chủ mất mạng
+let dem_gia = 0, dem = 0, dem_ds = 0, ds_khac = false, ma = path.join(site, "ma"), che = null, tat = false;           // che: "404" | nội dung trả thay trang.js; tat: máy chủ mất mạng
 const sv = http.createServer((q, r) => {
   if (tat) return q.socket.destroy();
-  const p = decodeURIComponent(new URL(q.url, "http://x").pathname), la = p === "/ma/trang.js"; if (la) dem++; if (p === "/ma/du_lieu/ds_cot.json") dem_ds++;
+  const p = decodeURIComponent(new URL(q.url, "http://x").pathname), la = p === "/ma/trang.js"; if (la) dem++; if (p === "/ma/du_lieu/ds_cot.json") dem_ds++; if (p === "/ma/du_lieu/gia/AAA.json") dem_gia++;
   if (la && che) { r.writeHead(che === "404" ? 404 : 200, {"content-type": MIME[".js"]}); return r.end(che === "404" ? "" : che); }
   let f = p.startsWith("/ma/") && !p.startsWith("/ma/du_lieu/") ? path.join(ma, p.slice(4)) : path.join(site, p);
   fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, {"content-type": MIME[path.extname(f)] || "application/octet-stream", "cache-control": "no-store"}); r.end(ds_khac && p === "/ma/du_lieu/ds_cot.json" ? Buffer.concat([b, Buffer.from(" ")]) : b); });
@@ -20,6 +20,14 @@ const giu = async (p, duoi) => { for (let i = 0; i < 60; i++) { if (await co_giu
   const c = await b.newContext(); await chan(c);
   let p = await mo(c); kq.lan1 = dem; await giu(p, "trang.js?ban=0123456789"); await giu(p, "/du_lieu/ds_cot.json?ban="); await p.close();
   dem = dem_ds = 0; p = await mo(c); await p.waitForTimeout(300); kq.lan2 = dem; kq.ds2 = dem_ds; await p.close();
+  {                                                                                                      // dữ liệu từng mã: không đổi → không tải lại; đổi → lấy bản mới; thiếu tệp dấu → tải như cũ
+    const f = path.join(site, "ma/du_lieu/gia/AAA.json"), h = path.join(site, "ma/du_lieu/bam/AAA.json"), cu = fs.readFileSync(f), dau = fs.readFileSync(h, "utf8");
+    const xem = async () => { dem_gia = 0; const t = await mo(c); await t.waitForTimeout(300); const x = [dem_gia, await t.evaluate(() => KHO.AAA.g.cap_nhat)]; await t.close(); return x; };
+    kq.gia = [(await xem())[0]];
+    const d = JSON.parse(cu); d.cap_nhat = "MOI"; fs.writeFileSync(f, JSON.stringify(d));
+    fs.rmSync(h); await c.serviceWorkers()[0].evaluate(() => BAM.clear()); kq.gia.push(...await xem());
+    fs.writeFileSync(f, cu); fs.writeFileSync(h, dau); await c.serviceWorkers()[0].evaluate(() => BAM.clear()); kq.gia.push((await xem())[0], (await xem())[0]);
+  }
   { const k = await b.newContext(); await chan(k); ds_khac = true; const q = await mo(k); await giu(q, "trang.js?ban="); await q.waitForTimeout(500); kq.ds_sai_dau = await co_giu(q, "/du_lieu/ds_cot.json?ban="); ds_khac = false; await k.close(); }
   const cu = fs.readFileSync(path.join(ma, "trang.js")); ma = moi;                                       // đưa code mới lên, CDN còn trả trang.js cũ một lúc
   che = cu; p = await mo(c); await p.waitForTimeout(500); await p.close(); dem = 0; che = null;
@@ -31,6 +39,13 @@ const giu = async (p, duoi) => { for (let i = 0; i < 60; i++) { if (await co_giu
   const c = await b.newContext(); await chan(c); dem = 0; che = "404";
   const p = await c.newPage(); await p.goto(goc + "#AAA"); await p.waitForFunction(() => /Chưa tải được trang/.test(document.body.innerText), null, {timeout: 15000});
   kq.hong = {lan_tai: dem, chu: await p.$eval("#noi-dung", e => e.innerText)}; che = null; await c.close();
+}
+{                                                                                                         // Bảng thị trường: số về sau, trang không nhảy (từ lần mở thứ hai)
+  const c = await b.newContext({...devices["iPhone 13"]}); await chan(c); kq.nhay = [];
+  await c.route(/\/bang\/du_lieu\.json/, async r => { await new Promise(o => setTimeout(o, 900)); await r.continue(); });
+  await c.addInitScript(() => { window.__n = 0; new PerformanceObserver(l => l.getEntries().forEach(x => { __n += x.value; })).observe({type: "layout-shift", buffered: true}); });
+  for (let i = 0; i < 2; i++) { const p = await c.newPage(); await p.goto(goc.replace("/ma/", "/bang/")); await p.waitForSelector("#cs > *"); await p.waitForTimeout(500); kq.nhay.push(+(await p.evaluate(() => __n)).toFixed(3)); await p.close(); }
+  await c.close();
 }
 {
   const c = await b.newContext({...devices["iPhone 13"]}); await chan(c); const p = await mo(c), d = kq.dt = {};
