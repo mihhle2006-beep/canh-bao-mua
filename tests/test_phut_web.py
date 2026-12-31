@@ -17,7 +17,7 @@ def test_cap_nhat_noi_file_cu_va_cat_ngay(tmp_path, monkeypatch):
     now = 1_790_000_000
     cu = [now - 200 * 86400, now - 10 * 86400]                       # nến 200 ngày trước (1' chỉ giữ 95 ngày) + 10 ngày trước
     (tmp_path / "phut" / "1").mkdir(parents=True)
-    (tmp_path / "phut" / "1" / "AAA.json").write_text(json.dumps(P.ma_hoa(cu, [1, 2], [1, 2], [1, 2], [1, 2], [5, 6])))
+    (tmp_path / "phut" / "1" / "AAA.json").write_text(json.dumps(P.ma_hoa(cu, [1, 2], [1, 2], [1, 2], [1, 2], [5, 6]) | {"kieu": P.KIEU_NEN}))
     goi = []
 
     def tai(ma, res, tu, den, so_lan=3):
@@ -30,6 +30,43 @@ def test_cap_nhat_noi_file_cu_va_cat_ngay(tmp_path, monkeypatch):
     assert t == [now - 10 * 86400, now - 86400] and o == [2.5, 3] and v == [7, 8]
     monkeypatch.setattr(P, "tai", lambda *a, **k: None)              # lỗi mạng: giữ file cũ
     assert P.cap_nhat(str(tmp_path), "AAA", "1", now) == 2
+
+
+def test_cap_nhat_nguon_dieu_chinh_gia_thi_nhan_nen_cu(tmp_path, monkeypatch):
+    """Nguồn trừ cổ tức cho giá quá khứ → nến cũ ngoài đoạn vừa tải nhân cùng hệ số; file chưa có dấu kiểu → tải lại cả đoạn."""
+    now = 1_790_000_000
+    t = [now - k * 86400 for k in (30, 20, 2, 1)]
+    p = tmp_path / "phut" / "5" / "AAA.json"
+    p.parent.mkdir(parents=True)
+    goi = []
+
+    def tai(ma, res, tu, den, so_lan=3):
+        goi.append(tu)
+        x = [s for s in t[1:] + [now] if s >= tu]
+        return [x] + [[he * 20.0] * len(x)] * 4 + [[1] * len(x)]
+    monkeypatch.setattr(P, "tai", tai)
+    for he, dau, mong in ((0.8, {"kieu": P.KIEU_NEN}, 16.0), (0.8, {}, 16.0), (1.0, {"kieu": P.KIEU_NEN}, 20.0), (1.0002, {"kieu": P.KIEU_NEN}, 20.0)):
+        p.write_text(json.dumps(P.ma_hoa(t, *[[20.0] * 4] * 4, [1] * 4) | dau))
+        P.cap_nhat(str(tmp_path), "AAA", "5", now)
+        d = json.loads(p.read_text())
+        assert P.giai_ma(d)[4] == [mong] * 5 and d["kieu"] == P.KIEU_NEN, (he, dau)
+    assert goi[0] == t[-1] - 3 * 86400 and goi[1] == now - P.GIU_NGAY["5"] * 86400
+
+
+def test_va_gia_ngay_quanh_ngay_chot_quyen(tmp_path):
+    """Nến phút trừ quyền sớm: trước ngày chốt nến vá phải về giá thật; tới ngày chốt thì các nến trước đó mới bị hạ."""
+    from datetime import datetime
+    s = lambda d: int(datetime.fromisoformat(f"{d}T14:45:00+07:00").timestamp())          # noqa: E731
+    for tm in ("gia", "dn", "phut/5"):
+        (tmp_path / tm).mkdir(parents=True)
+    nen = [18.0, 18.0, 18.9]                                                               # giá thật 20 · 20 · 21, hệ số 0,9
+    (tmp_path / "phut/5/HNA.json").write_text(json.dumps(P.ma_hoa([s(f"2026-12-{d}") for d in (29, 30, 31)], *[nen] * 4, [100] * 3)))
+    for chot, mong in (("2027-01-04", [20.0, 20.0, 21.0]), ("2026-12-31", [18.0, 18.0, 18.9])):
+        (tmp_path / "gia/HNA.json").write_text(json.dumps({"d": ["2026-12-29", "2026-12-30"], "kieu": 2, **{k: [20.0, 20.0] for k in ("o", "h", "l", "c", "c0")}}))
+        (tmp_path / "dn/HNA.json").write_text(json.dumps({"sk": [{"ma_sk": "DIV", "ngay": chot}, {"ma_sk": "AGME", "ngay": "2026-12-31"}]}))
+        assert P.va_gia_ngay(str(tmp_path), "HNA", "2027-01-01") == 1
+        r = json.loads((tmp_path / "gia/HNA.json").read_text())
+        assert r["c"] == mong and r["c0"][:2] == [20.0, 20.0] and r["c0"][2] == mong[2]
 
 
 def test_chon_ma_thanh_khoan(tmp_path):

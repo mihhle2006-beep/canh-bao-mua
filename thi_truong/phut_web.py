@@ -25,6 +25,7 @@ import requests
 
 URL = "https://services.entrade.com.vn/chart-api/v2/ohlcs/stock"
 GIU_NGAY = {"1": 95, "5": 370}
+KIEU_NEN = 2                                               # file chưa có dấu này (nối lệch thang giá) → tải lại cả đoạn nguồn còn giữ, 1 lần
 SO_MA = 0                                                  # 0 = mọi mã (từ 07/11/2026; trước là 400 mã thanh khoản cao nhất)
 SO_MA_PHIEN = 60
 VN = timezone(timedelta(hours=7))
@@ -86,17 +87,25 @@ def tai(ma, res, tu, den, so_lan=3):
 
 
 def cap_nhat(thu_muc, ma, res, bay_gio):
-    """Nối nến mới vào file cũ, cắt theo GIU_NGAY → số nến (0 = không có)."""
+    """Nối nến mới vào file cũ, cắt theo GIU_NGAY → số nến (0 = không có). Nguồn trừ cổ tức / chia tách cho cả giá quá khứ → nến cũ
+    nhân theo hệ số ở chỗ nối, không thì biểu đồ phút có bước nhảy giả (01/01/2027: SJS 36 %, BID 15 %)."""
     p = os.path.join(thu_muc, "phut", res, f"{ma}.json")
     try:
-        cu = giai_ma(json.load(open(p, encoding="utf-8")))
+        with open(p, encoding="utf-8") as f:
+            d = json.load(f)
+        cu = giai_ma(d)
     except (OSError, ValueError, KeyError, TypeError):
-        cu = [[], [], [], [], [], []]
-    tu = (cu[0][-1] - 3 * 86400) if cu[0] else bay_gio - GIU_NGAY[res] * 86400
+        d, cu = {}, [[], [], [], [], [], []]
+    tai_het = not cu[0] or d.get("kieu") != KIEU_NEN
+    tu = bay_gio - GIU_NGAY[res] * 86400 if tai_het else cu[0][-1] - 3 * 86400
     moi = tai(ma, res, tu, bay_gio + 86400)
     if moi is None:
         return len(cu[0])
     gop = {t: tuple(a[i] for a in cu[1:]) for i, t in enumerate(cu[0])}
+    chung = [(a, gop[int(t)][0]) for t, a in zip(moi[0], moi[1]) if a and gop.get(int(t), (0,))[0] > 0][:20]     # giá MỞ: nến đang chạy cũng không đổi
+    a, b = sum(x for x, _ in chung), sum(y for _, y in chung)
+    if chung and abs(a / b - 1) > 0.003 and abs(a - b) / len(chung) > 0.006:       # 0,006: quá sai số làm tròn 0,01 của file
+        gop = {t: (*(x * a / b for x in n[:4]), n[4]) for t, n in gop.items()}
     for i, t in enumerate(moi[0]):
         if None not in (moi[1][i], moi[2][i], moi[3][i], moi[4][i]):
             gop[int(t)] = (moi[1][i], moi[2][i], moi[3][i], moi[4][i], moi[5][i] if i < len(moi[5]) else 0)
@@ -105,6 +114,8 @@ def cap_nhat(thu_muc, ma, res, bay_gio):
         return 0
     os.makedirs(os.path.dirname(p), exist_ok=True)
     d = ma_hoa(tg, *[[gop[t][k] for t in tg] for k in range(5)])
+    if moi[0] or not tai_het:
+        d["kieu"] = KIEU_NEN
     with open(p, "w", encoding="utf-8") as f:
         json.dump(d, f, separators=(",", ":"))
     return len(tg)
@@ -133,6 +144,15 @@ def doc_bang(duong):
         c = j["loc"]["cot"]
         return j["phien"], {r[c.index("ma")]: {k: r[c.index(k)] for k in ("nn", "gt", "co_gd") if k in c} for r in j["loc"]["dong"]}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def ngay_chot(thu_muc, ma, sau):
+    """Ngày chốt quyền (cổ tức / phát hành) đầu tiên sau ngày `sau` trong dn/<MÃ>.json | None."""
+    try:
+        with open(os.path.join(thu_muc, "dn", f"{ma}.json"), encoding="utf-8") as f:
+            return min((s["ngay"] for s in json.load(f).get("sk") or [] if s.get("ma_sk") in ("DIV", "ISS") and s["ngay"] > sau), default=None)
+    except (OSError, ValueError, KeyError, TypeError):
         return None
 
 
@@ -168,11 +188,21 @@ def va_gia_ngay(thu_muc, ma, han, phien=(), bang=None):
         if k < len(g["nn"]) and g["nn"][k] is None:
             g["nn"][k], sua = bm[ma]["nn"], 1
     n = len(g["d"])
+    # nến phút trừ quyền TRƯỚC ngày chốt 1–2 phiên, nến ngày trừ đúng ngày chốt → quy về một thang: chưa tới ngày chốt thì nâng nến
+    # vá, từ ngày chốt thì hạ các nến ngày trước đó (HNA 31/12/2026: vá 18,15 trong khi giá thật 19,75)
+    r = [g["c"][k] / c[ngay[x][-1]] for k, x in list(enumerate(g["d"]))[-5:] if x in ngay and g.get("kieu")]
+    he = r[-1] if r and max(r) / min(r) < 1.005 and abs(r[-1] - 1) > 0.005 else 1
+    chot = ngay_chot(thu_muc, ma, g["d"][-1]) if he != 1 else None
     for d in them:
         ix = ngay.get(d)
+        if chot and d >= chot and he != 1:
+            for k in {"o", "h", "l", "c", "bq"} & set(g):
+                g[k] = [x and round(x / he, 2) for x in g[k]]
+            he = 1
         if ix:
-            moi = {"o": o[ix[0]], "h": max(h[i] for i in ix), "l": min(l_[i] for i in ix), "c": c[ix[-1]], "c0": c[ix[-1]],
-                   "v": sum(v[i] for i in ix), "gt": round(sum(v[i] * c[i] for i in ix) / 1e6, 2)}
+            moi = {k: round(x * he, 2) for k, x in (("o", o[ix[0]]), ("h", max(h[i] for i in ix)), ("l", min(l_[i] for i in ix)),
+                                                    ("c", c[ix[-1]]), ("c0", c[ix[-1]]))}
+            moi |= {"v": sum(v[i] for i in ix), "gt": round(sum(v[i] * c[i] for i in ix) * he / 1e6, 2)}
             r = bm.get(ma) if d == bd else None
             if r and r.get("gt") is not None:
                 moi["gt"] = r["gt"]

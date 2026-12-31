@@ -258,4 +258,4 @@ jobs:
         run: |
           curl -sf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/bang_thi_truong.yml/dispatches" \
-            -d '{"ref":"main"}' && echo "Đã gọi Bang thi truong" || echo "::warning::Gọi Bang thi truong lỗi – trang cập nhật ở lần chạy sau"
+            -d '{"ref":"main","inputs":{"giu_bang":"true"}}' && echo "Đã gọi Bang thi truong" || echo "::warning::Gọi Bang thi truong lỗi – trang cập nhật ở lần chạy sau"
