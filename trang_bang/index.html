@@ -1573,7 +1573,21 @@ addEventListener("hashchange", () => {                  // #vi-mo/<chủ đề> 
   const m = location.hash.match(/^#vi-mo(?:\/([a-z_]+))?/); if (!m) return;
   if (m[1]) ST.vm_cd = m[1]; ST.vm_tim = ""; if (ST.tab !== "vm") doi_tab("vm"); else ve_cd(); });
 // ---------- điều khiển ----------
+// Ctrl / Cmd + Z: về tab vừa xem – cùng danh sách "lui" với trang Tra cứu mã (docs/ma/index.html); trang này nhớ tab trong ST nên địa chỉ chỉ cần đường dẫn
+const lui_doc = () => { try { return JSON.parse(sessionStorage.getItem("lui") || "[]"); } catch (e) { return []; } };
+const lui_ghi = a => { try { sessionStorage.setItem("lui", JSON.stringify(a.slice(-50))); } catch (e) {} };
+let LUI_BO = false;
+const lui_them = x => { if (LUI_BO) return; const a = lui_doc(); if (a[a.length - 1] !== x) { a.push(x); lui_ghi(a); } };
+{ const a = lui_doc(); if (a[a.length - 1] === location.pathname) { a.pop(); lui_ghi(a); } }
+addEventListener("pagehide", () => lui_them(location.pathname));
+addEventListener("pageshow", () => { LUI_BO = false; });
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z" || e.target.closest?.("input:not([type=checkbox],[type=radio],[type=range]),textarea,[contenteditable]") || document.querySelector("dialog[open]")) return;
+  const a = lui_doc(); let x; do x = a.pop(); while (x === location.pathname || x && x[0] !== "/" && !document.querySelector(x)?.matches("[aria-pressed=false],[aria-selected=false]"));   // bỏ mục đang đứng sẵn / không còn
+  lui_ghi(a); if (!x) return; e.preventDefault(); LUI_BO = true;
+  if (x[0] === "/") location.href = x; else { document.querySelector(x).click(); LUI_BO = false; } });
 function doi_tab(t) {
+  if (t !== ST.tab) lui_them(`.tab [data-tab="${ST.tab}"]`);
   ST.tab = t; luu_st();
   for (const b of document.querySelectorAll(".tab button")) b.setAttribute("aria-selected", String(b.dataset.tab === t));
   $("#tq").hidden = t !== "tq"; $("#loc").hidden = t !== "loc"; $("#quy").hidden = t !== "quy"; $("#vm").hidden = t !== "vm";

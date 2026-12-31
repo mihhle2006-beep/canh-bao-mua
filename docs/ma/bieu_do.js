@@ -36,8 +36,10 @@ function luu() {
     localStorage.removeItem(KHOA_CU); luu();
   } catch (e) {}
 })();
+let VE_MOI = false;                                     // đã vẽ / sửa từ lúc mở trang này → Ctrl+Z là hoàn tác nét vẽ; chưa → để trang dùng (về tab vừa xem)
+globalThis.addEventListener?.("hashchange", () => { VE_MOI = false; });
 const LS = {};                                          // lịch sử hoàn tác / làm lại theo mã
-const chup = ma => { const h = LS[ma] || (LS[ma] = {lui: [], toi: []}); h.lui.push(JSON.stringify(KHO[ma] || [])); if (h.lui.length > 60) h.lui.shift(); h.toi = []; };
+const chup = ma => { VE_MOI = true; const h = LS[ma] || (LS[ma] = {lui: [], toi: []}); h.lui.push(JSON.stringify(KHO[ma] || [])); if (h.lui.length > 60) h.lui.shift(); h.toi = []; };
 function hoan_tac(toi = false) {
   const ma = C?.ma, h = LS[ma]; if (!h) return;
   const a = toi ? h.toi : h.lui, b = toi ? h.lui : h.toi; if (!a.length) return;
@@ -877,7 +879,7 @@ function bam_thanh(e) {
 document.addEventListener("keydown", e => {
   if (!C?.tuong_tac || !document.body.contains(C.el)) return;
   const t = e.target; if (t && (t.closest?.("input,textarea,select,[contenteditable]"))) return;
-  if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")) { e.preventDefault(); return hoan_tac(e.shiftKey); }
+  if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")) { if (!e.shiftKey && !VE_MOI) return; e.preventDefault(); return hoan_tac(e.shiftKey); }
   if ((e.ctrlKey || e.metaKey) && (e.key === "y" || e.key === "Y")) { e.preventDefault(); return hoan_tac(true); }
   if (e.key === "Escape") { if (TAM || CONG_HT) { TAM = null; dat_cong(null); cap_nhat(); e.stopImmediatePropagation(); } else if (CHON) { CHON = null; cap_nhat(); } return; }
   if (e.key === "Enter" && TAM && CONG[TAM.c].so === 0) { TAM.p.pop(); if (TAM.p.length > 1) hoan_tat(); else { TAM = null; cap_nhat(); } return; }
