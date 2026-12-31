@@ -581,7 +581,7 @@ svg.spark{width:64px;height:20px;display:block;margin-left:auto}
 .dn-ds{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.45}.dn-ds li{display:flex;gap:7px;align-items:baseline;margin:2px 0}.dn-ds li .cham{position:relative;top:1px}
 @media (max-width:700px){.dn-than{grid-template-columns:minmax(0,1fr)}.dn-than svg{max-width:280px;margin:0 auto}}
 .dm-than{padding:10px 14px 4px}.dm-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.dm-form input{border:1px solid var(--vien);border-radius:8px;padding:6px 10px;font:inherit;font-size:13.5px;min-width:0;width:150px;background:var(--the);color:var(--chu)}
+.dm-form input{border:1px solid var(--vien);border-radius:8px;padding:6px 10px;font:inherit;font-size:13.5px;min-width:0;width:176px;background:var(--the);color:var(--chu)}
 .dm-form input[name=ma]{width:120px;text-transform:uppercase}
 .dm-nhap{margin:8px 0 0;font-size:13px}.dm-nhap summary{cursor:pointer;color:var(--nhan);font-weight:600}
 .dm-nhap textarea{width:100%;box-sizing:border-box;font:13px/1.5 ui-monospace,monospace;border:1px solid var(--vien);border-radius:8px;padding:8px;margin:6px 0}
@@ -4637,7 +4637,7 @@ function co_tuc(ma, k) {
   const ls = [...S.tien.map(x => ({...x, loai_: "Tiền mặt", gt: `${so(x.gia_tri, 0)} đ/CP`})), ...S.cp.map(x => ({...x, loai_: "Cổ phiếu", gt: `${ty_le_cp(x.ty_le * 100)} (${so(x.ty_le * 100, 0)}%)`}))]
     .sort((a, b) => a.ngay < b.ngay ? 1 : -1);
   h += the("Lịch sử chi trả", `${ls.length} lần trong dữ liệu`, ls.length ? `<div class="bang-boc"><table class="xep"><thead><tr><th class="trai">GDKHQ</th><th class="trai">Loại</th><th>Giá trị</th><th>Chốt quyền</th><th>Thanh toán</th><th class="trai">Nội dung</th></tr></thead><tbody>` +
-    ls.slice(0, 40).map(x => `<tr style="${x.ngay > S.nay ? "background:#eef6ff" : ""}"><td class="trai x0"><b>${ngay_vn(x.ngay)}</b>${x.ngay > S.nay ? ` <span class="huy bot">sắp tới</span>` : ""}</td><td class="trai x0"><span style="color:${x.loai_ === "Tiền mặt" ? "#c98a00" : "#9b3fd1"}">●</span> ${x.loai_}</td><td class="x2"><b>${x.gt}</b></td><td class="xn x-dau${x.chot ? "" : " xk"}" data-n="chốt quyền">${ngay_vn(x.chot)}</td><td class="xn${x.thuc_hien ? "" : " xk"}" data-n="thanh toán">${ngay_vn(x.thuc_hien)}</td><td class="trai bo m xk">${esc(vn_chu(x.ten || x.loai))}</td></tr>`).join("") + `</tbody></table></div>`
+    ls.slice(0, 40).map(x => `<tr style="${x.ngay > S.nay ? "background:#eef6ff" : ""}"><td class="trai x0"><b>${ngay_vn(x.ngay)}</b>${x.ngay > S.nay ? ` <span class="huy bot">sắp tới</span>` : ""}</td><td class="trai x0"><span style="color:${x.loai_ === "Tiền mặt" ? "#c98a00" : "#9b3fd1"}">●</span> ${x.loai_}</td><td class="x2"><b>${x.gt}</b></td><td class="xn x-dau${x.chot ? "" : " xk"}" data-n="chốt quyền">${ngay_vn(x.chot)}</td><td class="xn${x.thuc_hien ? "" : " xk"}" data-n="thanh toán">${ngay_vn(x.thuc_hien)}</td><td class="trai bo m xk">${esc(ten_sk(x.ten || x.loai))}</td></tr>`).join("") + `</tbody></table></div>`
     : `<div class="trong">Chưa có lần chi trả nào trong dữ liệu</div>`);
   return h + bang_su_kien(k.n?.sk || [], ST.sk, S.nay);
 }
@@ -5208,7 +5208,7 @@ function q_tom_tat(d, gn, r) {
 const Q_TRUNG = /^(Giá hiện tại|Giá trị (tổng hợp|gộp|so với giá)|Chênh lệch|Kết luận|Số dấu hiệu|Số báo cáo|Mức đoán ghép|Mô hình ra|Giá đang trả cho)/;   // đã nằm ở thẻ số đầu trang hoặc mục Soi giá
 const Q_BOT = /^(Lợi nhuận trước|Giá trị sổ sách|Tổng tài sản|Vốn chủ sở hữu|ROA|Cho vay|Tỷ lệ CASA|Tăng trưởng tiền gửi|Hệ số an toàn|Lợi suất tự doanh|Chi phí vốn vay|Tự doanh \/|Lợi nhuận tài chính \/|Dự phòng nghiệp vụ|P\/[EB] (mục tiêu|tương ứng)|Năm định giá)|dấu hiệu/;   // bảng dự phóng: bỏ dòng phụ; kịch bản bỏ cả giá trị theo một bội số vì hay trái với giá trị gộp ở Tóm tắt
 const q_ten = s => String(s).replace(/ của chủ sở hữu| cổ đông công ty mẹ| quy đổi| theo giá hiện tại/g, "").replace(/ \(lần\)$/, "");
-const q_ghi = s => String(s || "").replace(/Công thức: [^:.]*(: |\. ?|$)/g, "").replace(/([.;]) /g, "$1\n").split("\n").filter(x => x && !/sheet|mục [A-G]\b|ô nhập|gõ đè|bộ điền|cột [A-Z]\b/i.test(x)).join(" ");   // bỏ câu chỉ dẫn dùng Excel
+const q_ghi = s => String(s || "").replace(/(\d) %/g, "$1%").replace(/Công thức: [^:.]*(: |\. ?|$)/g, "").replace(/([.;]) /g, "$1\n").split("\n").filter(x => x && !/sheet|mục [A-G]\b|ô nhập|gõ đè|bộ điền|cột [A-Z]\b/i.test(x)).join(" ");   // bỏ câu chỉ dẫn dùng Excel
 const q_dong = ds => ds.map(([ten, v, gc]) => `<div class="dong q-d"><span class="n">${ten}</span><span class="v">${v}</span>${gc ? `<small>${esc(gc)}</small>` : ""}</div>`).join("");
 function q_doc(d, ten) {                                 // một bảng của mô hình → các mục {ten, dau: tên cột, r: [{ten, v, f(i), gc, con}]}; con = dòng thụt vào
   const sh = d.sh.find(x => x.t === ten), tu = Q_TU[d.tu] || [], chu = v => typeof v === "string" && /^~\d+$/.test(v) ? tu[+v.slice(1)] ?? null : v ?? null;
