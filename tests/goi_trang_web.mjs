@@ -5,10 +5,10 @@ const MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; char
 let dem = 0, dem_ds = 0, ds_khac = false, ma = path.join(site, "ma"), che = null, tat = false;           // che: "404" | nội dung trả thay trang.js; tat: máy chủ mất mạng
 const sv = http.createServer((q, r) => {
   if (tat) return q.socket.destroy();
-  const p = decodeURIComponent(new URL(q.url, "http://x").pathname), la = p === "/ma/trang.js"; if (la) dem++; if (p === "/ma/du_lieu/ds.json") dem_ds++;
+  const p = decodeURIComponent(new URL(q.url, "http://x").pathname), la = p === "/ma/trang.js"; if (la) dem++; if (p === "/ma/du_lieu/ds_cot.json") dem_ds++;
   if (la && che) { r.writeHead(che === "404" ? 404 : 200, {"content-type": MIME[".js"]}); return r.end(che === "404" ? "" : che); }
   let f = p.startsWith("/ma/") && !p.startsWith("/ma/du_lieu/") ? path.join(ma, p.slice(4)) : path.join(site, p);
-  fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, {"content-type": MIME[path.extname(f)] || "application/octet-stream", "cache-control": "no-store"}); r.end(ds_khac && p === "/ma/du_lieu/ds.json" ? Buffer.concat([b, Buffer.from(" ")]) : b); });
+  fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, {"content-type": MIME[path.extname(f)] || "application/octet-stream", "cache-control": "no-store"}); r.end(ds_khac && p === "/ma/du_lieu/ds_cot.json" ? Buffer.concat([b, Buffer.from(" ")]) : b); });
 });
 await new Promise(o => sv.listen(0, "127.0.0.1", o));
 const goc = `http://127.0.0.1:${sv.address().port}/ma/index.html`, b = await chromium.launch(process.env.PW_CHROMIUM ? {executablePath: process.env.PW_CHROMIUM} : {}), kq = {};
@@ -18,9 +18,9 @@ const co_giu = (p, duoi) => p.evaluate(async d => (await (await caches.open("tra
 const giu = async (p, duoi) => { for (let i = 0; i < 60; i++) { if (await co_giu(p, duoi)) return; await p.waitForTimeout(200); } throw new Error("sw.js không giữ " + duoi); };
 {
   const c = await b.newContext(); await chan(c);
-  let p = await mo(c); kq.lan1 = dem; await giu(p, "trang.js?ban=0123456789"); await giu(p, "/du_lieu/ds.json?ban="); await p.close();
+  let p = await mo(c); kq.lan1 = dem; await giu(p, "trang.js?ban=0123456789"); await giu(p, "/du_lieu/ds_cot.json?ban="); await p.close();
   dem = dem_ds = 0; p = await mo(c); await p.waitForTimeout(300); kq.lan2 = dem; kq.ds2 = dem_ds; await p.close();
-  { const k = await b.newContext(); await chan(k); ds_khac = true; const q = await mo(k); await giu(q, "trang.js?ban="); await q.waitForTimeout(500); kq.ds_sai_dau = await co_giu(q, "/du_lieu/ds.json?ban="); ds_khac = false; await k.close(); }
+  { const k = await b.newContext(); await chan(k); ds_khac = true; const q = await mo(k); await giu(q, "trang.js?ban="); await q.waitForTimeout(500); kq.ds_sai_dau = await co_giu(q, "/du_lieu/ds_cot.json?ban="); ds_khac = false; await k.close(); }
   const cu = fs.readFileSync(path.join(ma, "trang.js")); ma = moi;                                       // đưa code mới lên, CDN còn trả trang.js cũ một lúc
   che = cu; p = await mo(c); await p.waitForTimeout(500); await p.close(); dem = 0; che = null;
   p = await mo(c); kq.cdn_cu = dem; await giu(p, "trang.js?ban=abcdef0123"); await p.close();
