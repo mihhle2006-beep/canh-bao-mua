@@ -406,6 +406,25 @@ def test_tra_cuu_dn_gon(tmp_path, monkeypatch):
     assert tin == [{"ngay": "2026-11-05 18:05", "tieu_de": "Tin & 1", "link": "https://cafef.vn/x.chn"}]
 
 
+def test_chinh_so_cp_ma_vua_phat_hanh(tmp_path):
+    """Số CP tăng gấp đôi sau BCTC → EPS, giá trị EPS × P/E ngành ÷ 2, vốn hoá × 2; BVPS lệch → theo quý mới nhất; chạy lại không đổi thêm."""
+    from thi_truong import tra_cuu_dn as T
+    ra = str(tmp_path)
+    r = {"gia": 10000, "von": 100, "eps": 2000, "pe": 5, "bvps": 30000, "pb": 0.33, "gia_tri": 24000, "dinh_gia": 1.4, "re_dat": "RẺ"}
+    ma = [{**r, "ma": m} for m in ("MOI", "CU", "THIEU")]                          # MOI: 10 → 20 triệu CP · CU: đúng · THIEU: BVPS trống
+    ma[1]["bvps"], ma[1]["pb"], ma[2]["bvps"] = 12500, 0.8, None
+    T._ghi({"ds": ma}, os.path.join(ra, "ds.json"))
+    for x, cp, mc in zip(ma, (2e7, 1e7, 1e7), (200, 100, 100)):
+        T._ghi({**x, "cach_dg": "EPS 4Q × P/E ngành (trung vị)", "nhan_xet": "rẻ (+140% so giá) · PEG < 1"}, os.path.join(ra, "ma", x["ma"] + ".json"))
+        T._ghi({"ct": {"so_cp": cp}, "cs": {"ky": ["Q3.26", "Q5.26"], "marketCap": [mc, 1], "pb": [0.8, 9]}}, os.path.join(ra, "dn", x["ma"] + ".json"))
+    assert T.chinh_so_cp(ra) == ["MOI", "THIEU"] and T.chinh_so_cp(ra) == []
+    d = {x["ma"]: x for x in T._doc(os.path.join(ra, "ds.json"))["ds"]}
+    moi = d["MOI"]
+    assert [moi[k] for k in ("eps", "pe", "von", "bvps", "pb", "gia_tri", "dinh_gia", "re_dat")] == [1000, 10, 200, 12500, 0.8, 12000, 0.2, "RẺ"]
+    assert d["CU"] == ma[1] and d["THIEU"]["bvps"] == 12500 and d["THIEU"]["eps"] == 2000
+    assert T._doc(os.path.join(ra, "ma", "MOI.json"))["nhan_xet"] == "rẻ (+20% so giá) · PEG < 1"
+
+
 def test_tra_cuu_dn_nguon(monkeypatch):
     from thi_truong import tra_cuu_dn as T
 
