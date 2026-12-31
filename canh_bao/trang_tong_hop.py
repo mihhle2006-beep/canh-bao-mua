@@ -51,7 +51,7 @@ def _f(x, le=2, dau=False):
 
 def _so_vn(s):
     """Số kiểu Anh trong câu (chi tiết chỉ báo do ptcp sinh – dùng chung tin Telegram) → kiểu Việt: 1,687.5 → 1.687,5 · 5.4% → 5,4%."""
-    return re.sub(r"(?<![\w.,])(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d{1,2})(?!\w|[.,]\d)",
+    return re.sub(r"(?<![\w.,])(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d{1,2})(?!(?!R\b)\w|[.,]\d)",
                   lambda m: m[0].replace(",", "§").replace(".", ",").replace("§", "."), str(s))
 
 
@@ -268,7 +268,7 @@ def _khoi_tin_hieu(cl, cb):
     if p and p.get("ds"):
         out += [f"<h3>Điểm vào 15' phiên {pd.Timestamp(p['ngay']):%d/%m} · cách vào {_e(p.get('cach_vao'))}</h3>",
                 _bang(["Mã", "Nhóm", "Vùng", "Giá", "Trạng thái", "Giờ", "Giá mua", "Lý do"],
-                      [[f"<b>{_e(r.get('Mã'))}</b>", _e(r.get("Nhóm")), _e(r.get("Vùng")), _f(r.get("Giá")),
+                      [[f"<b>{_e(r.get('Mã'))}</b>", _e(r.get("Nhóm")), _e(_so_vn(r.get("Vùng") or "")), _f(r.get("Giá")),
                         f'<span class="nhan-tt {"tang" if r.get("Trạng thái") == "MUA" else ""}">'
                         f'{_e(r.get("Trạng thái"))}</span>', _e(r.get("Giờ")), _f(r.get("Giá mua")),
                         f'<span class="mo">{_e(_so_vn(r.get("Lý do") or ""))}</span>'] for r in p["ds"]],
@@ -470,7 +470,7 @@ h3{font-size:14px;margin:18px 0 8px;color:var(--mo)}
 .the .phu{font-size:12px;color:var(--mo)}
 .vach{display:inline-flex;gap:3px;margin-top:4px}.vach span{width:14px;height:8px;border-radius:2px;
 background:var(--vien)}.vach span.bat{background:var(--nhan)}
-.chi-bao{list-style:none;padding:0;margin:8px 0 0;columns:2 280px}.chi-bao li{margin:2px 0;break-inside:avoid}
+.chi-bao{list-style:none;padding:0;margin:8px 0 0;columns:2 280px}.chi-bao li{margin:2px 0;break-inside:avoid;padding-left:18px}.chi-bao li>b{float:left;margin-left:-18px}
 .chi-bao .dat b{color:var(--tang)}.chi-bao .truot b{color:var(--giam)}
 .cuon{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{padding:6px 8px;border-bottom:1px solid var(--vien);text-align:left;white-space:nowrap}
@@ -494,7 +494,8 @@ main{padding:12px 12px 40px}header{padding:12px 14px;border-radius:12px}header h
 nav{position:sticky;top:0;z-index:5;background:var(--nen);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
 -webkit-overflow-scrolling:touch;margin:4px -12px;padding:8px 12px}   /* điện thoại: 1 hàng cuộn ngang, dính trên cùng */
 nav::-webkit-scrollbar{display:none}nav a{white-space:nowrap;flex:none}
-section{padding:12px;margin:12px 0}.luoi-the{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+section{padding:12px;margin:12px 0}.luoi-the{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.luoi-the .the:last-child:nth-child(odd){grid-column:1/-1}}
 /* giao diện 26/11/2026 – cùng bộ với Tra cứu mã / Bảng thị trường: thẻ nổi nhẹ (chỉ hình thức) */
 @font-face{font-family:Inter;font-style:normal;font-weight:400 800;font-display:swap;src:url("ma/lib/inter-vi.woff2") format("woff2");unicode-range:U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB}
 @font-face{font-family:Inter;font-style:normal;font-weight:400 800;font-display:swap;src:url("ma/lib/inter-latin.woff2") format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
@@ -534,7 +535,9 @@ border:1px solid #dfeae2;border-radius:10px;background:#fff}
 table.the-dt td{display:block;border:0;padding:0;white-space:normal;min-width:0;font-size:13.5px;line-height:1.35}
 table.the-dt td::before{content:attr(data-label);display:block;font-size:10.5px;color:var(--mo);font-weight:500}
 table.the-dt td:first-child{grid-column:1/-1;font-size:15px}
-table.the-dt td:first-child::before{display:none}table.the-dt td.rong{grid-column:1/-1;font-size:12.5px}
+table.the-dt td:first-child::before,table.the-dt td[data-label="Hành động"]::before{display:none}
+table.the-dt td:first-child:has(~[data-label="Hành động"]){grid-column:1}table.the-dt td.rong[data-label="Hành động"]{grid-column:2/-1;text-align:right}table.the-dt .chip{white-space:normal;border-radius:12px}
+table.the-dt td.rong{grid-column:1/-1;font-size:12.5px}
 table.the-dt td.rong::before{display:none}
 .an-dt{display:none}table.gon-dt td.rong{min-width:0;font-size:12.5px}table.gon-dt th,table.gon-dt td{padding:5px 6px}
 tbody tr:hover td{background:none}}

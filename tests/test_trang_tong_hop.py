@@ -125,4 +125,5 @@ def test_khop_bo_canh_bao_va_bo_loc_hien_tai():
 def test_so_kieu_viet_trong_chi_tiet():
     assert TH._so_vn("VNI 1,687.5 vs MA200 1,782.9 (-5.4%)") == "VNI 1.687,5 vs MA200 1.782,9 (-5,4%)"
     assert TH._so_vn("14.5% vs 17.1% · ×1.5 · phiên 26/11/2026 · 15:20 · 1/8 · MA200") == "14,5% vs 17,1% · ×1,5 · phiên 26/11/2026 · 15:20 · 1/8 · MA200"
+    assert TH._so_vn("đang -0.5R · 40.95–43.00") == "đang -0,5R · 40,95–43,00"
     assert TH._so_vn("đã kiểu Việt 15.000.000 · 1.500 đồng · 1.687,45") == "đã kiểu Việt 15.000.000 · 1.500 đồng · 1.687,45"

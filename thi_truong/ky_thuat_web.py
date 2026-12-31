@@ -3,6 +3,7 @@
 BỘ LỌC KỸ THUẬT cho trang Tra cứu mã (chế độ "Kỹ thuật" của Lọc) – chạy SAU tra_cuu_dn (cần gia/<MÃ>.json) trong workflow
 Du lieu tra cuu. Ghi thêm vào từng dòng ds.json (giá đóng cửa phiên gần nhất, giá điều chỉnh):
   p1t p3t p6t p1n   lãi 1 / 3 / 6 tháng, 1 năm (21 / 63 / 126 / 250 phiên)
+  pdn pnt           lãi từ đầu năm (so phiên cuối năm trước) / cả năm trước
   tr20 tr50 tr200   % giá trên (> 0) / dưới MA20 / MA50 / MA200
   rsi               RSI 14 (Wilder)          kl_d   KL phiên cuối ÷ TB 20 phiên trước
   atr               ATR 14 ÷ giá (biến động ngày)
@@ -46,6 +47,14 @@ def nen_tai(h, lo, i, lmin=15, lmax=60, rong=0.15, gan_dinh=0.85):
     return {**tot, "vcp": d[0] > d[1] > d[2]}
 
 
+def lai_nam(d, c):
+    """Ngày + đóng cửa (cũ → mới) → (lãi từ đầu năm, lãi cả năm trước), so phiên cuối của năm liền trước; thiếu mốc → None."""
+    cuoi = {str(x)[:4]: v for x, v in zip(d, c) if v}
+    y = int(str(d[-1])[:4]) if d else 0
+    nay, truoc, truoc2 = (cuoi.get(str(y - k)) for k in range(3))
+    return tuple(round(a / b - 1, 4) if a and b else None for a, b in ((nay, truoc), (truoc, truoc2)))
+
+
 def chi_so(g):
     """gia/<MÃ>.json → dict chỉ số kỹ thuật (thiếu phiên → {})."""
     c, h, lo, v = (list((g or {}).get(k) or []) for k in ("c", "h", "l", "v"))
@@ -57,6 +66,7 @@ def chi_so(g):
     out = {}
     for ten, k in (("p1t", 21), ("p3t", 63), ("p6t", 126), ("p1n", 250)):
         out[ten] = round(c[-1] / c[-1 - k] - 1, 4) if n > k and c[-1 - k] else None
+    out["pdn"], out["pnt"] = lai_nam(g.get("d") or [], c)
     for k in (20, 50, 200):
         m = _tb(c[-k:]) if n >= k else None
         out[f"tr{k}"] = round(c[-1] / m - 1, 4) if m else None
@@ -84,7 +94,7 @@ def chi_so(g):
     return out
 
 
-COT = ("p1t", "p3t", "p6t", "p1n", "tr20", "tr50", "tr200", "rsi", "kl_d", "atr", "d52", "nen", "vcp", "vuot")
+COT = ("p1t", "p3t", "p6t", "p1n", "pdn", "pnt", "tr20", "tr50", "tr200", "rsi", "kl_d", "atr", "d52", "nen", "vcp", "vuot")
 
 
 def main(argv=None):

@@ -164,7 +164,8 @@ def gon_gia(ds, td=None):
         if nn is None:
             nn = (x.get("foreignBuyValueTotal") or 0) - (x.get("foreignSellValueTotal") or 0)
         out["nn"].append(_r(nn / 1e9))
-        out["nn_pt"].append(_r((x.get("foreignOwnedPercentage") or 0) * 100))
+        pt = _r((x.get("foreignOwnedPercentage") or 0) * 100)      # nguồn trả 0 cho 1–2 phiên mới nhất (công bố trễ) → giữ mức phiên trước
+        out["nn_pt"].append(pt or (out["nn_pt"][-1] if out["nn_pt"] else 0.0))
         out["dat_m"].append(int(x.get("totalBuyTradeVolume") or 0))
         out["dat_b"].append(int(x.get("totalSellTradeVolume") or 0))
         out["td"].append((td or {}).get(out["d"][-1]))

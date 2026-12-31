@@ -489,6 +489,13 @@ def doi_n_phien(c, gia, n):
     return (gia / c[-n] - 1) * 100
 
 
+def lai_nam(ls, gia, ps):
+    """[% lãi từ đầu năm (so phiên cuối năm trước), % lãi 1 năm (250 phiên)] của giá hiện tại (đồng); thiếu mốc → None."""
+    ls = ls or {}
+    return [_r((gia / m - 1) * 100) if m and gia else None
+            for m in ((ls.get("cn") or {}).get(str(int(ps[:4]) - 1)), ls.get("c250"))]
+
+
 def tac_dong_n(H, cb, ps, vni_gia, vni_ngay, so=SO_PHIEN_DT, top=10):
     """Tác động lên VN-Index n phiên – mã HOSE (cổ phiếu): Δgiá (so đóng cửa n phiên trước) × CP niêm yết ÷ hệ số chia
     (tổng vốn hoá hiện tại ÷ VN-Index hiện tại). Giá lịch sử đã điều chỉnh → xấp xỉ (lệch nhỏ ở mã có GDKHQ trong kỳ).
@@ -621,7 +628,8 @@ def chup(cb, ra=FILE_RA, luc=None, in_tien_do=print):
                      tinh.chuoi(gia_nn), _r(r["tc"] / 1000, 2), _r(r["tran"] / 1000, 2), _r(r["san_gia"] / 1000, 2),
                      _r(r["cao"] / 1000, 2), _r(r["thap"] / 1000, 2), {"tran": 1, "san": -1}.get(r["tt"], 0),
                      _r((ls or {}).get("gt20"), 1), bit, kt.get("rsi"), int(bool(r["co_gd"])),
-                     *[_r(doi_n_phien((ls or {}).get("c"), r["gia"], n)) for n in SO_PHIEN_DT], _r(sum(gia_nn[:10]))])
+                     *[_r(doi_n_phien((ls or {}).get("c"), r["gia"], n)) for n in SO_PHIEN_DT], _r(sum(gia_nn[:10])),
+                     *lai_nam(ls, r["gia"], ps)])
     vni_ngay = [x for x in cb.get("vni_ngay", []) if x[0] < ps] + ([[ps, vni.get("gia")]] if vni.get("gia") else [])
     w = _tuan(nen1.get("VNINDEX"))
     out = {"cap_nhat": f"{luc:%Y-%m-%d %H:%M:%S}", "phien": ps, "dang_gd": bool(dang_gd),
@@ -630,7 +638,8 @@ def chup(cb, ra=FILE_RA, luc=None, in_tien_do=print):
            "tac_dong": tac_dong, "nganh": ten_nganh,
            "ban_do": {"cot": ["ma", "nganh", "vh", "pt", "gt", "nn", "td", "tt"], "dong": hm},
            "loc": {"cot": ["ma", "san", "nganh", "gia", "pt", "gt", "kl_x", "mcd", "nn", "nn5", "nn20", "chuoi", "tc",
-                           "tran", "san_gia", "cao", "thap", "tt", "gt20", "bit", "rsi", "co_gd", "p5", "p10", "p20", "nn10"],
+                           "tran", "san_gia", "cao", "thap", "tt", "gt20", "bit", "rsi", "co_gd", "p5", "p10", "p20", "nn10",
+                           "pdn", "p1n"],
                    "dong": dong,
                    "bit": BIT, "du_tk": GT_DU_THANH_KHOAN},
            "ten": {m: cb.get("ten", {}).get(m, "") for m in cp.index},
@@ -651,7 +660,7 @@ def chup(cb, ra=FILE_RA, luc=None, in_tien_do=print):
 # 29/12/2026: giá / cao / thấp / tham chiếu khớp Vietcap, GTGD lệch < 0,2 %.
 GIU_THE = ("gt", "tang", "giam", "dung", "tran", "san")      # DNSE không có → giữ của lượt Vietcap cùng phiên
 COT_PHIEN = ("pt", "gt", "kl_x", "mcd", "nn", "nn5", "nn10", "nn20", "chuoi", "tran", "san_gia", "cao", "thap", "rsi",
-             "p5", "p10", "p20")                          # nền là phiên trước: số của phiên đó → bỏ trống (mã DNSE điền lại)
+             "p5", "p10", "p20", "pdn", "p1n")            # nền là phiên trước: số của phiên đó → bỏ trống (mã DNSE điền lại)
 
 
 def _nen_phien_cuoi(nen):
@@ -743,6 +752,9 @@ def _cap_nhat_ma(out, nen_ma, cb, ps, cung):
         for n in SO_PHIEN_DT:
             if f"p{n}" in i:
                 r[i[f"p{n}"]] = _r(doi_n_phien((ls or {}).get("c"), gia * 1000, n))
+        for k, v in zip(("pdn", "p1n"), lai_nam(ls, gia * 1000, ps)):
+            if k in i:
+                r[i[k]] = v
         doi[r[0]] = (gia, cu_gia, r[i["pt"]], tt, r[i["gt"]] if "gt" in i else None)
     bd = out.get("ban_do") or {}
     j = {k: n for n, k in enumerate(bd.get("cot") or [])}
