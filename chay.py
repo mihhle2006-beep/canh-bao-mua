@@ -322,7 +322,7 @@ def tong_ket(bay_gio, vt, them=(), khong_gui=False):
         _an_toan("Lưu gợi ý khối lượng", lambda: kl_goi_y.ghi(      # tỷ trọng ≤ x % NAV mã nhóm mua → danh-muc
             [kl_goi_y.dong_tong_ket(k, bay_gio) for k in ds_kn if k["nhom"] in tong_ket_cl.NHOM_MUA], bay_gio))
     _an_toan("Biểu đồ mốc", _anh_tong_ket, ra, bay_gio, khong_gui)
-    if C.GUI_EXCEL and (C.GUI_EXCEL is True or pd.Timestamp(bay_gio).weekday() == 4):
+    if C.GUI_EXCEL and (C.GUI_EXCEL is True or ma_bo_loc.het_tuan(bay_gio)):
         try:
             from canh_bao.bao_cao_excel import xuat
             path = xuat(ra, giu=giu, kq_bt=kq_bt, rieng=bool(giu))

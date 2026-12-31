@@ -435,7 +435,7 @@ def dong_giu(vt, kb, mt):
     d = (f"{vt['ma']} {_f(g)}{lai} · {hanh}" + ("" if kb["muc"] == "DOI_CAT_LO" else " · Cắt lỗ") + f" {_f(lo)}"
          + (f" ({(lo / g - 1) * 100:+.1f}%)" if g == g and lo == lo and g else ""))
     if kb.get("he_thoat") and kb.get("tang", 0) >= 2 and (kb.get("nguong_ma10") or kb.get("ma10_tuan")):
-        d += f" · bán ATO thứ Hai nếu đóng cửa thứ Sáu < {_f(kb.get('nguong_ma10') or kb['ma10_tuan'])} (MA10 tuần)"
+        d += f" · bán ATO phiên đầu tuần sau nếu đóng cửa tuần < {_f(kb.get('nguong_ma10') or kb['ma10_tuan'])} (MA10 tuần)"
     if any("T+2" in x for x in kb.get("ghi_chu", [])):
         d += " · CP chưa về (T+2)"
     out = [d]
