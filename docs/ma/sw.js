@@ -3,6 +3,8 @@
 // 30/12/2026 MỞ NHANH: mã trang có mã bản (trang.js?v=…, bieu_do.js?…&b=…) → đã có trong máy thì dùng luôn, không tải lại; dữ liệu ít đổi
 //   (danh sách mã… – ?h=dấu nội dung) cũng vậy; phông + thư viện
 //   (/lib/) → dùng bản trong máy, đồng thời tải ngầm bản mới cho lần sau. Trang HTML + dữ liệu vẫn lấy mạng trước như cũ.
+// 01/01/2027 DỮ LIỆU TỪNG MÃ: chỉ đổi 2 lượt / ngày mà mở lại mã nào cũng tải lại ~150 KB. du_lieu/bam/<MÃ>.json (~0,2 KB, cong_cu/goi_trang.py) ghi dấu
+//   nội dung từng tệp của mã: bản trong máy đúng dấu → dùng luôn; sai dấu / chưa có dấu / mất mạng → đường cũ (mạng trước).
 // Khoá = đường dẫn không kèm tham số (?t= chống đệm 5 phút, ?v= / ?ban= bản trang) → mỗi file chỉ giữ 1 bản mới nhất.
 // shortcut: không giới hạn dung lượng – mỗi mã đã xem giữ 1 bản (~vài trăm KB); cần thì xoá khi quá ~300 file.
 const KHO = "tra-cuu-v1", KHO_BAN = "tra-cuu-ban";
@@ -29,6 +31,18 @@ async function theo_ban(r, khoa, ban, la_js) {           // file có dấu bản
   const cu = (await kho.keys()).find(k => k.url.startsWith(khoa + "?"));             // mất mạng / máy chủ lỗi: bản gần nhất còn hơn trang trắng
   return (cu && await kho.match(cu)) || await caches.match(khoa) || res || Response.error();
 }
+const BAM = new Map();
+function bam(goc, ma) {                                   // các tệp của một mã gọi cùng lúc → chung một lượt hỏi dấu
+  let x = BAM.get(ma);
+  if (!x || Date.now() - x.luc > 60000) BAM.set(ma, x = {luc: Date.now(), p: fetch(`${goc}bam/${ma}.json?t=${Math.floor(Date.now() / 300000)}`, {cache: "no-store"})
+    .then(r => r.ok ? r.json() : {}).catch(() => ({}))});
+  return x.p;
+}
+async function theo_bam(khoa, goc, loai, ma, mang) {
+  const co = await caches.match(khoa); if (!co) return mang();
+  const [d, b] = await Promise.all([bam(goc, ma), co.clone().arrayBuffer()]);
+  return d[loai] && await dung_dau(b, d[loai], false) ? co : mang();
+}
 self.addEventListener("fetch", e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== "GET" || u.origin !== self.location.origin) return;
@@ -40,6 +54,8 @@ self.addEventListener("fetch", e => {
     if (res.ok && res.type === "basic") { const c = res.clone(); caches.open(KHO).then(k => k.put(khoa, c)).catch(() => {}); }
     return res;
   }).catch(() => caches.match(khoa).then(c => c || Response.error()));
+  const m1 = khoa.match(/^(.*\/du_lieu\/)(?!bam\/)([a-z_]+)\/([A-Z0-9]{3})\.json$/);
+  if (m1) return e.respondWith(theo_bam(khoa, m1[1], m1[2], m1[3], mang));
   if (/\/lib\//.test(u.pathname)) return e.respondWith(caches.match(khoa).then(c => { const m = mang(); if (c) { e.waitUntil(m.catch(() => {})); return c; } return m; }));
   e.respondWith(mang());
 });

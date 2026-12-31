@@ -5,6 +5,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f8a4a'/%3E%3Cpath d='M6 22l6-7 5 4 9-10' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Bảng thị trường</title>
+<script>/* TẢI SỚM: gọi số liệu ngay khi phần đầu trang vừa về, không chờ hết trang */
+var SOM = fetch("du_lieu.json?t=" + Date.now(), {cache: "no-store"}); SOM.catch(function () {});</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Thị trường"><meta name="theme-color" content="#2E7D32">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
@@ -1688,7 +1690,7 @@ async function lay_o() {
   }
   return null;
 }
-const lay_dl = async u => { const r = await fetch(u + "?t=" + Date.now(), {cache: "no-store"}); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
+const lay_dl = async u => { const som = u === URL_DL && SOM; if (som) SOM = null; const r = await (som || fetch(u + "?t=" + Date.now(), {cache: "no-store"})); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
 let LAN_NEN = 0;
 // DỰ PHÒNG bản nền (29/12/2026): Pages lỗi → nhánh du-lieu (cùng dữ liệu, máy chủ khác) → bản sao ở trang Tra cứu → bản đã xem lần
 // trước lưu trong trình duyệt (dòng trạng thái ghi giờ của bản đó, không giả là mới)
@@ -1707,6 +1709,13 @@ async function lay_nen() {
   if (c) return c.json();
   throw loi;
 }
+// GIỮ CHỖ (01/01/2027): số về, các khối nở ra làm trang nhảy → lúc mở đặt sẵn chiều cao lần xem trước (cùng bề rộng màn hình), ngay trước khi vẽ thì bỏ
+const GC = ["cs", "td-khoi", "bd-khung", "bd", "nd", "nd-giai", "tk", "tac-n", "tac"].map(x => document.getElementById(x));
+function giu_cho(dat) {
+  const c = dat && ST.cao?.w === innerWidth ? ST.cao.h : [];
+  GC.forEach((e, i) => { e.style.minHeight = c[i] ? c[i] + "px" : ""; }); $("#td-khoi").hidden = !c[1];
+}
+function nho_cho() { if (ST.tab === "tq") { ST.cao = {w: innerWidth, h: GC.map(e => Math.round(e.getBoundingClientRect().height))}; luu_st(); } }
 async function tai() {
   try {
     const ds = [];
@@ -1718,8 +1727,9 @@ async function tai() {
     if (n) ds.push(n);
     const moi = ds.filter(x => x && x.cap_nhat).sort((a, b) => (a.cap_nhat < b.cap_nhat ? 1 : -1))[0];
     if (!moi && !D) throw loi || new Error("không có dữ liệu");
-    if (moi && (!D || moi.cap_nhat > D.cap_nhat)) { D = moi; dung_loc(); ve_tat(); }
+    if (moi && (!D || moi.cap_nhat > D.cap_nhat)) { const dau = !D; D = moi; dung_loc(); if (dau) giu_cho(false); ve_tat(); if (dau) nho_cho(); }
   } catch (e) {
+    if (!D) giu_cho(false);
     // 25/11/2026: không xoá cả trang – tab Vĩ mô đọc dữ liệu riêng, vẫn xem được khi bảng chưa có dữ liệu
     if (!D && !$("[data-loi-tai]")) for (const id of ["tq", "loc", "quy"]) {
       const x = document.createElement("div"); x.className = "the loi"; x.dataset.loiTai = "1"; x.style.marginBottom = "16px";
@@ -1738,6 +1748,7 @@ try { const c = JSON.parse(sessionStorage.getItem("bang_cuon")), kieu = performa
 history.scrollRestoration = "manual";
 addEventListener("pagehide", () => { try { sessionStorage.setItem("bang_cuon", JSON.stringify({tab: ST.tab, y: Math.round(scrollY), so_dong: ST.so_dong, tim: ST.tim})); } catch (e) {} });
 doi_tab(["loc", "quy", "vm"].includes(ST.tab) ? ST.tab : "tq");
+giu_cho(true);
 tai().then(() => { if (!VE_LAI) return; const het = performance.now() + 1500; let thoi = false; for (const x of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(x, () => { thoi = true; }, {passive: true, once: true});
   (function thu() { if (thoi) return; scrollTo(0, VE_LAI.y); if (Math.abs(scrollY - VE_LAI.y) > 1 && performance.now() < het) requestAnimationFrame(thu); })(); });
 setInterval(() => { if (!document.hidden) tai().then(ve_trang_thai); }, 10000);   // trong giờ: lượt ~30 giây; ngoài giờ: chỉ bản nền
@@ -1757,6 +1768,7 @@ const BAN = "__BAN__";
 async function kiem_ban_moi() {
   if (!/^[0-9a-f]{10}$/.test(BAN)) return;                       // chạy cục bộ / chưa qua bước triển khai
   try {
+    if (Date.parse((await fetch(location.pathname + "?ban=" + Date.now(), {method: "HEAD", cache: "no-store"})).headers.get("last-modified")) === Date.parse(document.lastModified)) return;   // chưa triển khai lại từ lúc mở → khỏi tải lại cả trang
     const t = await (await fetch(location.pathname + "?ban=" + Date.now(), {cache: "no-store"})).text();
     const m = t.match(/const BAN = "([0-9a-f]{10})"/);
     if (!m || m[1] === BAN) return;

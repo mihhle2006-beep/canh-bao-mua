@@ -274,7 +274,7 @@ def test_trang_tra_cuu_khong_tai_ngoai():
     lib = open("docs/ma/lib/lightweight-charts.standalone.production.js", encoding="utf-8").read(400)
     assert "TradingView Lightweight Charts" in lib and "Apache License 2.0" in lib
     assert "Apache License" in open("docs/ma/lib/LICENSE-lightweight-charts.txt", encoding="utf-8").read()
-    assert 'const DL = "du_lieu/", TT = "../thi_truong/du_lieu.json"' in h
+    assert 'const DL = "du_lieu/";' in h and 'var TT_TEP = "../thi_truong/du_lieu.json";' in h
     assert '<a href="#rrg">RRG</a>' in h and 'lay(DL + "rrg.json", false)' in h               # đồ thị RRG đọc rrg.json cùng site
     for tab in ("tong-quan", "tin", "ho-so", "lanh-dao", "co-dong", "co-tuc", "tai-chinh", "phan-tich", "chi-so", "dinh-gia", "lich-su",
                 "bao-cao", "tai-lieu", "he-thong"):

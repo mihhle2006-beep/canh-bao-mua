@@ -63,6 +63,18 @@ def test_ds_cot_giu_du_noi_dung(tmp_path):
     assert [{k: c[k][i] for k in c} for i in range(2)] == [{**dict.fromkeys(["ma", "gia", "pe", "co_kh", "vgm"]), **r} for r in ds]
 
 
+def test_thi_truong_gon_khong_bo_phan_trang_can(tmp_path):
+    """Bản gọn chỉ bỏ phần trang Tra cứu không đọc; chưa có tệp gốc → trang vẫn trỏ tệp gốc."""
+    ma = "".join(open(os.path.join(GOC, "docs", "ma", f), encoding="utf-8").read() for f in ("index.html", "bieu_do.js", "doc_bd.js"))
+    assert not [k for k in goi_trang.TT_BO if re.search(rf"MKT\??\.{k}\b|\bm\.{k}\b", ma)]
+    (tmp_path / "ma" / "du_lieu").mkdir(parents=True)
+    assert goi_trang.thi_truong_gon(str(tmp_path / "ma")) is False
+    (tmp_path / "thi_truong").mkdir()
+    (tmp_path / "thi_truong" / "du_lieu.json").write_text('{"cap_nhat": "x", "loc": {"cot": []}, "quy": {"a": 1}}', encoding="utf-8")
+    assert goi_trang.thi_truong_gon(str(tmp_path / "ma")) is True
+    assert json.loads((tmp_path / "ma" / "du_lieu" / "thi_truong.json").read_text(encoding="utf-8")) == {"cap_nhat": "x", "loc": {"cot": []}}
+
+
 def test_workflow_goi_trang_co_duong_lui():
     wf = open(os.path.join(GOC, ".github", "workflows", "bang_thi_truong.yml"), encoding="utf-8").read()
     i, j = wf.index("_site/ma/index.html\n"), wf.index("python cong_cu/goi_trang.py _site/ma || echo")
@@ -92,6 +104,8 @@ def test_mo_lai_dung_ban_trong_may(tmp_path, monkeypatch):
     # lần đầu: tải + xin lại cho sw.js giữ (Playwright chặn mạng nên tắt đệm trình duyệt → máy chủ thấy 2 lượt; trên máy thật lượt 2 lấy từ đệm)
     assert kq["lan1"] in (1, 2) and kq["lan2"] == 0, "lần 2 phải dùng trang.js trong máy"
     assert kq["ds2"] == 0, "danh sách mã không đổi nội dung thì không tải lại"
+    assert kq["gia"] == [0, 1, "MOI", 1, 0], "giá từng mã: chưa đổi → bản trong máy; tệp dấu mất hoặc nội dung đổi → tải lại đúng một lần"
+    assert kq["nhay"][1] < 0.05, f"Bảng thị trường nhảy khối khi số về: {kq['nhay']}"
     assert kq["ds_sai_dau"] is False, "danh sách mã không khớp dấu nội dung thì không được giữ"
     assert kq["ban_moi"] == ["abcdef0123", 1], "code đổi → phải lấy bản mới"
     assert kq["cdn_cu"] >= 1, "bản không đúng dấu thì không được giữ"
