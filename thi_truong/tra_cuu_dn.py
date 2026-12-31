@@ -771,6 +771,43 @@ def chi_so_nganh(ra, ds):
     return out
 
 
+def chinh_so_cp(ra):
+    """danh-muc tính EPS / BVPS / vốn hoá theo số CP chụp lúc có BCTC → mã vừa phát hành thêm: quy về số CP lưu hành mới nhất
+    (dn ct.so_cp); BVPS thiếu / lệch (TCB: +50 %) → VCSH quý mới nhất của dn cs ÷ số CP. Sửa ds.json + ma/<MÃ>.json → [mã đã sửa]."""
+    f, sua = os.path.join(ra, "ds.json"), []
+    d = _doc(f) or {}
+    for r in d.get("ds") or []:
+        f_ct, dn = os.path.join(ra, "ma", f"{r['ma']}.json"), _doc(os.path.join(ra, "dn", f"{r['ma']}.json")) or {}
+        ct, cp, cs = _doc(f_ct), (dn.get("ct") or {}).get("so_cp"), dn.get("cs") or {}
+        if not (ct and cp and r.get("von") and r.get("gia")):
+            continue
+        h = r["von"] * 1e9 / r["gia"] / cp                          # < 1: số CP đã tăng; > 1 giữ nguyên (nguồn có khi chưa kịp cộng CP mới)
+        i = max((j for j, t in enumerate(cs.get("ky") or []) if t[1] != "5"), default=None)
+        mc, pb = ((cs.get(k) or [None])[i] if i is not None and cs.get(k) else None for k in ("marketCap", "pb"))
+        bv = _4so(mc * 1e9 / pb / cp) if mc and pb else None
+        if h > 0.99 and not (bv and abs((r.get("bvps") or 0) / bv - 1) > 0.01):
+            continue
+        for x in (r, ct):
+            if h <= 0.99:
+                x.update({k: _4so(x[k] * h) for k in ("eps", "eps_f", "bvps") if x.get(k)})
+                x.update({k: _4so(x[k] / h) for k in ("von", "pe", "pb", "peg", "pe_f") if x.get(k)})
+                if x.get("gia_tri") and (ct.get("cach_dg") or "").startswith("EPS 4Q"):      # giá trị của hệ thống: giữ nguyên
+                    x["gia_tri"] = _4so(x["gia_tri"] * h)
+                    x["dinh_gia"] = _4so(x["gia_tri"] / x["gia"] - 1)
+                    x["re_dat"] = "RẺ" if x["dinh_gia"] >= 0.2 else "ĐẮT" if x["dinh_gia"] <= -0.2 else "HỢP LÝ"
+            if bv:
+                x["bvps"], x["pb"] = bv, _4so(x["gia"] / bv)
+        if h <= 0.99:
+            ct["slcp"] = cp
+            if ct.get("dinh_gia") is not None:
+                ct["nhan_xet"] = re.sub(r"(rẻ|đắt|hợp lý) \([+-]\d+% so giá\)", f"{ct['re_dat'].lower()} ({ct['dinh_gia']:+.0%} so giá)", ct.get("nhan_xet") or "")
+        _ghi(ct, f_ct)
+        sua.append(r["ma"])
+    if sua:
+        _ghi(d, f)
+    return sua
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Dữ liệu doanh nghiệp cho trang Tra cứu mã")
     p.add_argument("--ra", default="docs/ma/du_lieu")
@@ -791,6 +828,7 @@ def main(argv=None):
         _ghi(ct, os.path.join(a.ra, "cau_truc_bctc.json"))
     print(f"Cấu trúc BCTC: {', '.join(sorted(ct)) or 'lỗi – dùng thứ tự kho'}")
     chay(ma, a.ra, san, a.phut, a.luong, lam_moi=a.lam_moi)
+    print(f"Quy EPS / BVPS / vốn hoá về số CP mới: {len(chinh_so_cp(a.ra))} mã")
     bo_sung_gia_dai(ma, a.ra, a.phut_dai, max(a.luong, 8))
     bo_sung_tai_lieu(ma, a.ra, a.phut_tl, 6, ep=bool(a.ma.strip()))
     ng = chi_so_nganh(a.ra, ds)

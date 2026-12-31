@@ -1106,15 +1106,20 @@ async function tai_thi_truong() {
 // dự phóng LNST của CTCK (đọc PDF báo cáo 120 ngày) · hệ thống · kết hợp ½–½ – du_phong.json (danh-muc ptcp/du_phong_ctck.py)
 let DP = null, DP_P = null;
 const tai_dp = () => DP ? Promise.resolve(DP) : (DP_P = DP_P || lay(DL + "du_phong.json", false).catch(() => null).then(j => (DP = j || {ma: {}})));
-const bo_ca_nam = n => { const cs = n?.cs;                 // Vietcap ghi số cả năm thành "Q5": bỏ, chỉ giữ bốn quý thật (bảng, biểu đồ, P/E theo ngày)
+const sua_cs = (n, r) => { const cs = n?.cs;              // Vietcap ghi số cả năm thành "Q5": bỏ, chỉ giữ bốn quý thật (bảng, biểu đồ, P/E theo ngày)
   if (cs?.ky?.some(x => x.startsWith("Q5"))) { const g = cs.ky.map(x => !x.startsWith("Q5")); n.cs = Object.fromEntries(Object.entries(cs).map(([k, v]) => [k, Array.isArray(v) ? v.filter((_, i) => g[i]) : v])); }
+  const c = n?.cs, l4 = r?.ln4q; if (!c?.ky) return n;
+  for (const k of ["pe", "pb", "marketCap"]) if (c[k]) c[k] = c[k].map(v => v || null);          // 0 = nguồn chưa có số
+  // P/E của nguồn chia theo LNST / số CP khác BCTC (HCM, MBB, VCG: lệch 10–25 %) → vốn hoá quý ÷ LNST cổ đông mẹ 4 quý, như P/E đầu trang
+  if (c.marketCap && l4?.ky) { const ln = new Map(l4.ky.map((t, i) => [`Q${t.slice(-1)}.${t.slice(2, 4)}`, l4.v[i]]));
+    c.pe = c.ky.map((t, i) => c.marketCap[i] && ln.get(t) ? +(c.marketCap[i] / ln.get(t)).toFixed(5) : c.pe?.[i] ?? null); }
   return n; };
 const ds_tu_cot = c => (c.ma || []).map((_, i) => { const r = {}; for (const k in c) r[k] = c[k][i]; return r; });   // {cột: [giá trị]} → [{…}]
 async function tai_ma(ma) {
   const k = KHO[ma] || (KHO[ma] = {});
   if (!k.p && CHI_SO_TEN[ma]) k.p = lay(DL + "chi_so/" + ma + ".json", false).then(gd => { k.gd = gd; k.n = {ct: {viOrganName: CHI_SO_TEN[ma]}}; });   // chỉ số: chỉ có nến
   if (!k.p) k.p = Promise.all([lay(DL + "ma/" + ma + ".json", false), lay(DL + "gia/" + ma + ".json", false),
-    lay(DL + "dn/" + ma + ".json", false), lay(DL + "gia_dai/" + ma + ".json", false), tai_dp()]).then(([r, g, n, gd]) => { k.r = r; k.g = g; k.n = bo_ca_nam(n); k.gd = gd; });
+    lay(DL + "dn/" + ma + ".json", false), lay(DL + "gia_dai/" + ma + ".json", false), tai_dp()]).then(([r, g, n, gd]) => { k.r = r; k.g = g; k.n = sua_cs(n, r); k.gd = gd; });
   await k.p; return k;
 }
 async function tai_bctc(ma) {
@@ -4409,7 +4414,7 @@ function dinh_gia(ma, k) {
   h += the_du_phong(ma, k, g);
   // P/E, P/B lịch sử THEO NGÀY (biểu đồ vẽ sau – gan_su_kien) · không đủ số → bản theo quý như cũ
   const cs = n.cs, P = chuoi_pe(k, ma);
-  if (P) h += the("P/E · P/B lịch sử theo ngày", `dải trung bình ± 1σ của khoảng đang xem · ${P.vc ? `từ ${ngay_vn(P.vc)}: P/E quý Vietcap` : ""}${P.uoc ? ` · trước đó ước tính từ LNST cổ đông mẹ 4 quý (VNDirect), quy đổi số CP theo quý Vietcap đầu tiên` : ""}`,
+  if (P) h += the("P/E · P/B lịch sử theo ngày", `dải trung bình ± 1σ của khoảng đang xem · ${P.vc ? `từ ${ngay_vn(P.vc)}: vốn hoá quý (Vietcap) ÷ LNST cổ đông mẹ 4 quý` : ""}${P.uoc ? ` · trước đó ước tính từ LNST cổ đông mẹ 4 quý (VNDirect), quy đổi số CP theo quý Vietcap đầu tiên` : ""}`,
     `<div class="nen-dk"><span class="nut">${nut([["pe", "P/E"]].concat(P.pb.some(v => v != null) ? [["pb", "P/B"]] : []), ST.pel, "pel")}</span>
      <span class="nut">${nut([[750, "3N"], [1250, "5N"], [99999, "Tất cả"]], ST.pen, "pen")}</span></div><div class="bd-gia" id="bd-pe"></div>`);
   else if (cs?.ky?.length > 4) {
@@ -4456,10 +4461,16 @@ function the_du_phong(ma, k, g) {               // dự phóng LNST mẹ: đồn
 }
 
 function chuoi_pe(k, ma) {                     // P/E, P/B theo ngày = giá điều chỉnh ÷ EPS / BVPS (theo giá điều chỉnh) của quý gần nhất
-  const x = chuoi_gia(k, ma), cs = k.n?.cs, l4 = k.r?.ln4q;
+  const x = chuoi_gia(k, ma), cs = k.n?.cs, r_ = k.r || {}, l4 = r_.ln4q;
   if (!x || !cs?.ky?.length) return null;
+  // giá điều chỉnh trừ cả cổ tức TIỀN (không đổi EPS) → cộng lại phần đó, chỉ giữ điều chỉnh chia tách / phát hành
+  // shortcut: chỉ ~2 năm có giá gốc (gia.c0), đợt cổ tức cũ hơn vẫn lệch đúng bằng tỷ lệ cổ tức trong quý đó; sửa khi gia_dai có giá gốc
+  const c = [...x.c], goc = new Map((k.g?.d || []).map((d, i) => [d, k.g.c0?.[i]]));
+  for (const s of k.n.sk || []) { if (s.ma_sk !== "DIV" || !(s.gia_tri > 0)) continue;
+    const i = x.d.findIndex(d => d >= s.ngay), p = i > 0 ? goc.get(x.d[i - 1]) : null, t = s.gia_tri / 1000;
+    if (p > t) for (let j = 0; j < i; j++) c[j] /= 1 - t / p; }
   const cuoi_q = (y, q) => new Date(Date.UTC(y, q * 3, 0)).toISOString().slice(0, 10);
-  const gia_tai = d => { let lo = 0, hi = x.d.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (x.d[m] <= d) { r = m; lo = m + 1; } else hi = m - 1; } return r >= 0 ? x.c[r] : null; };
+  const gia_tai = d => { let lo = 0, hi = x.d.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (x.d[m] <= d) { r = m; lo = m + 1; } else hi = m - 1; } return r >= 0 ? c[r] : null; };
   const eps = new Map(), bv = new Map();       // ngày cuối quý → EPS / BVPS quy theo giá điều chỉnh (≤ 0 = lỗ / âm vốn)
   // P/E quý của Vietcap KHÔNG tính theo giá cuối quý: quý mới nhất theo giá ngày lấy số, quý cũ chốt ở giá ~105 ngày sau cuối quý (đo 26 mã, 2018–2026)
   const lay_so = k.n.ngay_phan?.cs || k.n.cap_nhat || x.d[x.d.length - 1], quy = cs.ky.filter(t => /^Q[1-4]\.\d\d$/.test(t)), cuoi = quy[quy.length - 1];   // "Q5" = cả năm
@@ -4468,6 +4479,9 @@ function chuoi_pe(k, ma) {                     // P/E, P/B theo ngày = giá đi
     const pe = cs.pe?.[i], pb = cs.pb?.[i];
     if (pe != null) eps.set(d, pe > 0 ? g / pe : -1);
     if (pb != null) bv.set(d, pb > 0 ? g / pb : -1); });
+  const qm = l4?.ky?.[l4.ky.length - 1], dm = qm && cuoi_q(+qm.slice(0, 4), +qm.slice(-1));   // nguồn chưa có vốn hoá quý mới nhất → EPS / BVPS đầu trang
+  if (dm && !eps.has(dm) && r_.eps) eps.set(dm, r_.eps > 0 ? r_.eps / 1000 : -1);
+  if (dm && !bv.has(dm) && r_.bvps > 0) bv.set(dm, r_.bvps / 1000);
   const vc = [...eps.keys()].sort()[0];
   let uoc = false;
   if (vc && l4?.ky?.length) {                  // trước quý Vietcap đầu tiên: LNST 4 quý × hệ số khớp ở quý đó
@@ -4478,8 +4492,8 @@ function chuoi_pe(k, ma) {                     // P/E, P/B theo ngày = giá đi
   const moc = (M) => { const ds = [...M.keys()].sort(); return d => { let r = null; for (const a of ds) { if (a <= d) r = M.get(a); else break; } return r; }; };
   const e = moc(eps), b = moc(bv), d0 = [...eps.keys()].sort()[0];
   const out = {d: [], pe: [], pb: [], vc, uoc};
-  x.d.forEach((d, i) => { if (d < d0) return; const a = e(d), c = b(d);
-    out.d.push(d); out.pe.push(a > 0 && x.c[i] / a < 200 ? x.c[i] / a : null); out.pb.push(c > 0 && x.c[i] / c < 50 ? x.c[i] / c : null); });
+  x.d.forEach((d, i) => { if (d < d0) return; const a = e(d), v = b(d);
+    out.d.push(d); out.pe.push(a > 0 && c[i] / a < 200 ? c[i] / a : null); out.pb.push(v > 0 && c[i] / v < 50 ? c[i] / v : null); });
   return out.pe.some(v => v != null) ? out : null;
 }
 let BD_PE = null;

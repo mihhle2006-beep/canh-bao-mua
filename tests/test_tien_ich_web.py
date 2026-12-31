@@ -48,3 +48,24 @@ console.log(JSON.stringify([o.pe[i] / (gia("2026-08-01") / 5), o.pe[z] / (c[c.le
     kq = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
     assert kq.returncode == 0, kq.stderr
     assert json.loads(kq.stdout) == pytest.approx([1, 1])
+
+
+def test_pe_theo_ngay_theo_lnst_bctc_va_co_tuc_tien():
+    """P/E quý = vốn hoá ÷ LNST mẹ 4 quý của BCTC (không theo P/E nguồn), 0 = chưa có số; cổ tức tiền chốt sau ngày lấy số không
+    làm EPS hụt; quý nguồn chưa có vốn hoá → EPS đầu trang."""
+    if not shutil.which("node"):
+        pytest.skip("không có node")
+    h = open("docs/ma/index.html", encoding="utf-8").read()
+    i, j = h.index("const sua_cs"), h.index("function chuoi_pe(")
+    js = h[i:h.index("\nconst ds_tu_cot", i)] + "\n" + h[j:h.index("\nlet BD_PE", j)] + """
+const g = {d: ["2026-12-23", "2026-12-24", "2026-12-28"], c: [36, 36, 36], c0: [40, 40, 36]};          // cổ tức tiền 4.000 đ chốt 28/12
+globalThis.chuoi_gia = () => ({d: g.d, c: g.c});
+const chay = mc => { const r = {eps: 5000, bvps: 20000, ln4q: {ky: ["2026-Q3"], v: [50]}},
+  n = sua_cs({ngay_phan: {cs: "2026-12-24"}, sk: [{ma_sk: "DIV", ngay: "2026-12-28", gia_tri: 4000}], cs: {ky: ["Q3.26", "Q5.26"], pe: [mc && 6, 1], pb: [mc && 2, 1], marketCap: [mc, 1]}}, r);
+  const o = chuoi_pe({r, n, g}, "X"); return [...o.pe, ...o.pb]; };
+console.log(JSON.stringify([chay(400), chay(0)]));
+"""
+    kq = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
+    assert kq.returncode == 0, kq.stderr
+    for x in json.loads(kq.stdout):
+        assert x == pytest.approx([8, 8, 7.2, 2, 2, 1.8])
