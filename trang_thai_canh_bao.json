@@ -173,8 +173,10 @@
   },
   "HAG": {
    "ngay": "2026-12-31",
-   "trang_thai": "CHỜ",
-   "da_bao": []
+   "trang_thai": "MUA",
+   "da_bao": [
+    "MUA"
+   ]
   },
   "REE": {
    "ngay": "2026-12-23",
@@ -347,7 +349,7 @@
     "Mã": "SAB",
     "Nhóm": "MUA MỚI",
     "Vùng": "40.95–43.00",
-    "Giá": 41.65,
+    "Giá": 41.6,
     "Trạng thái": "CHỜ",
     "Lý do": "chưa có điểm vào",
     "Giờ": "",
@@ -357,7 +359,7 @@
     "Mã": "SHB",
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
     "Vùng": "9.23–9.50",
-    "Giá": 9.13,
+    "Giá": 9.17,
     "Trạng thái": "BỎ",
     "Lý do": "chạm cắt lỗ 9.22 trong phiên – huỷ lệnh ATC vào trễ",
     "Giờ": "",
@@ -368,10 +370,10 @@
     "Nhóm": "VÀO NHƯ LỆNH MỚI",
     "Vùng": "13.50–14.00",
     "Giá": 13.55,
-    "Trạng thái": "CHỜ",
-    "Lý do": "vào trễ – chỉ đặt lệnh ATC cuối phiên",
-    "Giờ": "",
-    "Giá mua": null
+    "Trạng thái": "MUA",
+    "Lý do": "vào trễ – lệnh ATC trong vùng",
+    "Giờ": "14:15",
+    "Giá mua": 13.55
    }
   ]
  },
