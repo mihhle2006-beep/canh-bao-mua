@@ -18,7 +18,7 @@ on:
         default: ""
   schedule:
     - cron: "47 17 * * 6"          # 00:47 Chủ nhật giờ VN (≤ 2 giờ → xong trước Boi so nganh 03:13)
-    - cron: "37 18 * * *"          # 01:37 giờ VN mỗi đêm: BỔ SUNG dần – mã UPCoM chưa có trong kho + mã thiếu BCTC dài VNDirect (từ 09/11/2026)
+    - cron: "37 18 * * *"          # 01:37 giờ VN mỗi đêm: BỔ SUNG dần – mã HOSE / UPCoM chưa có trong kho + mã thiếu BCTC dài VNDirect (từ 09/11/2026)
 
 permissions:
   contents: read
@@ -86,7 +86,7 @@ jobs:
             # danh sách sàn: Vietcap → CafeF + DNSE (thi_truong.ds_san) → VNDirect / vnstock (ptcp.san – 29/12/2026: VNDirect chặn,
             # không có vnstock nên file đứng ở 09/11/2026; 01/01/2027: Vietcap trả HTTP 400 cho máy lượt đêm → thêm CafeF + DNSE)
             (cd .. && PYTHONPATH=danh-muc python -m thi_truong.ds_san) || python -m ptcp.san || echo "::warning::Danh sách sàn lỗi – dùng file cũ"
-            python -m ptcp.kho_bctc --bo_sung UPCOM --han_phut 110
+            python -m ptcp.kho_bctc --bo_sung HOSE,UPCOM --han_phut 110      # HOSE: mã mới lên sàn ngoài top GTGD (01/01/2027: 7 mã, có HDX)
           elif [ -n "$MA" ]; then
             python -m ptcp.kho_bctc --ma "$MA"
           else

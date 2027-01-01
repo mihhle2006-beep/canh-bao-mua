@@ -380,6 +380,7 @@ def test_ds_san_vietcap_ghi_file(monkeypatch, tmp_path):
     assert ds_san.main(loi, hong) == 1 and json.loads(f.read_text(encoding="utf-8"))["HOSE"] == d["HOSE"]
     y = open(".github/workflows/kho_bctc.yml", encoding="utf-8").read()
     assert "python -m thi_truong.ds_san) || python -m ptcp.san" in y
+    assert "--bo_sung HOSE,UPCOM" in y                       # mã mới lên HOSE ngoài top GTGD cũng có BCTC (01/01/2027 sót 7 mã, có HDX)
 
 
 def test_ds_san_vietcap_chan_thi_lay_cafef_dnse(monkeypatch, tmp_path):
