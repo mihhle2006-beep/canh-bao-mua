@@ -411,3 +411,19 @@ def test_ds_san_vietcap_chan_thi_lay_cafef_dnse(monkeypatch, tmp_path):
     assert ds_san.main(chan, lambda url: {"symbols": h[:50]} if "entrade" in url else cafef) == 1
     assert json.loads(f.read_text(encoding="utf-8")) == cu
     assert ds_san.main(lambda: [], lay) == 0                                    # Vietcap trả rỗng (không lỗi) → cũng sang nguồn hai
+
+
+def test_ma_upcom_lon_luon_co_tren_bang():
+    """01/01/2027: MVN (55.000 tỷ, khớp 0,19 tỷ) vắng trên bảng vì chỉ xét GTGD 1 phiên."""
+    from thi_truong import dung, tinh
+
+    def x(ma, san, gia, cp, gt):
+        return {"listingInfo": {"symbol": ma, "board": san, "type": "STOCK", "refPrice": gia, "listedShare": cp},
+                "matchPrice": {"matchPrice": gia if gt else 0, "accumulatedValue": gt * 1000}}
+    ds = [x("MVN", "UPCOM", 45800, 1.2e9, 0.19), x("SSH", "UPCOM", 60000, 375e6, 0), x("NHO", "UPCOM", 5000, 1e7, 0.1),
+          x("SOI", "UPCOM", 9000, 2e7, 4.0), x("HPG", "HSX", 25000, 6e9, 300)]
+    assert dung.ma_upcom(tinh.chuan_bang(ds), ["NHO"]) == ["MVN", "SSH", "SOI"]
+    for d in ds:                                                    # trước 9:00: nguồn xoá số phiên trước
+        d["matchPrice"] = {"matchPrice": 0, "accumulatedValue": 0}
+    assert dung.ma_upcom(tinh.chuan_bang(ds), ["SOI", "HPG"]) == ["MVN", "SSH", "SOI"]
+    assert dung.ma_upcom(tinh.chuan_bang([])) == []

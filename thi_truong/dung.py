@@ -23,6 +23,8 @@ FILE_RA = os.path.join("docs", "thi_truong", "du_lieu.json")
 TEN_CHI_SO = {"VNINDEX": "VN-Index", "VN30": "VN30", "HNXUpcomIndex": "UPCoM-Index", "VN30F1M": "VN30F1M"}
 SAN = ("HSX", "HNX", "UPCOM")
 GT_UPCOM_TOI_THIEU = 0.3          # tỷ – mã UPCoM đưa vào lọc nếu GTGD phiên chuẩn bị ≥ mức này (còn lại quá kém thanh khoản)
+VH_UPCOM_TOI_THIEU = 1000.0      # tỷ – mã UPCoM lớn luôn có mặt dù khớp ít (cùng mốc với Quant web). 01/01/2027: MVN vốn hoá 55.000 tỷ
+                                 # khớp 0,05–0,24 tỷ / phiên nên cứ vắng; 89 mã lớn bị sót, danh sách đổi theo từng phiên
 GT_DU_THANH_KHOAN = 2.0           # tỷ / phiên TB 20 phiên → "đủ thanh khoản"
 SO_MA_CHU_DONG = 150              # số mã GTGD lớn nhất được tính mua / bán chủ động mỗi lần chụp
 RUT_GON_NGANH = {"Hàng & Dịch vụ Công nghiệp": "Hàng & DV công nghiệp", "Dịch vụ tài chính": "DV tài chính",
@@ -72,6 +74,18 @@ def _hoac_cu(ten, ham, cu, in_tien_do=print):
         return cu
 
 
+def ma_upcom(bang, vu_cu=()):
+    """Mã UPCoM lên bảng: GTGD phiên ≥ GT_UPCOM_TOI_THIEU hoặc vốn hoá ≥ VH_UPCOM_TOI_THIEU. Nguồn đã xoá số phiên trước mà phiên mới
+    chưa khớp (trước 9:00) → thêm lại mã UPCoM của lần chuẩn bị trước."""
+    if not len(bang):
+        return []
+    u = bang[bang["san"] == "UPCOM"]
+    co = (u["gt"] >= GT_UPCOM_TOI_THIEU) | (u["gia"] * u["cp"] / 1e9 >= VH_UPCOM_TOI_THIEU)
+    if not (bang["gt"] > 0).any():
+        co |= u.index.isin(list(vu_cu or ()))
+    return list(u.index[co])
+
+
 def chuan_bi(ra=FILE_CB, luong=8, in_tien_do=print):
     """Dữ liệu ít đổi trong ngày (gọi sau phiên / khi cache thiếu)."""
     from . import quy_web
@@ -86,8 +100,7 @@ def chuan_bi(ra=FILE_CB, luong=8, in_tien_do=print):
         nganh[d["symbol"]] = RUT_GON_NGANH.get(ten, ten) or "Khác"
     bang = tinh.chuan_bang(nguon.bang_gia([d["symbol"] for d in cp]))
     vu = [d["symbol"] for d in cp if d["board"] in ("HSX", "HNX")]
-    if len(bang):
-        vu += [m for m in bang.index[(bang["san"] == "UPCOM") & (bang["gt"] >= GT_UPCOM_TOI_THIEU)]]
+    vu += ma_upcom(bang, cu.get("vu"))
     in_tien_do(f"chuẩn bị: {len(cp)} cổ phiếu, lọc {len(vu)} mã; tải lịch sử ngày…")
     tho = nguon.song_song(lambda m: nguon.lich_su_ngay(m, 260), vu, luong)
     ls = {}
