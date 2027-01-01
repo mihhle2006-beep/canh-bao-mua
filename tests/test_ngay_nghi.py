@@ -83,18 +83,41 @@ def test_chay_cap_nhat_ghi_file_va_ma_thoat(tmp_path, monkeypatch):
     assert N.doc(str(tmp_path / "hong.json")) == N.DU_PHONG and N.tuoi(str(tmp_path / "hong.json")) is None
 
 
+def _du_lich(d):
+    """Lịch ghi lúc kiem_luc phải đủ: ngày sở nghỉ thêm ghi tay + danh sách dự phòng, tính từ năm trước năm ghi (job bỏ năm cũ hơn)."""
+    tu = f"{int(d['kiem_luc'][:4]) - 1}"
+    assert {x for x in N.tu_cau_hinh() if x >= tu} <= set(d["ngay"])
+    assert {x for x in N.DU_PHONG if x >= max(tu, "2026-11-01")} <= set(d["ngay"])
+
+
 def test_file_trong_repo_du_va_duoc_dung():
+    """Không ghim năm: file do job ghi lại hằng tuần (01/01/2027 job bỏ ngày của 2025 → test ghim ngày cũ hỏng)."""
     d = N.doc_file()
-    assert d and d.get("kiem_luc") and "2026-11-24" in d["ngay"]
-    assert set(N.tu_cau_hinh()) <= set(d["ngay"])                     # ngày sở nghỉ thêm ghi tay luôn có
-    assert set(N.DU_PHONG) <= set(d["ngay"]) | {x for x in N.DU_PHONG if x < "2026-11-01"}
-    assert N.nghi(datetime(2026, 11, 24, 9, 0)) and not N.nghi(date(2026, 11, 25)) and N.nghi(date(2026, 11, 28))
+    assert d and d.get("kiem_luc")
+    _du_lich(d)
+    nam = int(d["kiem_luc"][:4])
+    le, thuong = f"{nam}-01-01", next(x for x in (date(nam, 3, i) for i in range(1, 15)) if x.weekday() < 5 and f"{x}" not in d["ngay"])
+    bay = next(x for x in (date(nam, 3, i) for i in range(1, 8)) if x.weekday() == 5)
+    assert N.nghi(datetime(nam, 1, 1, 9, 0)) and not N.nghi(thuong) and N.nghi(bay)
     import dong_ho
-    assert "2026-11-24" in dong_ho.NGHI_LE
+    assert le in dong_ho.NGHI_LE
     sys.path.insert(0, GOC)
     from canh_bao import ma_bo_loc
     ma_bo_loc._LICH.clear()
-    assert "2026-11-24" in ma_bo_loc.ngay_nghi(2026)
+    assert le in ma_bo_loc.ngay_nghi(nam)
+
+
+@pytest.mark.parametrize("nam", [2027, 2028, 2029, 2030])
+def test_file_job_ghi_o_nam_sau_van_du(nam, tmp_path):
+    """Chạy thật bước ghi file như job thứ Sáu đầu năm sau, từ file đang có."""
+    pytest.importorskip("holidays")
+    f = tmp_path / "l.json"
+    f.write_text(json.dumps(N.doc_file(), ensure_ascii=False), encoding="utf-8")
+    assert N.chay_cap_nhat(date(nam, 1, 7), str(f), None, lambda *_: None, lambda h: None, lambda: "") == 0
+    d = json.loads(f.read_text(encoding="utf-8"))
+    assert min(d["ngay"]) >= f"{nam - 1}"
+    d["kiem_luc"] = f"{nam}-01-07 20:17"
+    _du_lich(d)
 
 
 def test_ma_bo_loc_hop_lich_file(tmp_path, monkeypatch):
