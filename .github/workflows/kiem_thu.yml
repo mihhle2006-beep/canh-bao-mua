@@ -145,7 +145,9 @@ jobs:
           ln -s "$GITHUB_WORKSPACE" gia_lap/canh-bao-mua
           cd gia_lap
           ma=0; python -m pytest -q -p no:cacheprovider > /tmp/gl.txt 2>&1 || ma=$?
-          tail -n 1 /tmp/gl.txt; exit $ma
+          tail -n 1 /tmp/gl.txt
+          [ $ma -eq 0 ] || grep -E "^(FAILED|ERROR) " /tmp/gl.txt | cut -d' ' -f2 | cut -d'[' -f1 | sort -u   # chỉ tên test hỏng
+          exit $ma
 
       - name: Test danh-muc (repo kín – xoá file danh mục thật, log chỉ in dòng tổng kết)
         if: steps.co.outputs.co == '1'

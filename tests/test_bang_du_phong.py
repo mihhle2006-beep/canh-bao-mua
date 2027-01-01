@@ -376,6 +376,37 @@ def test_ds_san_vietcap_ghi_file(monkeypatch, tmp_path):
 
     def loi():
         raise ValueError("Read timed out")
-    assert ds_san.main(loi) == 1 and json.loads(f.read_text(encoding="utf-8"))["HOSE"] == d["HOSE"]
+    hong = lambda u: loi()                                                     # noqa: E731
+    assert ds_san.main(loi, hong) == 1 and json.loads(f.read_text(encoding="utf-8"))["HOSE"] == d["HOSE"]
     y = open(".github/workflows/kho_bctc.yml", encoding="utf-8").read()
     assert "python -m thi_truong.ds_san) || python -m ptcp.san" in y
+
+
+def test_ds_san_vietcap_chan_thi_lay_cafef_dnse(monkeypatch, tmp_path):
+    """01/01/2027: Vietcap trả HTTP 400 cho máy GitHub lượt đêm → ghép CafeF (sàn) + DNSE (còn giao dịch): thêm mã mới, đổi sàn,
+    không gỡ mã cũ; một trong hai hỏng / cụt → giữ file."""
+    san = pytest.importorskip("ptcp.san")
+    if not hasattr(san, "ghi_san"):
+        pytest.skip("ptcp cũ (chưa có ghi_san)")
+    from thi_truong import ds_san
+    f = tmp_path / "san.json"
+    u = [f"U{i:02X}" for i in range(256)] + [f"V{i:02X}" for i in range(144)]
+    h = [f"A{i:02X}" for i in range(256)] + [f"B{i:02X}" for i in range(144)]
+    cu = {"ngay": "2026-12-30", "HOSE": h + ["NGU"], "HNX": [], "UPCOM": u + ["CHU"], "HNX_CU": ["SHS"]}
+    f.write_text(json.dumps(cu), encoding="utf-8")
+    monkeypatch.setattr(san, "FILE", str(f))
+    cafef = [{"Symbol": m, "CenterId": 1} for m in h + ["MOI", "CHU", "HUY"]] + [{"Symbol": m, "CenterId": 9} for m in u] \
+        + [{"Symbol": "OTC", "CenterId": 8}, {"Symbol": "CHPG2601", "CenterId": 1}]
+    dnse = {"symbols": h + u + ["MOI", "CHU", "OTC", "CHPG2601"]}
+
+    def chan():
+        raise ValueError("HTTP 400")
+    lay = lambda url: dnse if "entrade" in url else cafef                       # noqa: E731
+    assert ds_san.main(chan, lay) == 0
+    d = json.loads(f.read_text(encoding="utf-8"))
+    assert set(d["HOSE"]) == set(h) | {"NGU", "MOI", "CHU"} and set(d["UPCOM"]) == set(u)      # HUY: DNSE không có → không thêm
+    assert d["HNX_CU"] == ["SHS"] and "CafeF" in d["nguon"]
+    f.write_text(json.dumps(cu), encoding="utf-8")
+    assert ds_san.main(chan, lambda url: {"symbols": h[:50]} if "entrade" in url else cafef) == 1
+    assert json.loads(f.read_text(encoding="utf-8")) == cu
+    assert ds_san.main(lambda: [], lay) == 0                                    # Vietcap trả rỗng (không lỗi) → cũng sang nguồn hai
