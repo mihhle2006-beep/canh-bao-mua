@@ -120,3 +120,17 @@ def test_chup_loi_lan_dau_thi_bao_loi_lan_sau_dung_du_phong(song, monkeypatch, t
     monkeypatch.setattr(dung, "chup_du_phong", hong)
     with pytest.raises(ValueError, match="HTTP 400"):
         M.chup({}, "x", "https://t", lan_chay=2)                      # dự phòng cũng hỏng → báo lỗi, không đăng bảng sai
+
+
+def test_chuan_bi_loi_lan_chay_lai_dung_ban_cu(monkeypatch, tmp_path, capsys):
+    """01/01/2027 20:38: Vietcap chặn máy đúng lúc dựng lại danh sách mã → cả lượt bảng hỏng."""
+    def hong(*a, **k):
+        raise ValueError("price/symbols/getAll: HTTP 400")
+    f = tmp_path / "cb.json"
+    monkeypatch.setattr(dung, "chuan_bi", hong)
+    with pytest.raises(ValueError, match="HTTP 400"):
+        M.chuan_bi(str(f), lan_chay=2)                                # chưa có bản cũ
+    f.write_text('{"tao_luc": "2026-12-31 19:07", "vu": []}', encoding="utf-8")
+    with pytest.raises(ValueError, match="HTTP 400"):
+        M.chuan_bi(str(f), lan_chay=1)                                # lần đầu: để đồng hồ chạy lại ở máy khác
+    assert M.chuan_bi(str(f), lan_chay=2)["tao_luc"] == "2026-12-31 19:07" and "::warning::" in capsys.readouterr().out
