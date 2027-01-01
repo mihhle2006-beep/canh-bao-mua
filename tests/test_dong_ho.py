@@ -343,6 +343,16 @@ def test_giam_sat_loi_tu_chay_lai_hoac_bao_ngay():
     gh.runs = [r(11, "quant_web.yml", 30, lan=2)]
     assert gs2.buoc(tu + timedelta(minutes=62)) == [] and gh.post[-1] == "actions/runs/11/rerun-failed-jobs"
     assert dong_ho.CHAY_LAI_2 <= dong_ho.CHAY_LAI
+    # bảng bị Vietcap từ chối máy: vòng mỗi phút chỉ chạy lại lượt bảng lỗi LẦN ĐẦU, việc khác để vòng 5' (không mất tin)
+    n, g = len(gh.post), len(gui)
+    gs3 = dong_ho.GiamSat(gh, tu, gui=gui.append, in_ra=log.append)
+    gh.runs = [r(20, "bang_thi_truong.yml", 31), r(21, "danh_muc.yml", 32), r(22, "bang_thi_truong.yml", 33, lan=2),
+               r(23, "bang_thi_truong.yml", 20, "cancelled")]
+    assert gs3.buoc(tu + timedelta(minutes=34), chi=dong_ho.CHAY_LAI_NGAY) == [] and len(gui) == g
+    assert gh.post[n:] == ["actions/runs/20/rerun-failed-jobs"]
+    assert gs3.buoc(tu + timedelta(minutes=35), chi=dong_ho.CHAY_LAI_NGAY) == [] and len(gh.post) == n + 1   # không gọi lặp
+    assert len(gs3.buoc(tu + timedelta(minutes=36))) == 1 and "danh_muc" in gui[-1]
+    assert dong_ho.CHAY_LAI_NGAY <= dong_ho.CHAY_LAI
     assert not any("http" in x for x in log)                  # log công khai: chỉ tên workflow
     # bị huỷ KHÔNG có lần mới hơn (deploy Pages quá 10' – 05/11/2026) → coi là lỗi: CHAY_LAI chạy lại cả lần chạy
     gh.runs = [r(20, "bang_thi_truong.yml", 40, "cancelled")]

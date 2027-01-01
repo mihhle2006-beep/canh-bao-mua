@@ -127,6 +127,9 @@ LOI = ("failure", "timed_out", "startup_failure")
 TU_HOI = {"dnse_dong_bo.yml", "bang_thi_truong.yml"}
 TU_HOI_CHO = 40
 GIAM_SAT_GIAY = 300
+# 02/01/2027: bảng lỗi gần như chỉ vì Vietcap từ chối ĐÚNG máy GitHub vừa mượn (25/28 lần trong 8 ngày, 1/8 số lượt) – chạy lại là
+# sang máy khác. Chờ vòng giám sát 5' thì bảng trễ 3–13' → việc này xét MỖI PHÚT (chỉ lượt lỗi lần đầu, 1 lệnh gọi / phút).
+CHAY_LAI_NGAY = {"bang_thi_truong.yml"}
 QUAN_TRONG = {"canh_bao.yml", "danh_muc.yml", "dat_lenh.yml", "dnse_dong_bo.yml"}   # ảnh hưởng lệnh / danh mục → tin có chuông;
                                                                     # workflow khác lỗi → tin im lặng (không kêu / rung)
 MAC_CHO_PHUT = 10                                                   # job chờ máy Mac quá ngần này → nhắn
@@ -380,13 +383,16 @@ class GiamSat:
             return None
         return None
 
-    def buoc(self, bay_gio=None):
+    def buoc(self, bay_gio=None, chi=None):
+        """chi: tập workflow → chỉ xét các việc đó, lần chạy ĐẦU (chạy lại ngay); còn lại để vòng giám sát thường."""
         bay_gio = bay_gio or datetime.now(timezone.utc)
         ds = [r for r in self.gh._goi("actions/runs?branch=main&per_page=60").get("workflow_runs") or [] if _tren_main(r)]
         tin, to = [], False
         for r in sorted(ds, key=lambda r: r.get("updated_at") or ""):
             wf = (r.get("path") or "").split("/")[-1]
             if r.get("status") != "completed" or wf in KHONG_BAO or not r.get("updated_at"):
+                continue
+            if chi is not None and (wf not in chi or int(r.get("run_attempt") or 1) > 1 or r.get("conclusion") not in LOI):
                 continue
             huy = r.get("conclusion") == "cancelled"
             # bị huỷ mà KHÔNG có lần chạy mới hơn thay thế (huỷ vì concurrency luôn có) → quá giờ (timeout) / huỷ tay → coi là lỗi
@@ -799,6 +805,8 @@ def main(argv=None):
                 viec.append(("giám sát bảng", gs_bang.buoc))
             if gs_dm:
                 viec.append(("giám sát danh-muc", gs_dm.buoc))
+        else:
+            viec.append(("chạy lại ngay", lambda: gs.buoc(chi=CHAY_LAI_NGAY)))
         if tre and time.time() - lan_tre >= 60:                     # bảng đứng: xét mỗi phút
             lan_tre = time.time()
             viec.append(("bảng đứng", lambda: tre.buoc(bay_gio)))

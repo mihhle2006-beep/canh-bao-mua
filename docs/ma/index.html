@@ -4803,7 +4803,7 @@ function he_thong(ma, k) {
       return `<div class="bt"><span class="muc ${c}">${esc(x.muc || "–")}</span><b>${esc(x.loai)}</b> <span class="m">· ${esc(x.ky || x.nam)}</span><p>${esc(vn_chu(x.mo_ta))}${x.so_lieu ? ` <span class="m">(${esc(vn_chu(x.so_lieu))})</span>` : ""}</p>${x.ket_luan ? `<p><b>Kết luận:</b> ${esc(vn_chu(x.ket_luan))}</p>` : ""}${x.trich ? `<blockquote>${esc(x.trich)}</blockquote>` : ""}</div>`; }).join("")
       : `<div class="trong">${bt ? "Không có bất thường." : "Chưa dò bất thường cho mã này."}</div>`);
   const cl = r.chien_luoc || [];
-  h += the("Chiến lược doanh nghiệp qua các năm", "báo cáo thường niên (OCR) – chủ đề & đoạn định hướng · cờ ĐỔI chiến lược", cl.length ? cl.map((x, i) => `<details${i === 0 ? " open" : ""}><summary>${esc(x.nam)}${x.doi?.length ? ` <span class="g">· đổi: ${esc(x.doi.map(z => DOI_CL[z] || z).join(", "))}</span>` : ""}</summary>
+  h += the("Chiến lược doanh nghiệp qua các năm", "báo cáo thường niên · thêm / bỏ so với 2 năm trước", cl.length ? cl.map((x, i) => `<details${i === 0 ? " open" : ""}><summary>${esc(x.nam)}${x.them?.length ? ` <span class="t">· thêm: ${esc(x.them.join(", "))}</span>` : ""}${x.bo?.length ? ` <span class="g">· bỏ: ${esc(x.bo.join(", "))}</span>` : ""}${x.doi?.length ? ` <span class="m">· có nhắc: ${esc(x.doi.map(z => DOI_CL[z] || z).join(", "))}</span>` : ""}</summary>
     <div style="margin-top:6px">${(x.chu_de || []).map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>${x.doan ? `<p>${esc(x.doan)}</p>` : ""}${url(x.pdf) ? `<p><a href="${url(x.pdf)}" target="_blank" rel="noopener">Báo cáo thường niên ${esc(x.nam)} (PDF)</a></p>` : ""}</details>`).join("")
     : `<div class="trong">Chưa đọc báo cáo thường niên cho mã này.</div>`);
   return h;
