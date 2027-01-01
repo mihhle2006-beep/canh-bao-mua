@@ -42,6 +42,19 @@ def chup(cb, ra, trang="", lan_chay=None):
     return out
 
 
+def chuan_bi(cache, lan_chay=None):
+    """dung.chuan_bi; nguồn chặn máy này (01/01/2027: getAll HTTP 400) → lần đầu báo lỗi để đồng hồ chạy lại ở máy khác; lần chạy lại
+    vẫn lỗi → dùng dữ liệu chuẩn bị lần trước (bảng vẫn lên, chỉ danh sách mã / lịch sử cũ hơn 1 lượt)."""
+    try:
+        return dung.chuan_bi(cache)
+    except Exception as e:                                          # noqa: BLE001
+        cu = dung.doc_chuan_bi(cache)
+        if int(lan_chay or os.environ.get("GITHUB_RUN_ATTEMPT") or 1) < 2 or not cu:
+            raise
+        print(f"::warning::không dựng lại được dữ liệu chuẩn bị ({type(e).__name__}: {str(e)[:80]}) → dùng bản {cu.get('tao_luc') or '?'}")
+        return cu
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Bảng thị trường → docs/thi_truong/du_lieu.json")
     p.add_argument("--chuan_bi", action="store_true", help="dựng lại dữ liệu chuẩn bị (sau phiên) rồi chụp")
@@ -60,7 +73,7 @@ def main(argv=None):
             print(f"::warning::không lấy được dữ liệu từ trang ({str(e)[:80]}) → dựng từ nguồn")
     cb = None if a.chuan_bi else dung.doc_chuan_bi(a.cache)
     if cb is None:
-        cb = dung.chuan_bi(a.cache)
+        cb = chuan_bi(a.cache)
     out = chup(cb, a.ra, a.trang)
     if a.trang and dung.chua_mo_cua(out):
         try:
