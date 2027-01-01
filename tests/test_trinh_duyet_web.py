@@ -161,7 +161,7 @@ TRANG = [
     "ma/index.html#AAA/co-dong|#noi-dung",
     "ma/index.html#AAA/tai-chinh|#noi-dung",
     "ma/index.html#AAA/dinh-gia|#dp-ctck",                     # tab Định giá: khối dự phóng CTCK · hệ thống · kết hợp
-    "ma/index.html#AAA/dinh-gia|#dg-chung|click:.tab2 a[href$='/quant'];click:[data-qs='du-phong'];click:.ma-dau .tab a[href$='/ho-so'];click:.tab2 a[href$='/he-thong']",   # định giá chung → mục con → đổi nhóm
+    "ma/index.html#AAA/dinh-gia|#dg-chung|click:.tab2 a[href$='/quant'];click:[data-qs='du-phong'];click:.ma-dau .tab a[href$='/ho-so'];click:.tab2 a[href$='/he-thong'];co:#noi-dung details summary .t",   # định giá chung → mục con → đổi nhóm
     "ma/index.html#AAA/quant|[data-qs='du-phong']|click:[data-qs='du-phong'];click:[data-qs='mang'];click:[data-qs='nganh'];click:[data-qs='soi-gia'];cho:200",   # Quant: đủ 5 mục
     "ma/index.html#AAA/quant|[data-qs='nganh']|click:[data-qs='nganh'];click:.ma-dau .tab a[href$='/ho-so'];cho:300;phim:Control+z;la:#AAA/quant;co:[data-qs='nganh'][aria-pressed='true'];"
     "phim:Control+z;co:[data-qs=''][aria-pressed='true'];phim:Control+z;la:#AAA/quant",   # Ctrl+Z: về tab trước, rồi mục con trước; hết thì đứng yên
