@@ -782,11 +782,17 @@ def test_canh_bao_tong_ket_lich_tre_thoat():
 
 def _chay_ca_ngay(ngay):
     """Mọi việc đồng hồ thật (LICH) gọi trong 1 ngày → [(wf, inputs)] theo giờ."""
-    cb, khac = GiaGH(), {"danh-muc": GiaGH(), "bang-thi-truong": GiaGH(), "gia_vang": GiaGH()}
+    t, gio = datetime.fromisoformat(ngay).replace(tzinfo=VN), {}
+
+    class Gh(GiaGH):                                                 # giờ gọi = giờ đang giả (giờ máy thật: tới 28/01/2027 test tự hỏng)
+        def goi(self, wf, inputs=None, ref="main"):
+            super().goi(wf, inputs, ref)
+            self.runs[wf][-1].update(created_at=gio["nay"].astimezone(UTC).isoformat(), status="completed")
+    cb, khac = Gh(), {"danh-muc": Gh(), "bang-thi-truong": Gh(), "gia_vang": Gh()}
     dh = dong_ho.DongHo(cb, in_ra=lambda *_: None, gh_khac=khac)
-    t = datetime.fromisoformat(ngay).replace(tzinfo=VN)
     for p in range(0, 24 * 60, 5):
-        dh.buoc(t + timedelta(minutes=p))
+        gio["nay"] = t + timedelta(minutes=p)
+        dh.buoc(gio["nay"])
     return cb.goi_ds, [x for g in khac.values() for x in g.goi_ds]
 
 
