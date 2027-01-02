@@ -5248,7 +5248,7 @@ const q_bang = (dau, ds, hep) => `<div class="bang-boc"><table class="bctc q-ban
   ds.map(({o, dam}) => `<tr class="${dam ? "c1" : ""}">${o.map((x, i) => `<td class="${i ? /F$/.test(dau[i]) ? "q-f" : "" : "trai"}">${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 function q_du_phong(d) {                                 // năm thực tế gần nhất (máy tính: hai năm), bốn quý gần nhất, năm năm dự phóng
   const t = d.tt, ky = t.ky || [], n1 = ky.findIndex(x => /F$/.test(x)); if (n1 < 0 || !t.so?.length) return "";
-  const A = ky.map((_, i) => i).filter(i => /A$/.test(ky[i])).slice(innerWidth < 700 ? -1 : -2), L = ky.findIndex(x => /^LTM/.test(x)), F = ky.map((_, i) => i).filter(i => i >= n1);
+  const A = ky.map((_, i) => i).filter(i => /A$/.test(ky[i])).slice(innerWidth < 700 ? -1 : -2), L = ky.findIndex((x, i) => /^LTM/.test(x) && t.so.some(d => typeof d[2][i] === "number")), F = ky.map((_, i) => i).filter(i => i >= n1);
   const cot = [...A, ...(L >= 0 ? [L] : []), ...F], ds = t.so.filter(x => F.some(i => typeof x[2][i] === "number") && !Q_BOT.test(x[0]));
   let h = the("Số chính và dự phóng", "tỷ đồng · nền xanh là dự phóng",
     q_bang(["Chỉ tiêu", ...cot.map(i => i === L ? "4 quý qua" : ky[i].replace("A", ""))], ds.map(([ten, f, v]) => ({dam: /^(Doanh thu thuần|LNST|Tổng (thu nhập|doanh thu) hoạt động|Phí bảo hiểm thuần)/.test(ten), o: [esc(q_ten(ten)), ...cot.map(i => q_so(v[i], f))]}))));
