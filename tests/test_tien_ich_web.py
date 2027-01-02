@@ -93,3 +93,26 @@ def test_soi_so_bat_ma_lech(tmp_path):
     loi = {k: v for k, v in j["kiem_so"]["loi"].items() if v}
     assert j["cap_nhat"] == "x" and j["kiem_so"]["n"] == 4 and loi == {
         "EPS đầu trang khác LNST 4 quý ÷ số cổ phiếu": ["LECH"], "nến phút khác thang giá nến ngày": ["KHOP", "LECH", "NN0", "BQ"], "nước ngoài giữ về 0": ["NN0"], "giá đóng cửa khác giá khớp cuối": ["BQ"]}
+
+
+def test_gia_tru_quyen_som_mot_phien():
+    """Vietcap trừ quyền ngay tối TRƯỚC ngày GDKHQ (HNA 31/12/2026: 18,15 trong khi khớp 19,75): chưa tới ngày → giá thật;
+    phiên GDKHQ → lịch sử theo tham chiếu, không trừ hai lần; nghỉ lễ 01/01 không bị báo "chưa cập nhật"."""
+    if not shutil.which("node"):
+        pytest.skip("không có node")
+    h = open("docs/ma/index.html", encoding="utf-8").read()
+    i = h.index("function giai_gia_dai(")
+    js = h[i:h.index("\nfunction sma(", i)] + """
+const live_cs = () => null; let LIVE = {}, MKT = {phien: "2026-12-31", vni_ngay: [["2026-12-30", 1], ["2026-12-31", 1]]};
+const g = (...c) => sua_gia({d: ["2026-12-30", "2026-12-31"], o: [...c], h: [...c], l: [...c], c: [...c], c0: [21, 19.75], v: [1, 1]});
+const ve = (x, san) => { const o = chuoi_gia({g: x, r: {san}}, "X"); return [...o.c.map(v => +v.toFixed(2)), o.cu || "", !!o.dc]; };
+const ra = [ve(g(19.3, 18.15), "HOSE")];
+MKT = {phien: "2027-01-04", vni_ngay: [["2026-12-31", 1], ["2027-01-04", 1]]}; LIVE = {X: {gia: 18.3, tc: 18.15, co_gd: 1}};
+ra.push(ve(g(19.3, 18.15), "HOSE"), ve(g(19.3, 18.15), "UPCoM"), ve(g(21, 19.75), "HOSE"));
+MKT.vni_ngay = [["2026-12-31", 1], ["2027-01-02", 1]]; ra.push(ve(g(21, 19.75), "UPCoM"));          // thiếu hẳn một phiên
+console.log(JSON.stringify(ra));
+"""
+    kq = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
+    assert kq.returncode == 0, kq.stderr
+    assert json.loads(kq.stdout) == [[21, 19.75, "", False], [19.3, 18.15, 18.3, "", True], [19.3, 18.15, 18.3, "", True],
+                                     [19.3, 18.15, 18.3, "", True], [21, 19.75, 18.3, "2026-12-31", False]]
