@@ -13,8 +13,8 @@ const giua = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 
 function nap(file) {
   const h = fs.readFileSync(file, "utf8"), cat = (a, b) => { const i = h.indexOf(a), j = h.indexOf(b, i + 1); if (i < 0 || j < 0) throw new Error("index.html: không thấy " + a); return h.slice(i, j); };
-  const ma = [["const sua_cs", "\nconst ds_tu_cot"], ["function chuoi_pe(", "\nlet BD_PE"], ["function chuoi_gia(k, ma)", "\nfunction "], ["function giai_gia_dai(", "\nfunction "], ["function giai_phut(", "\n}"]];
-  return new Function("LIVE", "live_cs", "MKT", ma.map(x => cat(...x)).join("\n") + "\n}\nreturn {sua_cs, chuoi_pe, giai_phut};")({}, () => null, null);
+  const ma = [["const sua_cs", "\nconst ds_tu_cot"], ["function chuoi_pe(", "\nlet BD_PE"], ["function sua_gia(", "\nfunction "], ["function chuoi_gia(k, ma)", "\nfunction "], ["function giai_gia_dai(", "\nfunction "], ["function giai_phut(", "\n}"]];
+  return new Function("LIVE", "live_cs", "MKT", ma.map(x => cat(...x)).join("\n") + "\n}\nreturn {sua_cs, sua_gia, chuoi_pe, giai_phut};")({}, () => null, null);
 }
 
 function soi(dl, ds, F) {
@@ -45,7 +45,7 @@ function soi(dl, ds, F) {
       if (v != null && Math.abs(s - v) > Math.max(1, Math.abs(v) * LECH)) kq.ln.push(ma); }
     const nn = g.nn_pt || [];
     if (nn.length && !nn[nn.length - 1] && nn.slice(-20).some(v => v > 0.1)) kq.nn.push(ma);
-    const gia = g.c0[g.c0.length - 1] * 1000, P = r.eps > 0 && gia / r.eps < 150 && n.cs?.ky?.length ? F.chuoi_pe({r, g, n: F.sua_cs(n, r), gd: doc("gia_dai", ma)}, ma) : null;
+    const gia = g.c0[g.c0.length - 1] * 1000, P = r.eps > 0 && gia / r.eps < 150 && n.cs?.ky?.length ? F.chuoi_pe({r, g: F.sua_gia(g), n: F.sua_cs(n, r), gd: doc("gia_dai", ma)}, ma) : null;
     if (!P) continue;
     const z = P.d.length - 1, lech = (v, dau) => !v || Math.abs(v / dau - 1) > LECH;
     if (lech(P.pe[z], gia / r.eps)) kq.pe.push(ma);

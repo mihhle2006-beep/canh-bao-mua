@@ -1127,7 +1127,7 @@ const ds_tu_cot = c => (c.ma || []).map((_, i) => { const r = {}; for (const k i
 async function tai_ma(ma) {
   const k = KHO[ma] || (KHO[ma] = {});
   if (!k.p && CHI_SO_TEN[ma]) k.p = lay(DL + "chi_so/" + ma + ".json", false).then(gd => { k.gd = gd; k.n = {ct: {viOrganName: CHI_SO_TEN[ma]}}; });   // chỉ số: chỉ có nến
-  if (!k.p) k.p = Promise.all([lay(DL + "ma/" + ma + ".json", false), lay(DL + "gia/" + ma + ".json", false),
+  if (!k.p) k.p = Promise.all([lay(DL + "ma/" + ma + ".json", false), lay(DL + "gia/" + ma + ".json", false).then(sua_gia),
     lay(DL + "dn/" + ma + ".json", false), lay(DL + "gia_dai/" + ma + ".json", false), tai_dp()]).then(([r, g, n, gd]) => { k.r = r; k.g = g; k.n = sua_cs(n, r); k.gd = gd; });
   await k.p; return k;
 }
@@ -1173,6 +1173,11 @@ function giai_gia_dai(gd) {                    // gia_dai gọn {d0, g (cách ng
   const t = new Date(gd.d0 + "T00:00:00Z"), d = gd.g.map(n => { t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); });
   return {d, o: gd.o, h: gd.h, l: gd.l, c: gd.c, v: gd.v};
 }
+function sua_gia(g) {                          // Vietcap trừ quyền SỚM 1 phiên (tối trước GDKHQ) → chưa tới ngày thì nâng cả chuỗi về giá khớp thật; he: phiên GDKHQ hạ lại
+  const n = (g?.c?.length || 0) - 1, he = g?.c0?.[n] && g.c[n] ? g.c0[n] / g.c[n] : 1;
+  if (Math.abs(he - 1) > .003) { for (const t of ["o", "h", "l", "c", "bq"]) if (g[t]) g[t] = g[t].map(v => v == null ? v : v * he); g.he = he; }
+  return g;
+}
 function chuoi_gia(k, ma) {                    // lịch sử (gia_dai từ khi niêm yết + gia ~2 năm đủ khối ngoại) + nến hôm nay nếu chưa có
   const g = k.g, D = k.gd ? (k.gdx || (k.gdx = giai_gia_dai(k.gd))) : null;
   if (!g?.d?.length && !D) return null;
@@ -1188,8 +1193,9 @@ function chuoi_gia(k, ma) {                    // lịch sử (gia_dai từ khi 
   } else x = {d: [...D.d], o: [...D.o], h: [...D.h], l: [...D.l], c: [...D.c], v: [...D.v], nn: D.d.map(() => null)};
   const l = LIVE[ma] || live_cs(ma), ph = MKT?.phien, cuoi = x.d[x.d.length - 1];
   if (l && l.gia && ph && ph > cuoi && l.co_gd && !MKT.cho_mo_cua) {      // 09:00–09:15 chỉ có giá dự kiến → chưa vẽ nến hôm nay
-    const c0 = x.c[x.c.length - 1];
-    if (phien_sau(cuoi) !== ph) x.cu = cuoi;                     // lịch sử giá chưa cập nhật tới phiên trước
+    if (g?.he) { for (const a of [x.o, x.h, x.l, x.c]) for (let i = 0; i < a.length; i++) if (a[i] != null) a[i] /= g.he; x.dc = 1 / g.he; }   // xem sua_gia
+    const c0 = x.c[x.c.length - 1], truoc = MKT.vni_ngay?.filter(r => r[0] < ph).pop()?.[0];           // phiên trước theo VN-Index: đúng cả sau ngày lễ
+    if (truoc ? cuoi < truoc : phien_sau(cuoi) !== ph) x.cu = cuoi;                     // lịch sử giá chưa cập nhật tới phiên trước
     else if (l.tc && c0 && Math.abs(l.tc / c0 - 1) > .01 && !/UPCOM/i.test(k.r?.san || "")) {   // ngày GDKHQ (cổ tức / tách):
                                                                  // tham chiếu đã điều chỉnh (UPCoM: tham chiếu = giá BQ, bỏ)
       const k = l.tc / c0; for (const a of [x.o, x.h, x.l, x.c]) for (let i = 0; i < a.length; i++) if (a[i] != null) a[i] *= k;
@@ -5771,7 +5777,7 @@ function dm_them(ma, kl, gv) {                          // trùng mã → cộng
 }
 async function dm_tai(ma) {                             // chỉ giá (gia + gia_dai) và BCTC tóm tắt (ma) – không tải cả hồ sơ doanh nghiệp
   const k = KHO[ma] || (KHO[ma] = {});
-  if (!k.dm_p) k.dm_p = Promise.all([k.g || lay(DL + "gia/" + ma + ".json", false), k.gd || lay(DL + "gia_dai/" + ma + ".json", false),
+  if (!k.dm_p) k.dm_p = Promise.all([k.g || lay(DL + "gia/" + ma + ".json", false).then(sua_gia), k.gd || lay(DL + "gia_dai/" + ma + ".json", false),
     k.r || lay(DL + "ma/" + ma + ".json", false)]).then(([g, gd, r]) => { k.g = k.g || g; k.gd = k.gd || gd; k.r = k.r || r; });
   await k.dm_p; return k;
 }
@@ -6329,7 +6335,7 @@ function nhac_kiem() {                                  // giá trong phiên (k�
 }
 async function nhac_kiem_cu() {                         // những phiên đã qua khi web đóng. shortcut: file giá đã điều chỉnh cổ tức, mức nhắc thì không – lệch đúng phần cổ tức nếu mã vừa chốt quyền
   const nay = hom_nay(), qua = NHAC.filter(x => x.tu < nay), ma = [...new Set(qua.map(x => x.ma))];
-  const G = Object.fromEntries(await Promise.all(ma.map(async m => [m, KHO[m]?.g || await lay(DL + "gia/" + m + ".json", false).catch(() => null)])));
+  const G = Object.fromEntries(await Promise.all(ma.map(async m => [m, KHO[m]?.g || await lay(DL + "gia/" + m + ".json", false).then(sua_gia).catch(() => null)])));
   const dat = qua.filter(x => { const g = G[x.ma], i = (g?.d || []).findIndex((d, j) => String(d).slice(0, 10) > x.tu && nhac_cham(x, g.h[j], g.l[j])); if (i >= 0) nhac_bao(x, "phiên " + ngay_vn(g.d[i])); return i >= 0; });
   if (dat.length) { NHAC = NHAC.filter(x => !dat.includes(x)); nhac_luu(); }
 }
