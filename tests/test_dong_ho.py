@@ -752,8 +752,8 @@ def test_ngay_nghi_le_khong_goi_viec_phien_khong_bao_mac_bang():
     dm, bang, cb, log = GiaGH(), GiaGH(), GiaGH(), []
     dh = dong_ho.DongHo(cb, lich=lich, in_ra=log.append, gh_khac={"danh-muc": dm, "bang-thi-truong": bang})
     dh.buoc(datetime(2026, 11, 24, 8, 50, tzinfo=VN))
-    assert dm.goi_ds == [] and bang.goi_ds == [] and [w for w, _ in cb.goi_ds] == ["nhip_thi_truong.yml"]
-    assert sum("ngày nghỉ lễ" in x for x in log) == 2
+    assert dm.goi_ds == [] and bang.goi_ds == [] and cb.goi_ds == []
+    assert sum("ngày nghỉ lễ" in x for x in log) == 3
     dh2 = dong_ho.DongHo(GiaGH(), lich=lich, in_ra=lambda *_: None, gh_khac={"danh-muc": dm, "bang-thi-truong": bang})
     dh2.buoc(datetime(2026, 11, 25, 8, 50, tzinfo=VN))
     assert len(dm.goi_ds) == 1 and len(bang.goi_ds) == 1
@@ -778,3 +778,48 @@ def test_canh_bao_tong_ket_lich_tre_thoat():
                   s, re.S)
     assert m and "%u)\" -ge 6" in m.group(1) and "%H%M)\" -lt 1500" in m.group(1)
     assert s.index("Lịch tổng kết tới trễ") < s.index("python chay.py ${GIO:+--gio")    # trước lệnh chạy tổng kết
+
+
+def _chay_ca_ngay(ngay):
+    """Mọi việc đồng hồ thật (LICH) gọi trong 1 ngày → [(wf, inputs)] theo giờ."""
+    cb, khac = GiaGH(), {"danh-muc": GiaGH(), "bang-thi-truong": GiaGH(), "gia_vang": GiaGH()}
+    dh = dong_ho.DongHo(cb, in_ra=lambda *_: None, gh_khac=khac)
+    t = datetime.fromisoformat(ngay).replace(tzinfo=VN)
+    for p in range(0, 24 * 60, 5):
+        dh.buoc(t + timedelta(minutes=p))
+    return cb.goi_ds, [x for g in khac.values() for x in g.goi_ds]
+
+
+def test_ngay_le_nghi_viec_phien_van_cap_nhat_du_lieu():
+    """01/01/2027: canh mua cả ngày, gửi lại tổng kết 31/12, ghi thêm dòng lịch sử danh mục. Thứ Năm 04/02 (Tết) so thứ Năm 28/01."""
+    le, le_kin = _chay_ca_ngay("2027-02-04")
+    thuong, thuong_kin = _chay_ca_ngay("2027-01-28")
+    ten = {w for w, _ in le}
+    assert not ten & {"canh_bao.yml", "nhip_thi_truong.yml"} and [w for w, _ in le_kin] == ["gia_vang.yml"]
+    assert [i for w, i in le if w == "danh_muc.yml"] == [{"lich": "30 1 * * 1-5"}]         # lệnh chủ quỹ nhập vẫn được áp
+    assert {"tra_cuu_web.yml", "bctc_moi_dem.yml", "loc_quy_b.yml", "vi_mo.yml", "suc_khoe.yml", "lenh_tele.yml", "quet_dinh_ky.yml",
+            "gia_lap.yml"} <= ten
+    assert {w for w, _ in thuong} - ten == {"canh_bao.yml", "nhip_thi_truong.yml"}
+    assert {w for w, _ in thuong_kin} == {"dnse_dong_bo.yml", "dat_lenh.yml", "bang.yml", "gia_vang.yml"}
+    assert sum(w == "danh_muc.yml" for w, _ in thuong) == 2
+    t7, _ = _chay_ca_ngay("2027-02-06")                                                    # mùng 1 là thứ Bảy: vẫn chấm lịch sử tuần (giữ bộ đệm)
+    assert ("canh_bao.yml", {"che_do": "lich_su"}) in t7
+
+
+def test_lenh_nghi_le_va_workflow_dung_no(monkeypatch):
+    class Gio(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.t.astimezone(tz)
+    monkeypatch.setattr(dong_ho, "datetime", Gio)
+    for t, ma in (("2027-02-04T09:00+07:00", 0), ("2027-01-01T00:10+07:00", 0), ("2026-12-31T23:50+07:00", 1), ("2027-02-06T09:00+07:00", 1),
+                  ("2027-02-11T07:00+07:00", 1)):
+        Gio.t = datetime.fromisoformat(t)
+        assert dong_ho.main(["--nghi_le"]) == ma, t
+    cb = open(os.path.join(WF, "canh_bao.yml"), encoding="utf-8").read()
+    dk = cb[cb.index("# 02/01/2027: ngày nghỉ lễ"):cb.index("Ngày nghỉ lễ – sở không giao dịch")]
+    assert all(x in dk for x in ("--nghi_le", "CHI_THU", "$MA", "$THU_NUT", "$HET", "github-actions[bot]", "schedule"))
+    assert cb.index("Ngày nghỉ lễ – sở không giao dịch") < cb.index('if [ "$THU_NUT" = true ]; then')
+    dm = yaml.safe_load(open(os.path.join(WF, "danh_muc.yml"), encoding="utf-8"))["jobs"]["kiem"]["steps"]
+    assert dm[0]["with"]["sparse-checkout"] == "cong_cu" and "--nghi_le" in dm[1]["run"]
+    assert dm[1]["run"].index("--nghi_le") < dm[1]["run"].index('!= "30 1 * * 1-5"')

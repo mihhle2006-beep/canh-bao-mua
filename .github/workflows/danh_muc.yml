@@ -35,6 +35,10 @@ jobs:
     outputs:
       chay: ${{ steps.k.outputs.chay }}
     steps:
+      - uses: actions/checkout@v5           # chỉ lấy lịch nghỉ lễ (cong_cu/ngay_nghi.json)
+        with:
+          sparse-checkout: cong_cu
+          persist-credentials: false
       - id: k
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,6 +49,9 @@ jobs:
             if [ "$(TZ=Asia/Ho_Chi_Minh date +%H%M)" -lt 1445 ] || [ "$(TZ=Asia/Ho_Chi_Minh date +%u)" -ge 6 ]; then   # lịch GitHub trễ qua nửa đêm VN (16/11: tới 00:29, chờ 15:03 →
               echo "chay=false" >> "$GITHUB_OUTPUT"                       # hết giờ, huỷ) – lượt dự phòng của phiên hôm trước đã quá hạn
               echo "Lượt dự phòng 14:50 tới trễ sang ngày sau – bỏ"; exit 0
+            fi
+            if python3 cong_cu/dong_ho.py --nghi_le; then      # 02/01/2027: ngày lễ không có phiên → không gửi lại báo cáo phiên trước
+              echo "chay=false" >> "$GITHUB_OUTPUT"; echo "Ngày nghỉ lễ – bỏ"; exit 0
             fi
             while [ "$(TZ=Asia/Ho_Chi_Minh date +%H%M)" -lt 1503 ]; do sleep 30; done   # chờ giá đóng cửa + lượt 15:02
             da=$(gh api "repos/${{ github.repository }}/actions/workflows/danh_muc.yml/runs?per_page=10" --jq \

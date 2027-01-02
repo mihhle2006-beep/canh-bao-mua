@@ -15,8 +15,8 @@ chạy 10:24, Danh mục 08:30 chạy 15:18, Kiểm thử 07:41 chạy 14:22, Qu
   • Giám sát 5 phút / lần: workflow trên main vừa LỖI → workflow dữ liệu / trang (CHAY_LAI – chạy lại không gửi tin
     trùng) tự chạy lại job lỗi 1 lần; còn lại, hoặc chạy lại vẫn lỗi → nhắn Telegram NGAY (không đợi tin 🩺 19:55).
   • Lỗi workflow repo danh-muc (đồng bộ DNSE, đặt lệnh) và bang-thi-truong (vòng bảng): cùng GiamSat, tin có nhãn repo.
-  • Ngày nghỉ lễ (cong_cu/ngay_nghi.json, cập nhật hằng tuần): không gọi vòng DNSE / xin OTP / vòng bảng, không báo máy
-    Mac / bảng đứng; 20:05 lịch quá 15 ngày chưa cập nhật → nhắn.
+  • Ngày nghỉ lễ (cong_cu/ngay_nghi.json, cập nhật hằng tuần): không gọi việc trong phiên (NGHI_LE_BO: DNSE, xin OTP, vòng
+    bảng, cảnh báo mua + tổng kết, báo cáo danh mục), không báo máy Mac / bảng đứng; 20:05 lịch quá 15 ngày chưa cập nhật → nhắn.
   • Máy Mac (cùng nhịp 5 phút, T2–T6 08:30–15:10): job của repo kín chờ máy self-hosted > 10 phút (Mac ngủ / tắt / mất
     mạng → vòng đồng bộ DNSE, lệnh đứng) → nhắn Telegram NGAY 1 tin / đợt; máy nhận việc lại → 1 tin báo đã ổn.
 Chỉ dùng thư viện chuẩn (không cần pip). Log chỉ in tên workflow / giờ.
@@ -135,10 +135,15 @@ QUAN_TRONG = {"canh_bao.yml", "danh_muc.yml", "dat_lenh.yml", "dnse_dong_bo.yml"
 MAC_CHO_PHUT = 10                                                   # job chờ máy Mac quá ngần này → nhắn
 # NGÀY NGHỈ LỄ (sở không giao dịch): cong_cu/ngay_nghi.json – job lich_nghi (Tong ket tuan, thứ Sáu) cập nhật hằng tuần
 # (ngay_nghi.py: thư viện holidays mới nhất + cau_hinh + phiên thật VNINDEX + quét tin). Ngày lễ: không gọi việc trong
-# phiên ở máy Mac / vòng bảng (NGHI_LE_BO), không báo "Mac chưa nhận việc" / "bảng đứng". 20:05: lịch quá HAN_CU ngày
+# phiên (NGHI_LE_BO), không báo "Mac chưa nhận việc" / "bảng đứng". 20:05: lịch quá HAN_CU ngày
 # chưa cập nhật → nhắn.
 NGHI_LE = frozenset(NN.doc())
-NGHI_LE_BO = {"danh-muc/dnse_dong_bo.yml", "danh-muc/dat_lenh.yml", "bang-thi-truong/bang.yml"}
+# 02/01/2027: 01/01 vẫn canh mua cả ngày, gửi lại tổng kết của 31/12, báo cáo danh mục ghi thêm 1 dòng lịch sử cho ngày không có phiên
+# → thêm cảnh báo mua, nhịp bảng, báo cáo danh mục. VẪN gọi: danh mục 08:30 (NGHI_LE_GIU – chỉ chạy khi chủ quỹ có nhập lệnh); bộ quét
+# 14:20, giả lập, bảng (không gửi tin, tự biết ngày nghỉ) – để bộ đệm GitHub (xoá sau 7 ngày không dùng) sống qua Tết 8 ngày.
+NGHI_LE_BO = {"danh-muc/dnse_dong_bo.yml", "danh-muc/dat_lenh.yml", "bang-thi-truong/bang.yml", "canh_bao.yml", "nhip_thi_truong.yml",
+              "danh_muc.yml"}
+NGHI_LE_GIU = {("danh_muc.yml", "30 8 * * 1-5")}
 MAC_GIO = (("08:30", "11:40"), ("12:45", "15:10"))                 # T2–T6 giờ VN: đồng bộ DNSE 10' / lần, lệnh, đo trong
                                                                     # phiên – nghỉ trưa không báo (Mac ngủ trưa; lượt sáng cuối 11:45)
 BANG_TRE_PHUT = 15                                                  # bảng thị trường không có lượt mới quá ngần này → nhắn
@@ -318,7 +323,7 @@ class DongHo:
             moc = moc_gan_nhat(lich, bay_gio, tre)
             if moc is None or (wf, lich, moc) in self.xong:
                 continue
-            if wf in NGHI_LE_BO and nghi_le(moc):                   # sở nghỉ: không gọi việc trong phiên
+            if wf in NGHI_LE_BO and (wf, lich) not in NGHI_LE_GIU and nghi_le(moc):                   # sở nghỉ: không gọi việc trong phiên
                 self.xong.add((wf, lich, moc))
                 self.in_ra(f"{bay_gio:%d/%m %H:%M} ngày nghỉ lễ – không gọi {wf} (mốc {moc:%H:%M})")
                 continue
@@ -736,7 +741,11 @@ def main(argv=None):
     p.add_argument("--lich", default="", help="với --gac: chuỗi cron GitHub của lần chạy (github.event.schedule)")
     p.add_argument("--kiem_quyen", action="store_true", help="thử quyền + hạn token DANH_MUC_TOKEN_GHI (chỉ in mã / kết quả)")
     p.add_argument("--goi_vang", action="store_true", help="với --kiem_quyen: đủ quyền thì gọi luôn gia_vang.yml (chạy bù)")
+    p.add_argument("--nghi_le", action="store_true", help="hôm nay (giờ VN) sở nghỉ lễ → mã thoát 0; ngày thường / T7 / CN → 1")
     a = p.parse_args(argv)
+    if a.nghi_le:
+        t = datetime.now(VN)
+        return 0 if t.isoweekday() <= 5 and nghi_le(t) else 1
     if a.kiem_quyen:
         tk = os.environ.get("DANH_MUC_TOKEN_GHI", "").strip()
         if not tk:

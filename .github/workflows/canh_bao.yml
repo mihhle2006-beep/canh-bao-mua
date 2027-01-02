@@ -166,6 +166,13 @@ jobs:
           if [ "${{ github.event.schedule }}" = "20 8 * * 1-5" ] && { [ "$(TZ=Asia/Ho_Chi_Minh date +%u)" -ge 6 ] || [ "$(TZ=Asia/Ho_Chi_Minh date +%H%M)" -lt 1500 ]; }; then
             echo "Lịch tổng kết tới trễ ($(TZ=Asia/Ho_Chi_Minh date '+%a %H:%M')) → thoát (đồng hồ đã gọi tổng kết 15:20)"; exit 0
           fi
+          # 02/01/2027: ngày nghỉ lễ (T2–T6) → không canh mua, không gửi lại tổng kết của phiên trước. Vòng quét luôn thoát; tổng kết
+          # thoát khi máy gọi (lịch, bộ quét 15:05 gọi lại) – người bấm tay / chạy thử / xem mã vẫn chạy
+          if [ "$CHI_THU" != "true" ] && [ -z "$MA" ] && [ "$THU_NUT" != "true" ] \
+             && { [ -n "$HET" ] || [ "${{ github.event_name }}" = schedule ] || [ "$GITHUB_ACTOR" = "github-actions[bot]" ]; } \
+             && python3 cong_cu/dong_ho.py --nghi_le; then
+            echo "Ngày nghỉ lễ – sở không giao dịch → thoát"; exit 0
+          fi
           # nhap.txt ở danh-muc còn lệnh chưa áp → chạy danh mục ngay (không đợi cuối phiên). Không gọi khi danh mục đang
           # chạy hoặc đã chạy trong 45' (lệnh nhập sai không áp được → không gọi lặp mỗi 15'); log không in nội dung lệnh
           kiem_nhap() {
