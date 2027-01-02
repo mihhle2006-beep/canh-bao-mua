@@ -89,7 +89,7 @@ main{max-width:1200px;margin:0 auto;padding:14px 16px 40px}
 .nut button{border:0;background:none;padding:4px 10px;border-radius:6px;font-size:12.5px;color:var(--chu2);white-space:nowrap}
 .nut button[aria-pressed=true]{background:var(--the);color:var(--chu);font-weight:600;box-shadow:0 1px 2px #0001}
 /* đầu mã */
-.ma-dau{position:sticky;top:var(--dau,56px);z-index:20;background:var(--the);border:1px solid var(--vien);border-radius:12px;margin-bottom:12px}
+.ma-dau{position:relative;z-index:20;background:var(--the);border:1px solid var(--vien);border-radius:12px;margin-bottom:12px}
 .ma-tren{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px 14px 8px}
 .ma-ten{flex:1 1 280px;min-width:0}
 .ma-ten h2{margin:0;font-size:22px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -113,23 +113,28 @@ a.huy:hover{text-decoration:none;box-shadow:inset 0 0 0 1px currentColor}
 .tab2::-webkit-scrollbar{display:none}
 .tab2 a{padding:4px 11px;border-radius:999px;font-size:13px;color:var(--chu2);white-space:nowrap;text-decoration:none}
 .tab2 a:hover{color:var(--chu)}.tab2 a[aria-current]{background:var(--the);color:var(--nhan);font-weight:650;box-shadow:0 0 0 1px var(--vien)}
-@media (max-width:600px){.dau-trong .gg{flex:1 1 100%;order:3}.dau-chinh{padding:22px 0 18px}.dau-chinh h2{font-size:24px}.ma-dau{top:auto;position:relative}.ma-gia{text-align:left}.ma-gia .lon{font-size:24px}.an-dt{display:none}
+@media (max-width:600px){.dau-trong .gg{flex:1 1 100%;order:3}.dau-chinh{padding:22px 0 18px}.dau-chinh h2{font-size:24px}.ma-gia{text-align:left}.ma-gia .lon{font-size:24px}.an-dt{display:none}
   .lien{margin-left:0}}
 /* điện thoại: thanh đầu gọn 2 dòng – tên + liên kết cuộn ngang 1 dòng, ô tìm bên dưới (trước: 3 dòng ~150px dính trên cùng) */
 @media (max-width:600px){.dau-trong{gap:6px 12px;padding:6px 12px}.dau-trong h1{font-size:15px}
   .dau-trong .lien{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;gap:14px;font-size:13.5px;
     scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 88%,transparent)}
   .dau-trong .lien::-webkit-scrollbar{display:none}.dau-trong .gg input{height:36px}}
-/* điện thoại: HÀNG ĐÓNG BĂNG (như freeze row) – cuộn qua khối mã thì tên mã · giá · % · tab dính ngay dưới thanh đầu */
-.ma-dinh{display:none}
-@media (max-width:600px){.ma-dinh{position:fixed;left:0;right:0;top:var(--dau,56px);z-index:21;display:flex;align-items:center;
-    gap:8px;padding-left:12px;background:var(--the);border-bottom:1px solid var(--vien);box-shadow:0 2px 6px rgba(0,0,0,.08);
-    transform:translateY(-110%);visibility:hidden;transition:transform .15s,visibility .15s}
-  .ma-dinh.hien{transform:none;visibility:visible}
-  .ma-dinh .md-ma{font-weight:700;font-size:15px;white-space:nowrap}.ma-dinh .md-gia{font-weight:650;font-size:14px;white-space:nowrap}
-  .ma-dinh .md-pt{font-size:12.5px;white-space:nowrap}
-  .ma-dinh .tab{flex:1 1 0;min-width:0;border-top:0;padding:0 4px;mask-image:linear-gradient(90deg,transparent,#000 6px,#000 88%,transparent)}
+/* HÀNG ĐÓNG BĂNG (như freeze row) – cuộn qua khối mã thì mã · giá · % · tab dính ngay dưới thanh đầu, khối đầy đủ trôi theo trang.
+   02/01/2027: máy tính cũng vậy (trước dính cả khối 218px, che 1/4 màn hình) – 1 hàng, có cả mục con và ‹ › */
+.ma-dinh{position:fixed;left:0;right:0;top:var(--dau,56px);z-index:21;display:flex;align-items:center;
+  gap:8px;padding-left:12px;background:var(--the);border-bottom:1px solid var(--vien);box-shadow:0 2px 6px rgba(0,0,0,.08);
+  transform:translateY(-110%);visibility:hidden;transition:transform .15s,visibility .15s}
+.ma-dinh.hien{transform:none;visibility:visible}
+.ma-dinh .md-ma{font-weight:700;font-size:15px;white-space:nowrap}.ma-dinh .md-gia{font-weight:650;font-size:14px;white-space:nowrap}
+.ma-dinh .md-pt{font-size:12.5px;white-space:nowrap}.ma-dinh .tab{border-top:0}
+@media (max-width:600px){.ma-dinh :is(.tab2,.duyet){display:none}
+  .ma-dinh .tab{flex:1 1 0;min-width:0;padding:0 4px;mask-image:linear-gradient(90deg,transparent,#000 6px,#000 88%,transparent)}
   .ma-dinh .tab a{padding:10px 8px;font-size:14px}}
+@media (min-width:601px){.ma-dinh{container-type:inline-size;right:auto;flex-wrap:wrap;gap:0 8px;padding:0 12px 0 18px;border:1px solid var(--vien);border-top:0;border-radius:0 0 12px 12px}
+  .ma-dinh .md-ma,.ma-dinh .md-gia{font-size:17px}.ma-dinh .tab{padding:0;margin-left:4px}.ma-dinh .tab a{padding:12px 10px;font-size:14px}.ma-dinh .duyet{margin:0}.ma-dinh .duyet span{display:none}.ma-dinh .duyet a{padding:0 9px!important}
+  .ma-dinh .tab2{border:0;margin-left:auto;padding:4px 0;gap:0}.ma-dinh .tab2 a{padding:5px 10px;font-size:13px}
+  @container (max-width:1000px){.ma-dinh .duyet{display:none}.ma-dinh .tab{flex:1 1 300px}.ma-dinh .tab2{flex:1 0 100%;margin:0 -8px;border-top:1px solid var(--luoi)}}}   /* hẹp: mục con xuống hàng 2 */
 /* lưới số */
 .luoi-so{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .luoi-so>div{padding:9px 14px;box-shadow:inset -1px -1px 0 var(--luoi)}
@@ -151,7 +156,7 @@ a.huy:hover{text-decoration:none;box-shadow:inset 0 0 0 1px currentColor}
 @media (max-width:600px){.hieu-suat{display:flex;overflow-x:auto;scrollbar-width:none}.hieu-suat button{flex:0 0 74px}}
 /* sáu trụ cột: lưới thẻ .pt-the, bấm thẻ → ngăn chi tiết ngay dưới lưới (biểu đồ trái, giải thích phải) */
 .kt-o{display:flex;gap:4px}.kt-o i{flex:1;height:10px;border-radius:3px;background:#dfe5e1}.kt-o i.t{background:#6dbb8a}.kt-o i.g{background:#e58b8b}
-.kt-p{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px 24px;padding:16px;border-top:1px solid var(--luoi);scroll-margin:290px 0 12px}.kt-p[hidden]{display:none}
+.kt-p{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px 24px;padding:16px;border-top:1px solid var(--luoi);scroll-margin:calc(var(--dau,56px) + 64px) 0 12px}.kt-p[hidden]{display:none}
 .kt-p h3{grid-column:1/-1;margin:0;font-size:16px}.kt-p h3 span{font-weight:400;font-size:13px;color:var(--chu2);margin-left:8px}
 .kt-mo{font-size:13.5px;line-height:1.5;color:var(--chu2)}.kt-mo>div{padding:9px 0;border-bottom:1px solid var(--luoi)}.kt-mo>div:first-child{padding-top:0}.kt-mo>span{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px}
 .kt-bd{height:300px}.kt-bd-chu{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 6px;font-size:12px;color:var(--mo)}.kt-bd-chu i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
@@ -5338,7 +5343,7 @@ async function hien_ma(ma, tab) {
   const ve = {"tong-quan": tong_quan, "tin": tin, "ho-so": ho_so, "lanh-dao": lanh_dao, "co-dong": co_dong, "co-tuc": co_tuc, "tai-chinh": tai_chinh, "phan-tich": phan_tich, "ky-thuat": ky_thuat,
     "chi-so": chi_so, "dinh-gia": dinh_gia, "quant": quant, "lich-su": lich_su, "bao-cao": bao_cao, "tai-lieu": tai_lieu, "he-thong": he_thong}[tab] || tong_quan;
   const cu = nd.querySelector(":scope > .ma-dau");
-  if (cu && HM_MA === ma && cu.dataset.tab !== tab) { cu.outerHTML = dau_ma(ma, k, tab); await nhuong_ve(); if (luot !== HM_LUOT) return; }   // đổi tab: thanh tab sáng ngay, nội dung tính sau
+  if (cu && HM_MA === ma && cu.dataset.tab !== tab) { cu.outerHTML = dau_ma(ma, k, tab); dinh_ma(ma); await nhuong_ve(); if (luot !== HM_LUOT) return; }   // đổi tab: thanh tab sáng ngay, nội dung tính sau
   const than = await ve(ma, k); if (luot !== HM_LUOT) return;
   nd.innerHTML = dau_ma(ma, k, tab) + than; HM_MA = ma;
   dinh_ma(ma);
@@ -5409,7 +5414,7 @@ const DT = (() => { try { return {ds: localStorage.getItem("ma_dt_ds") || "dm", 
 function ma_dang_xem() { return FS?.ma || decodeURIComponent(location.hash.slice(1)).split("/")[0].toUpperCase(); }
 function ds_td_ve() {
   const el = $("#ds-td"); if (!el) return;
-  el.hidden = !DT.mo; for (const n of ["#rail-td", "#day-td"]) $(n)?.setAttribute("aria-pressed", String(DT.mo)); document.body.classList.toggle("co-ds", DT.mo && !FS);
+  el.hidden = !DT.mo; for (const n of ["#rail-td", "#day-td"]) $(n)?.setAttribute("aria-pressed", String(DT.mo)); document.body.classList.toggle("co-ds", DT.mo && !FS); dinh_cuon();
   if (!DT.mo) return;
   const xem = ma_dang_xem(), r = dong_ds(xem);
   const dm = [...GIU].sort().concat([...TD].filter(m => !GIU.has(m)).sort());      // như khối "Danh mục & theo dõi" của Bảng thị trường
@@ -5510,7 +5515,7 @@ const doc_gia = s => { s = String(s ?? "").trim().replace(/\s|đ/gi, ""); const 
 function dat_dau() { const h = $("header.dau"); if (h) document.documentElement.style.setProperty("--dau", h.offsetHeight + "px"); }
 addEventListener("resize", dat_dau); dat_dau();
 
-// ---------------------------------------------------------------- HÀNG ĐÓNG BĂNG (điện thoại): tên mã · giá · % · tab
+// ---------------------------------------------------------------- HÀNG ĐÓNG BĂNG: tên mã · giá · % · tab (máy tính thêm mục con, ‹ ›)
 function dinh_ma(ma) {                               // dựng lại theo khối .ma-dau vừa vẽ (chép chữ, không chép HTML dữ liệu)
   let b = $(".ma-dinh");
   if (!b) { b = document.createElement("div"); b.className = "ma-dinh"; b.setAttribute("aria-hidden", "true"); document.body.appendChild(b); }
@@ -5521,22 +5526,25 @@ function dinh_ma(ma) {                               // dựng lại theo khối
   o("md-ma", ma);
   if (lon) o("md-gia " + [...lon.classList].filter(c => c !== "lon").join(" "), lon.textContent);
   if (pill) o("md-pt " + [...pill.classList].filter(c => ["t", "g", "d", "tr", "sa"].includes(c)).join(" "), pill.textContent.trim());
+  const chep = x => { const t = x.cloneNode(true); t.removeAttribute("aria-label"); t.querySelectorAll("a").forEach(a => a.tabIndex = -1); return b.appendChild(t); };
+  const dy = d.querySelector(".duyet"), con = d.querySelector("nav.tab2"); if (dy) chep(dy);
   if (tab) {
-    const t = tab.cloneNode(true); t.removeAttribute("aria-label"); t.querySelectorAll("a").forEach(a => a.tabIndex = -1); b.appendChild(t);
+    const t = chep(tab);
     const a = t.querySelector("[aria-current]"); if (a) requestAnimationFrame(() => { t.scrollLeft = a.offsetLeft - t.offsetLeft; });   // tab đang xem nằm sát mép trái thanh tab
   }
+  if (con) chep(con);
   requestAnimationFrame(dinh_cuon);
 }
 function dinh_cuon() {                               // hiện khi khối mã đã cuộn khuất dưới thanh đầu
   const b = $(".ma-dinh"), d = $(".ma-dau");
   if (!b) return;
-  if (!matchMedia("(max-width:600px)").matches) { b.classList.remove("hien"); return; }
-  const day = $("header.dau")?.getBoundingClientRect().bottom || 0;
+  const dt = matchMedia("(max-width:600px)").matches, r = d?.getBoundingClientRect(), day = $("header.dau")?.getBoundingClientRect().bottom || 0;
   const fs = $(".fs"), phu = !!fs && getComputedStyle(fs).display !== "none";   // biểu đồ toàn trang đang phủ
   const thay = !!d && d.offsetParent !== null && !phu;   // khối mã đang hiển thị (trang khác / biểu đồ phủ → không hiện)
-  b.classList.toggle("hien", thay && matchMedia("(max-width:600px)").matches && d.getBoundingClientRect().bottom <= day + 2);
+  if (thay) { b.style.left = dt ? "" : r.left + "px"; b.style.width = dt ? "" : r.width + "px"; }   // máy tính: rộng đúng bằng khối mã (mở danh sách bên phải thì hẹp theo)
+  b.classList.toggle("hien", thay && r.bottom <= day + 2 + (dt ? 0 : b.offsetHeight));            // máy tính: thay đúng lúc khối mã chỉ còn cao bằng hàng này
 }
-addEventListener("scroll", dinh_cuon, {passive: true}); addEventListener("resize", dinh_cuon);
+addEventListener("scroll", dinh_cuon, {passive: true}); addEventListener("resize", dinh_cuon); new ResizeObserver(dinh_cuon).observe($("#noi-dung"));
 addEventListener("hashchange", () => setTimeout(dinh_cuon, 50));
 
 // ---------------------------------------------------------------- TOÀN MÀN HÌNH (biểu đồ + công cụ vẽ + watchlist)
@@ -6275,10 +6283,13 @@ addEventListener("hashchange", async () => {
   CUON_CHO = 0; const m = location.hash.split("/")[0], h0 = location.hash, cu = LUI_Y ?? CUON[h0] ?? 0, moi = vao_moi(), khac = m !== MA_TRUOC; LUI_Y = null; MA_TRUOC = m;
   if (moi && khac) scrollTo(0, 0);
   const xong = dinh_tuyen(); ds_td_ve();
-  let y = moi ? 0 : cu;
-  if (moi && !khac) { const d = $(".ma-dau"), t = d && (getComputedStyle(d).position === "sticky" ? $("#noi-dung") : d.querySelector("nav.tab"));      // máy tính: đầu mã dính sẵn; điện thoại: thanh tab nằm sát thanh đầu
-    if (t) scrollTo(0, y = Math.min(scrollY, Math.max(0, t.getBoundingClientRect().top + scrollY - $("header.dau").offsetHeight))); }
-  CUON_CHO = 1; await xong; if (CUON_CHO && location.hash === h0) ve_cuon(y); });
+  let y = moi ? 0 : cu, dich = null;
+  if (moi && !khac && $(".ma-dau")) {
+    dich = () => { const d = $(".ma-dau"), dt = matchMedia("(max-width:600px)").matches; if (!d) return 0;      // điện thoại: thanh tab nằm sát thanh đầu; máy tính: hàng đóng băng vừa hiện, nội dung nằm ngay dưới
+      return Math.max(0, scrollY - $("header.dau").offsetHeight + (dt ? d.querySelector("nav.tab").getBoundingClientRect().top : d.getBoundingClientRect().bottom - ($(".ma-dinh")?.offsetHeight || 0))); };
+    const t = dich(); if (scrollY < t) dich = null;
+    scrollTo(0, y = Math.min(scrollY, t)); }
+  CUON_CHO = 1; await xong; if (CUON_CHO && location.hash === h0) ve_cuon(dich ? dich() : y); });               // tính lại: mục mới có thể thêm / bớt hàng mục con
 // ---------------------------------------------------------------- DUYỆT LẦN LƯỢT: bấm 1 mã trong danh sách (lọc, ngành, theo dõi, lịch…) → nhớ cả danh sách, ‹ › hoặc phím ← → sang mã kế
 document.addEventListener("click", e => {
   const x = e.target.closest?.('a[href^="#"], tr[data-ma], [data-dtma]'), ma_cua = z => (z.dataset.ma || z.dataset.dtma || decodeURIComponent(z.getAttribute("href") || "").slice(1).split("/")[0]).toUpperCase();
